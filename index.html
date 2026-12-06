@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-11-27b">
+<link rel="stylesheet" href="styles.css?v=2026-12-06a">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -63,6 +63,7 @@
 .cam2-cap:disabled{opacity:.4}
 button.primary.is-off{opacity:.45}
 button:disabled{opacity:.45;cursor:not-allowed}
+.nuc-state{margin:16px 4px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 #cfNeeds.alert{color:#b45309;font-weight:600}
 :root[data-theme="dark"] #cfNeeds.alert{color:#fbbf24}
 .cam2-picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
@@ -202,6 +203,7 @@ details.trainer{padding:0}
     <button class="tab" data-view="completed" role="tab">Completed</button>
     <button class="tab" data-view="trainers" role="tab">Trainers</button>
     <button class="tab" data-view="pm" role="tab">Active PM Projects</button>
+    <button class="tab" data-view="nuc" role="tab">Nucleus Projects</button>
     <button class="tab" data-view="cards" role="tab">Card Reader <span id="cardCounts"></span></button>
     <button class="tab" data-view="users" role="tab" id="usersTab" hidden>Users</button>
     <button type="button" id="helpBtn" class="menu-item">Help</button>
@@ -298,6 +300,19 @@ details.trainer{padding:0}
   </div>
   <div class="summary"><span id="pmSummary"></span><span class="spacer"></span><button class="ghost small mine-btn">Show My Projects</button></div>
   <div id="pmList"></div>
+</section>
+<!-- NUCLEUS PROJECTS (Ronnie 12/6, 1A 2A) -->
+<section id="nucView" class="page" hidden>
+  <div class="filters card">
+    <label>State <select id="nucState"></select></label>
+    <label>Status <select id="nucStatus"></select></label>
+    <label>Project Manager <select id="nucPM"></select></label>
+    <label>Nucleus Hub <select id="nucHub"></select></label>
+    <label class="grow">Search <input id="nucSearch" type="search" placeholder="Agency, hub, conversion, notes…"></label>
+    <button id="nucClear" class="ghost">Clear</button>
+  </div>
+  <div class="summary"><span id="nucSummary"></span></div>
+  <div id="nucList"></div>
 </section>
 
 <!-- USERS (owner only) -->
@@ -512,7 +527,7 @@ details.trainer{padding:0}
   <details class="card"><summary>Top bar and Menu</summary><div class="help-body">
     <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo.</p>
     <ul>
-      <li><strong>Menu, Pages</strong>: Trainings, Completed, Trainers, Active PM Projects, Users (only you, the owner) and Help.</li>
+      <li><strong>Menu, Pages</strong>: Trainings, Completed, Trainers, Active PM Projects, Nucleus Projects, Users (only you, the owner) and Help.</li>
       <li><strong>Menu, Day / Night</strong>: Day (light), Night (very dark grey with soft white text) or Automatic (follows your phone or computer). The sun / moon button switches between Day and Night. Your choice is saved with your account, so it follows you to every phone and computer, and is remembered on each device so even the sign-in screen opens that way.</li>
       <li><strong>Menu, User</strong>: your email and when the data was last synced, plus Set Up Face ID / Passkey, Change Password, Switch App (administrators with both apps only; goes straight to the Conference Tracker) and Sign Out.</li>
     </ul>
@@ -583,6 +598,14 @@ details.trainer{padding:0}
     <figure class="help-fig"><img data-help-img="viewcard" alt="View Card shows the saved picture"><figcaption>View Card shows the saved picture.</figcaption></figure>
   </div></details>
 
+  <details class="card"><summary>Nucleus Projects page</summary><div class="help-body">
+    <p>Every Nucleus project for all project managers, one row per agency, from the master sheet's Nucleus Projects tab (updated every hour). Grouped by state; each row shows the agency, status, project manager and date signed. Tap a row for Nucleus Hub, Conversion and Notes.</p>
+    <ul>
+      <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
+      <li>Filters: State, Status, Project Manager, Nucleus Hub (for example QM or Agency Operations) and Search. <em>Clear</em> resets them.</li>
+    </ul>
+  </div></details>
+
   <details class="card"><summary>Active PM Projects page</summary><div class="help-body">
     <p>Projects from Travis Pruitt's Current Projects Status Board, copied into the master sheet. One row per project with its state, status and project manager; tap a row for deliverables, date received, account manager, IT staff, trainers, hardware and notes.</p>
     <ul>
@@ -612,6 +635,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-11-27b"></script>
+<script src="app.js?v=2026-12-06a"></script>
 </body>
 </html>
