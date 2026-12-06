@@ -557,6 +557,68 @@ if (on) loadPm();
 });
 });
 
+// ---------- Nucleus Projects page (Ronnie 12/6, 1A 2A) ----------
+// Source: master tab "Nucleus Projects" -> ts_nucleus_projects (hourly sync). All statuses shown; everyone with Training access.
+PAGE_NAMES.nuc = 'Nucleus Projects';
+var nucState = { rows: [], loaded: false };
+function nucHubs(r) { return String(r.nucleus_hub || '').split(/[,;\n]/).map(function (s) { return s.trim(); }).filter(String); }
+function loadNuc() {
+  $('nucList').innerHTML = '<div class="empty">Loading…</div>';
+  sb.from('ts_nucleus_projects').select('*').order('state').order('agency').then(function (r) {
+    if (r.error) throw r.error;
+    nucState.rows = r.data || []; nucState.loaded = true;
+    var R = nucState.rows;
+    fillSelect('nucState', 'states', uniq(R.map(function (x) { return x.state; })));
+    fillSelect('nucStatus', 'statuses', uniq(R.map(function (x) { return x.status || 'Not set'; })));
+    fillSelect('nucPM', 'PMs', uniq(R.map(function (x) { return x.project_manager; })));
+    fillSelect('nucHub', 'hubs', uniq([].concat.apply([], R.map(nucHubs))));
+    renderNuc();
+  }).catch(function (err) {
+    $('nucList').innerHTML = '<div class="empty card">Could not load Nucleus projects: ' + esc(err.message || err) + '</div>';
+  });
+}
+function renderNuc() {
+  var lc = function (x) { return String(x || '').toLowerCase(); };
+  var st = $('nucState').value, ss = $('nucStatus').value, pm = $('nucPM').value, hub = $('nucHub').value, q = $('nucSearch').value.trim().toLowerCase();
+  var list = nucState.rows.filter(function (r) {
+    if (st && lc(r.state) !== lc(st)) return false;
+    if (ss && lc(r.status || 'Not set') !== lc(ss)) return false;
+    if (pm && lc(r.project_manager) !== lc(pm)) return false;
+    if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
+    if (q && [r.agency, r.state, r.status, r.project_manager, r.nucleus_hub, r.conversion, r.notes].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    return true;
+  }).sort(function (a, b) { return String(a.state).localeCompare(String(b.state)) || String(a.agency).localeCompare(String(b.agency)); });
+  var all = nucState.rows.length;
+  $('nucSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + (list.length !== all ? ' (of ' + all + ')' : '');
+  if (!list.length) { $('nucList').innerHTML = '<div class="empty card">' + (all ? 'No projects match these filters.' : 'No Nucleus projects yet - the master sheet has not been synced.') + '</div>'; return; }
+  var html = '', cur = null;
+  list.forEach(function (r) {
+    var s = r.state || 'No state';
+    if (s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
+    var notes = String(r.notes || '').split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
+    html += '<details class="agency card"><summary>' +
+      '<span class="agency-name">' + esc(r.agency) + '</span>' +
+      '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
+      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + '</span>' +
+      '</summary><div class="pm-body">' +
+      pmField('Nucleus Hub', r.nucleus_hub) + pmField('Conversion', r.conversion) + pmField('Date signed', r.date_signed ? fmtDate(r.date_signed) : '') +
+      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
+      (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
+      '</div></details>';
+  });
+  $('nucList').innerHTML = html;
+}
+['nucState', 'nucStatus', 'nucPM', 'nucHub'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
+$('nucSearch').addEventListener('input', renderNuc);
+$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); renderNuc(); });
+document.querySelectorAll('.tab').forEach(function (b) {
+  b.addEventListener('click', function () {
+    var on = b.dataset.view === 'nuc';
+    $('nucView').hidden = !on;
+    if (on) loadNuc();
+  });
+});
+
 // ---------- Day / Night saved with the account (added 2026-11-15) ----------
 var themeUser = null;
 function saveTheme() {
@@ -1584,7 +1646,7 @@ function pickStart(v) {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-11-27b').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-06a').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
