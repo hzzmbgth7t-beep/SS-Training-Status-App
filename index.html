@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-06a">
+<link rel="stylesheet" href="styles.css?v=2026-12-08a">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -63,6 +63,7 @@
 .cam2-cap:disabled{opacity:.4}
 button.primary.is-off{opacity:.45}
 button:disabled{opacity:.45;cursor:not-allowed}
+.nuc-prods{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%;margin-top:4px}
 .nuc-state{margin:16px 4px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
 #cfNeeds.alert{color:#b45309;font-weight:600}
 :root[data-theme="dark"] #cfNeeds.alert{color:#fbbf24}
@@ -307,8 +308,8 @@ details.trainer{padding:0}
     <label>State <select id="nucState"></select></label>
     <label>Status <select id="nucStatus"></select></label>
     <label>Project Manager <select id="nucPM"></select></label>
-    <label>Nucleus Hub <select id="nucHub"></select></label>
-    <label class="grow">Search <input id="nucSearch" type="search" placeholder="Agency, hub, conversion, notes…"></label>
+    <label>Product <select id="nucHub"></select></label>
+    <label class="grow">Search <input id="nucSearch" type="search" placeholder="Agency, product, conversion, notes…"></label>
     <button id="nucClear" class="ghost">Clear</button>
   </div>
   <div class="summary"><span id="nucSummary"></span></div>
@@ -599,10 +600,10 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>Nucleus Projects page</summary><div class="help-body">
-    <p>Every Nucleus project for all project managers, one row per agency, from the master sheet's Nucleus Projects tab (updated every hour). Grouped by state; each row shows the agency, status, project manager and date signed. Tap a row for Nucleus Hub, Conversion and Notes.</p>
+    <p>Every Nucleus project for all project managers, one row per agency, from the master sheet's Nucleus Projects tab (updated every hour). Grouped by state; each row shows the agency, status, project manager, date signed and its products (Nucleus RMS, Nucleus QM, Nucleus Agency Operations, Nucleus STING, Nucleus Animal Services). Tap a row for Conversion and Notes.</p>
     <ul>
       <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
-      <li>Filters: State, Status, Project Manager, Nucleus Hub (for example QM or Agency Operations) and Search. <em>Clear</em> resets them.</li>
+      <li>Filters: State, Status, Project Manager, Product (for example Nucleus QM or Nucleus Agency Operations) and Search. <em>Clear</em> resets them.</li>
     </ul>
   </div></details>
 
@@ -635,6 +636,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-06a"></script>
+<script src="app.js?v=2026-12-08a"></script>
 </body>
 </html>
