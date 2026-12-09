@@ -385,7 +385,7 @@ esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).joi
 // ---------- Face ID / passkey sign-in and Help (added 2026-11-15) ----------
 var canPasskey = !!(window.PublicKeyCredential && sb.auth.signInWithPasskey && sb.auth.registerPasskey);
 if (!canPasskey) { $('passkeyBtn').hidden = true; $('passkeySetup').hidden = true; }
-function pkCancelled(err) { return /abort|notallowed|cancel/i.test(String(err.code || '') + ' ' + err.message); }
+function pkCancelled(err) { return /abort|notallowed|cancel/i.test(String(err.code || '') + ' ' + err.message + ' ' + String((err.cause && err.cause.name) || '')); }
 $('passkeyBtn').addEventListener('click', function () {
 var msg = $('loginMsg'); msg.className = 'msg'; msg.textContent = 'Waiting for Face ID or passkey…';
 sb.auth.signInWithPasskey().then(function (r) {
@@ -1808,7 +1808,7 @@ $('setupFace').addEventListener('click', function () {
     }
     if (r.error) {
       b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad';
-      m.textContent = /abort|notallowed|cancel/i.test(String(r.error.code || '') + ' ' + r.error.message) ? 'Set-up was cancelled.' : 'Face ID could not be set up on this device. Press Show Me How for the steps.';
+      m.textContent = pkCancelled(r.error) ? 'Set-up was cancelled.' : 'Face ID could not be set up on this device. Press Show Me How for the steps.';
       return;
     }
     tipSet(localStorage, PK_SET);
@@ -1816,10 +1816,90 @@ $('setupFace').addEventListener('click', function () {
     renderSetupTip({ face: false, app: !tipInstalled(), computer: tipDevice() === 'computer' });
   }).catch(function (err) { b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
+// ---------- Collapsible search areas (Ronnie 12/9: 1A 2B 3A 4A 5A; plus a Reset that returns everything to the defaults) ----------
+// Each page's search area starts collapsed unless the person's default for that page is Open (My Settings; admins set it for others in the CT App's Admin section).
+// A tap opens or closes it for this visit; the default applies again the next time the app opens. Stored in ts_search_open via ts_set_search_open().
+var SP_PAGES = {
+  trainings: { view: 'trainingsView', label: 'Search and sort',
+    count: function () { return F.filter(function (id) { return $(id).value !== defaultFor(id); }).length; },
+    reset: function () { $('clearFilters').click(); } },
+  pm: { view: 'pmView', label: 'Search',
+    count: function () { return ['pmState', 'pmStatus', 'pmPM', 'pmSearch'].filter(function (id) { return $(id).value.trim() !== ''; }).length; },
+    reset: function () { $('pmClear').click(); } },
+  nuc: { view: 'nucView', label: 'Search and sort',
+    count: function () { return ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].filter(function (id) { return $(id).value.trim() !== ''; }).length + ($('nucSort').value !== nucSortDefault() ? 1 : 0); },
+    reset: function () { $('nucClear').click(); } },
+  cards: { view: 'cardsView', label: 'Search',
+    count: function () { return ($('cSearch').value.trim() ? 1 : 0) + ($('cShow').value !== 'all' ? 1 : 0); },
+    reset: function () { $('cSearch').value = ''; $('cShow').value = 'all'; renderCards(); } }
+};
+var spDefault = { trainings: false, pm: false, nuc: false, cards: false }, spOpen = {}, spTouched = {};
+function spPanel(k) { return $(SP_PAGES[k].view).querySelector('.filters'); }
+function spShow(k) {
+  var open = !!spOpen[k], bar = $('sbar-' + k);
+  spPanel(k).hidden = !open;
+  bar.querySelector('.sbar-t').setAttribute('aria-expanded', open ? 'true' : 'false');
+  bar.querySelector('.sbar-arrow').textContent = open ? '\u25BE' : '\u25B8';
+  var n = 0; try { n = SP_PAGES[k].count(); } catch (e) { n = 0; }
+  bar.querySelector('.sbar-n').textContent = n ? ' (' + n + ' in use)' : '';
+  bar.classList.toggle('sbar-on', n > 0);
+}
+function spShowAll() { Object.keys(SP_PAGES).forEach(spShow); }
+Object.keys(SP_PAGES).forEach(function (k) {
+  var p = spPanel(k), bar = document.createElement('div');
+  bar.className = 'sbar card'; bar.id = 'sbar-' + k;
+  bar.innerHTML = '<button type="button" class="sbar-t" aria-expanded="false"><span class="sbar-arrow">\u25B8</span> ' + SP_PAGES[k].label + '<span class="sbar-n"></span></button>' +
+    '<button type="button" class="ghost small sbar-r" title="Put the search, filters and sort back to your defaults">Reset</button>';
+  p.parentNode.insertBefore(bar, p);
+  bar.querySelector('.sbar-t').addEventListener('click', function () { spOpen[k] = !spOpen[k]; spTouched[k] = true; spShow(k); });
+  bar.querySelector('.sbar-r').addEventListener('click', function () {
+    SP_PAGES[k].reset(); spOpen[k] = spDefault[k]; spTouched[k] = false; setTimeout(function () { spShow(k); }, 0);
+  });
+  p.addEventListener('input', function () { setTimeout(function () { spShow(k); }, 0); });
+  p.addEventListener('change', function () { setTimeout(function () { spShow(k); }, 0); });
+  spOpen[k] = spDefault[k]; spShow(k);
+});
+['clearFilters', 'pmClear', 'nucClear'].forEach(function (id) { $(id).hidden = true; }); // replaced by the Reset on each page's bar
+document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { setTimeout(spShowAll, 0); }); });
+function spApplyDefaults(row) {
+  Object.keys(SP_PAGES).forEach(function (k) {
+    spDefault[k] = !!(row && row[k]);
+    if (!spTouched[k]) spOpen[k] = spDefault[k];
+  });
+  spShowAll(); spSettings();
+}
+function spSettings() {
+  var box = $('dSearch'); if (!box) return;
+  box.innerHTML = [['trainings', 'Trainings and Completed'], ['pm', 'Active PM Projects'], ['nuc', 'Nucleus Projects'], ['cards', 'Card Reader']].map(function (r) {
+    var on = spDefault[r[0]];
+    return '<div class="onoff-row"><span>' + r[1] + '</span><span class="onoff" data-page="' + r[0] + '">' +
+      '<button type="button" class="small ' + (on ? 'ghost' : 'primary') + '" data-v="closed">Collapsed</button>' +
+      '<button type="button" class="small ' + (on ? 'primary' : 'ghost') + '" data-v="open">Open</button></span></div>';
+  }).join('');
+}
+$('dSearch').addEventListener('click', function (e) {
+  var b = e.target.closest('button[data-v]'); if (!b) return;
+  var k = b.parentNode.dataset.page, open = b.dataset.v === 'open', m = $('dMsg');
+  m.textContent = 'Saving\u2026';
+  sb.rpc('ts_set_search_open', { p_email: null, p_page: k, p_open: open }).then(function (r) {
+    if (r.error) { m.textContent = 'Not saved: ' + r.error.message; return; }
+    spDefault[k] = open; spOpen[k] = open; spTouched[k] = false; spShow(k); spSettings();
+    m.textContent = 'Saved. ' + (open ? 'Open' : 'Collapsed') + ' is now your default for this page.';
+  });
+});
+sb.auth.onAuthStateChange(function (event, session) {
+  if (!session) { spApplyDefaults(null); return; }
+  if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
+  sb.from('ts_search_open').select('trainings,pm,nuc,cards').eq('email', lcs(session.user.email)).maybeSingle().then(function (r) {
+    spApplyDefaults(!r.error ? r.data : null);
+  });
+});
+spSettings();
+setTimeout(spShowAll, 2000);
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09k').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09l').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
