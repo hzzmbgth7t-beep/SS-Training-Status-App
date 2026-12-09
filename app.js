@@ -465,7 +465,7 @@ b.addEventListener('click', function () { applyTheme(b.dataset.themeChoice); });
 });
 applyTheme();
 
-var PAGE_NAMES = { trainings: 'Trainings', trainers: 'Trainers', users: 'Users' };
+var PAGE_NAMES = { trainings: 'Trainings', trainers: 'Trainers', users: 'Users', settings: 'My Settings' };
 function openMenu(on) {
 $('menuPanel').hidden = !on;
 $('menuBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -675,13 +675,22 @@ function renderNuc() {
 }
 ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSort'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
 $('nucSearch').addEventListener('input', renderNuc);
-$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucSort').value = 'next'; renderNuc(); });
+$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucSort').value = nucSortDefault(); nucSortTouched = false; renderNuc(); });
+// Default sort for this page is set in My Settings (Ronnie 12/9, 5A); the page's Sort list changes it just for now.
+var nucSortTouched = false;
+function nucSortDefault() { var v = (typeof prefs !== 'undefined' && prefs.nuc_sort) || 'next'; return /^(next|agency|state)$/.test(v) ? v : 'next'; }
+$('nucSort').addEventListener('change', function () { nucSortTouched = true; });
 document.querySelectorAll('.tab').forEach(function (b) {
   b.addEventListener('click', function () {
     var on = b.dataset.view === 'nuc';
     $('nucView').hidden = !on;
     if (on) loadNuc();
   });
+});
+
+// ---------- My Settings page (Ronnie 12/9, 1A 2A 3B 4B 5A) ----------
+document.querySelectorAll('.tab').forEach(function (b) {
+  b.addEventListener('click', function () { $('setView').hidden = b.dataset.view !== 'settings'; });
 });
 
 // ---------- Day / Night saved with the account (added 2026-11-15) ----------
@@ -715,7 +724,7 @@ user: { label: 'User Training', f: 'user_training_date' },
 golive: { label: 'Go Live', f: 'go_live_date' }
 };
 var COMPLETE = /^(completed?|closed)$/i; // Completed page = Complete or Closed (Ronnie 11/15, 3A)
-var prefs = { sort_default: 'signed', sort_dir: 'asc', notes_order: 'newest' };
+var prefs = { sort_default: 'signed', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'next' };
 var lastChange = null;
 var me = { id: null, email: '', admin: false };
 state.mine = null;
@@ -809,16 +818,17 @@ if (!saved || !saved.fSort) { $('fSort').value = prefs.sort_default; $('fSortDir
 })();
 
 // My defaults (saved with the account)
-function showPrefs() { $('dSort').value = prefs.sort_default; $('dSortDir').value = prefs.sort_dir; $('dNotes').value = prefs.notes_order; }
+function showPrefs() { $('dSort').value = prefs.sort_default; $('dSortDir').value = prefs.sort_dir; $('dNotes').value = prefs.notes_order; $('dNucSort').value = nucSortDefault(); if (!nucSortTouched) $('nucSort').value = nucSortDefault(); }
 function savePrefs() {
-prefs = { sort_default: $('dSort').value, sort_dir: $('dSortDir').value, notes_order: $('dNotes').value };
+prefs = { sort_default: $('dSort').value, sort_dir: $('dSortDir').value, notes_order: $('dNotes').value, nuc_sort: $('dNucSort').value };
+if (!nucSortTouched) $('nucSort').value = nucSortDefault();
 var m = $('dMsg'); m.textContent = 'Saving…';
 if (!me.id) { m.textContent = 'Not saved: not signed in.'; return; }
-sb.from('ts_user_settings').upsert({ user_id: me.id, sort_default: prefs.sort_default, sort_dir: prefs.sort_dir, notes_order: prefs.notes_order, updated_at: new Date().toISOString() })
-.then(function (r) { m.textContent = r.error ? 'Not saved: ' + r.error.message : 'Saved. Reset all now uses these.'; });
+sb.from('ts_user_settings').upsert({ user_id: me.id, sort_default: prefs.sort_default, sort_dir: prefs.sort_dir, notes_order: prefs.notes_order, nuc_sort: prefs.nuc_sort, updated_at: new Date().toISOString() })
+.then(function (r) { m.textContent = r.error ? 'Not saved: ' + r.error.message : 'Saved. Your pages now start with these.'; });
 if (state.loaded) render();
 }
-['dSort', 'dSortDir', 'dNotes'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
+['dSort', 'dSortDir', 'dNotes', 'dNucSort'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
 showPrefs();
 // Start Screen setting (Ronnie 12/8): same wording and Off / On buttons as the Conference Tracker v3.8.26. Own setting only here; admins set it for other users only in the Conference Tracker's Admin section (Ronnie 12/8: 'There should only be one admin section. The one in conference app').
 function onOffHtml(on, attrs) {
@@ -883,10 +893,10 @@ if (!session) { me = { id: null, email: '', admin: false }; setMine(null); updat
 if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
 me.id = session.user.id; me.email = lcs(session.user.email);
 sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; setMine(state.mine); updateSwitch(); loadStartChoice(); });
-sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order').eq('user_id', me.id).maybeSingle().then(function (r) {
+sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order,nuc_sort').eq('user_id', me.id).maybeSingle().then(function (r) {
 if (r.error || !r.data) return;
 var hadDefault = $('fSort').value === prefs.sort_default && $('fSortDir').value === prefs.sort_dir;
-prefs = { sort_default: r.data.sort_default || prefs.sort_default, sort_dir: r.data.sort_dir || prefs.sort_dir, notes_order: r.data.notes_order || prefs.notes_order };
+prefs = { sort_default: r.data.sort_default || prefs.sort_default, sort_dir: r.data.sort_dir || prefs.sort_dir, notes_order: r.data.notes_order || prefs.notes_order, nuc_sort: r.data.nuc_sort || prefs.nuc_sort };
 showPrefs();
 if (hadDefault) { $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir; saveFilters(); }
 if (state.loaded) render();
@@ -1809,7 +1819,7 @@ $('setupFace').addEventListener('click', function () {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09j').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09k').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
