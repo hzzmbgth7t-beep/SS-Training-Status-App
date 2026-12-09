@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09j">
+<link rel="stylesheet" href="styles.css?v=2026-12-09k">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -128,6 +128,8 @@ tr.t-detail>td{padding:0 12px 12px}
 .menu-defaults select{max-width:60%}
 .onoff-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px;font-size:14px}
 .onoff{display:inline-flex;gap:4px;flex-shrink:0}
+.set-page{max-width:640px}.set-card{padding:12px 14px;margin-bottom:10px}.set-h{font-size:15px;margin:0 0 8px}
+.set-sub{margin:10px 4px 2px}.set-note{margin:6px 4px}.set-msg{min-height:1em;margin:0 2px 6px}.sync-line{margin:2px 2px 4px}
 @media (max-width:600px){.nentry{grid-template-columns:1fr;gap:2px}}
 details.trainer{padding:0}
 .trainer-body{padding:0 14px 12px}
@@ -227,40 +229,58 @@ details.trainer{padding:0}
     <button class="tab" data-view="nuc" role="tab">Nucleus Projects</button>
     <button class="tab" data-view="cards" role="tab">Card Reader <span id="cardCounts"></span></button>
     <button class="tab" data-view="users" role="tab" id="usersTab" hidden>Users</button>
+    <button class="tab" data-view="settings" role="tab">My Settings</button>
     <button type="button" id="helpBtn" class="menu-item">Help</button>
   </nav>
-  <div class="menu-sec">Day / Night</div>
-  <div class="seg">
-    <button type="button" data-theme-choice="light">Day</button>
-    <button type="button" data-theme-choice="dark">Night</button>
-    <button type="button" data-theme-choice="auto">Automatic</button>
-  </div>
-  <div class="menu-sec">My defaults</div>
-  <div class="menu-defaults">
-    <label>List order <select id="dSort"></select></label>
-    <label>Direction <select id="dSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
-    <label>Notes <select id="dNotes"><option value="newest">Newest entry first</option><option value="oldest">Oldest entry first</option></select></label>
-    <div class="onoff-row"><span>Start Screen (choose Card Reader or Training App when the app opens)</span><span id="dStart"></span></div>
-    <p id="dMsg" class="small muted"></p>
-  </div>
-  <div class="menu-sec">User</div>
-  <div class="menu-user">
-    <div id="userEmail"></div>
-    <div id="syncInfo" class="muted small"></div>
-  </div>
   <div class="menu-btns">
-    <button type="button" id="passkeySetup">Set Up Face ID / Passkey</button>
-    <button type="button" id="changePwBtn">Change Password</button>
     <button type="button" id="switchApp" hidden>Switch App</button>
     <button type="button" id="signOut">Sign Out</button>
   </div>
-  <p id="pkMsg" class="small"></p>
-  <form id="pwForm" class="pw-form" hidden>
-    <input id="pwNew" type="password" minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)" required>
-    <button type="submit" class="primary">Save</button>
-    <p id="pwMsg" class="msg" role="status"></p>
-  </form>
 </div>
+
+  <!-- MY SETTINGS (Ronnie 12/9, 1A 2A 3B 4B 5A): the person's own set-up and defaults, moved out of the Menu -->
+  <section id="setView" class="page set-page" hidden>
+    <p id="dMsg" class="small muted set-msg"></p>
+    <div class="card set-card">
+      <h2 class="set-h">Your account</h2>
+      <div id="userEmail" class="small"></div>
+      <div class="menu-btns">
+        <button type="button" id="passkeySetup">Set Up Face ID / Passkey</button>
+        <button type="button" id="changePwBtn">Change Password</button>
+      </div>
+      <p id="pkMsg" class="small"></p>
+      <form id="pwForm" class="pw-form" hidden>
+        <input id="pwNew" type="password" minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)" required>
+        <button type="submit" class="primary">Save</button>
+        <p id="pwMsg" class="msg" role="status"></p>
+      </form>
+    </div>
+    <div class="card set-card">
+      <h2 class="set-h">Default sorts</h2>
+      <p class="small muted set-note">Each page's own Sort list changes the order right away. These are what each page starts with, and what Reset all (or Clear) goes back to.</p>
+      <div class="menu-defaults">
+        <div class="set-sub small muted">Trainings and Completed</div>
+        <label>List order <select id="dSort"></select></label>
+        <label>Direction <select id="dSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
+        <label>Notes <select id="dNotes"><option value="newest">Newest entry first</option><option value="oldest">Oldest entry first</option></select></label>
+        <div class="set-sub small muted">Nucleus Projects</div>
+        <label>Sort <select id="dNucSort"><option value="next">Next date, then date signed</option><option value="agency">Agency A–Z</option><option value="state">State A–Z, then agency</option></select></label>
+      </div>
+    </div>
+    <div class="card set-card">
+      <h2 class="set-h">Start Screen</h2>
+      <div class="onoff-row"><span>Choose Card Reader or Training App when the app opens</span><span id="dStart"></span></div>
+    </div>
+    <div class="card set-card">
+      <h2 class="set-h">Day / Night</h2>
+      <div class="seg">
+        <button type="button" data-theme-choice="light">Day</button>
+        <button type="button" data-theme-choice="dark">Night</button>
+        <button type="button" data-theme-choice="auto">Automatic</button>
+      </div>
+      <p class="small muted set-note">The sun / moon button in the top bar switches between Day and Night.</p>
+    </div>
+  </section>
 
   <!-- TRAININGS -->
   <section id="trainingsView" class="page">
@@ -290,6 +310,7 @@ details.trainer{padding:0}
       <button id="resetLast" class="ghost" title="Put the last thing you changed back to its default">Reset</button>
       <button id="clearFilters" class="ghost" title="Go back to your default settings">Reset all</button>
     </div>
+    <p id="syncInfo" class="muted small sync-line"></p>
     <div class="summary"><span id="tSummary"></span>
       <span class="spacer"></span>
       <button class="ghost small mine-btn">Show My Projects</button>
@@ -518,7 +539,7 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card" id="helpFace"><summary>2. Set up Face ID (or fingerprint / passkey)</summary><div class="help-body">
-    <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu and press <em>Set Up Face ID / Passkey</em> under <em>User</em>. From then on <em>Sign in with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
+    <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu, tap <em>My Settings</em> and press <em>Set Up Face ID / Passkey</em>. From then on <em>Sign in with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
     <p>It registers this device so you can sign in with Face ID, Touch ID or Windows Hello instead of a password. Once per device: set it up separately on each phone or computer you use. After you sign in, the setup tip offers <em>Set Up Face ID Now</em> until it is done on this device.</p>
   </div></details>
 
@@ -559,7 +580,7 @@ details.trainer{padding:0}
       <li>Click the install button at the right end of the address bar (a small screen with a down arrow). If you do not see it, click the three-dot menu at the top right, then <em>Cast, save, and share</em>, then <em>Install page as app</em>.</li>
       <li>Keep the name <em>SS Training</em> (or type your own), then click <em>Install</em>. The app opens in its own window and is added to your apps (Start menu on Windows, Applications on a Mac); you can pin it to the taskbar or Dock.</li>
     </ol>
-    <p><strong>The first time you open the icon,</strong> you may be asked to sign in. On an iPhone or iPad this always happens, because the Home Screen app keeps its own sign-in, separate from Safari. Sign in once, and set up Face ID or fingerprint sign-in from the Menu if you like.</p>
+    <p><strong>The first time you open the icon,</strong> you may be asked to sign in. On an iPhone or iPad this always happens, because the Home Screen app keeps its own sign-in, separate from Safari. Sign in once, and set up Face ID or fingerprint sign-in from Menu, My Settings if you like.</p>
   </div></details>
 
   <details class="card"><summary>4. Getting the newest version</summary><div class="help-body">
@@ -570,15 +591,15 @@ details.trainer{padding:0}
 
   <details class="card"><summary>What the app shows</summary><div class="help-body">
     <p>Every training and upgrade project from Ronnie's trackers (Free, Paid, Nucleus RMS, Nucleus QM, STING), combined in the Training Status master sheet. The app is read-only: nothing you do here changes any sheet.</p>
-    <p>The top bar shows when the data was last copied from the master sheet ("Synced from master sheet ..."). Updates happen automatically during the day.</p>
+    <p>The Trainings page shows when the data was last copied from the master sheet ("Synced from master sheet ...") just above the list. Updates happen automatically during the day.</p>
   </div></details>
 
   <details class="card"><summary>Top bar and Menu</summary><div class="help-body">
     <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo.</p>
     <ul>
-      <li><strong>Menu, Pages</strong>: Trainings, Completed, Trainers, Active PM Projects, Nucleus Projects, Users (only you, the owner) and Help.</li>
-      <li><strong>Menu, Day / Night</strong>: Day (light), Night (very dark grey with soft white text) or Automatic (follows your phone or computer). The sun / moon button switches between Day and Night. Your choice is saved with your account, so it follows you to every phone and computer, and is remembered on each device so even the sign-in screen opens that way.</li>
-      <li><strong>Menu, User</strong>: your email and when the data was last synced, plus Set Up Face ID / Passkey, Change Password, Switch App (administrators with both apps only; goes straight to the Conference Tracker) and Sign Out.</li>
+      <li><strong>Menu, Pages</strong>: Trainings, Completed, Trainers, Active PM Projects, Nucleus Projects, Card Reader, Users (only you, the owner), My Settings and Help. Below them: Switch App (administrators with both apps only; goes straight to the Conference Tracker) and Sign Out.</li>
+      <li><strong>My Settings</strong> (a page in the Menu): your email, Set Up Face ID / Passkey, Change Password, your default sorts, Start Screen and Day / Night.</li>
+      <li><strong>Day / Night</strong> (My Settings): Day (light), Night (very dark grey with soft white text) or Automatic (follows your phone or computer). The sun / moon button switches between Day and Night. Your choice is saved with your account, so it follows you to every phone and computer, and is remembered on each device so even the sign-in screen opens that way.</li>
     </ul>
   </div></details>
 
@@ -611,9 +632,9 @@ details.trainer{padding:0}
     <p>Trainings marked Complete or Closed (Closed = the agency never followed through). They no longer show on the Trainings page. The filters, Sort, Reset and Show My Projects work the same way; the default date choice shows all dates here.</p>
   </div></details>
 
-  <details class="card"><summary>My defaults</summary><div class="help-body">
-    <p><strong>Start Screen</strong> (Menu, My defaults): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
-    <p>Menu, <em>My defaults</em>: your default list order and direction, and whether notes show the newest or oldest entry first. Saved with your account, so they follow you to any device. <em>Reset all</em> returns to these.</p>
+  <details class="card"><summary>My Settings: defaults</summary><div class="help-body">
+    <p><strong>Start Screen</strong> (Menu, My Settings): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
+    <p>Menu, <em>My Settings</em>, <em>Default sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset all</em> returns to these); for Nucleus Projects, the sort the page starts with (<em>Clear</em> returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
   </div></details>
 
   <details class="card"><summary>Card Reader</summary><div class="help-body">
@@ -652,7 +673,7 @@ details.trainer{padding:0}
     <p>Every Nucleus project for all project managers, one row per agency, from the master sheet's Nucleus Projects tab (updated every hour). Each row shows the state, the agency, status, project manager, date signed, trainer and its products (Nucleus RMS, Nucleus QM, Nucleus Agency Operations, Nucleus STING, Nucleus Animal Services, Nucleus Lost and Found). Tap a row for Trainer, Conversion and Notes. The trainer comes from the portal or a calendar; it is blank until one is named.</p>
     <ul>
       <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
-      <li>Sort (default <em>Next date, then date signed</em>): projects with an upcoming calendar date come first, soonest first - a date counts until its last day has passed (a 2-day Admin Training stays until the second day is over); then projects with no upcoming date, by the date the proposal was signed (oldest first). Other sorts: <em>Agency A–Z</em>, or <em>State A–Z, then agency</em> (grouped under each state).</li>
+      <li>Sort (default <em>Next date, then date signed</em>): projects with an upcoming calendar date come first, soonest first - a date counts until its last day has passed (a 2-day Admin Training stays until the second day is over); then projects with no upcoming date, by the date the proposal was signed (oldest first). Other sorts: <em>Agency A–Z</em>, or <em>State A–Z, then agency</em> (grouped under each state). Set the sort the page starts with in Menu, My Settings.</li>
       <li>Filters: State, Status, Project Manager, Product (for example Nucleus QM or Nucleus Agency Operations) and Search (agency name, product, PM, trainer, notes). <em>Clear</em> resets them and the sort.</li>
     </ul>
   </div></details>
@@ -678,7 +699,7 @@ details.trainer{padding:0}
     <ul>
       <li><strong>A training is missing or wrong</strong>: tell Ronnie. It is corrected in the tracker sheet and shows here after the next sync.</li>
       <li><strong>"Could not load data"</strong>: check your connection and reload.</li>
-      <li><strong>Face ID did not work</strong>: sign in with your password, then open the Menu and tap <em>Set Up Face ID / Passkey</em> again.</li>
+      <li><strong>Face ID did not work</strong>: sign in with your password, then open Menu, My Settings and tap <em>Set Up Face ID / Passkey</em> again.</li>
       <li><strong>"Your account does not have access"</strong>: ask Ronnie to add you.</li>
     </ul>
   </div></details>
@@ -686,6 +707,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09j"></script>
+<script src="app.js?v=2026-12-09k"></script>
 </body>
 </html>
