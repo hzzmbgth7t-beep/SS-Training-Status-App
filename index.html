@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-08a">
+<link rel="stylesheet" href="styles.css?v=2026-12-09a">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -309,7 +309,7 @@ details.trainer{padding:0}
     <label>Status <select id="nucStatus"></select></label>
     <label>Project Manager <select id="nucPM"></select></label>
     <label>Product <select id="nucHub"></select></label>
-    <label class="grow">Search <input id="nucSearch" type="search" placeholder="Agency, product, conversion, notes…"></label>
+    <label class="grow">Search <input id="nucSearch" type="search" placeholder="Agency, product, trainer, notes…"></label>
     <button id="nucClear" class="ghost">Clear</button>
   </div>
   <div class="summary"><span id="nucSummary"></span></div>
@@ -600,7 +600,7 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>Nucleus Projects page</summary><div class="help-body">
-    <p>Every Nucleus project for all project managers, one row per agency, from the master sheet's Nucleus Projects tab (updated every hour). Grouped by state; each row shows the agency, status, project manager, date signed and its products (Nucleus RMS, Nucleus QM, Nucleus Agency Operations, Nucleus STING, Nucleus Animal Services). Tap a row for Conversion and Notes.</p>
+    <p>Every Nucleus project for all project managers, one row per agency, from the master sheet's Nucleus Projects tab (updated every hour). Grouped by state; each row shows the agency, status, project manager, date signed, trainer and its products (Nucleus RMS, Nucleus QM, Nucleus Agency Operations, Nucleus STING, Nucleus Animal Services, Nucleus Lost and Found). Tap a row for Trainer, Conversion and Notes. The trainer comes from the portal or a calendar; it is blank until one is named.</p>
     <ul>
       <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
       <li>Filters: State, Status, Project Manager, Product (for example Nucleus QM or Nucleus Agency Operations) and Search. <em>Clear</em> resets them.</li>
@@ -636,6 +636,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-08a"></script>
+<script src="app.js?v=2026-12-09a"></script>
 </body>
 </html>
