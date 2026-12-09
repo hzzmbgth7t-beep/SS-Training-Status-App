@@ -606,14 +606,26 @@ var NUC_GROUPS = [
   { name: 'Nucleus Lost and Found', hubs: ['Nucleus Lost and Found'], re: /^nucleus\s+lost\s+and\s+found\b/i }
 ];
 function nucRange(d) { return fmtDate(d.start) + (d.end !== d.start ? ' to ' + fmtDate(d.end) : ''); }
+// One row per agency + product group (Ronnie 12/9, IN-651/652): when the master has 'Product Group', each row is its own tile with only that group's dates,
+// and 'Live Date' (from the tracker's completion field) shows as 'Live <date>' at the bottom. Until then the tile shows every product group of the agency.
+function nucIso(s) {
+  s = String(s || '').trim(); var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0];
+  m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); return m ? m[3] + '-' + ('0' + m[1]).slice(-2) + '-' + ('0' + m[2]).slice(-2) : '';
+}
+function nucGroupOf(r) { var pg = String(r.product_group || '').trim(); if (!pg) return null; return NUC_GROUPS.filter(function (g) { return g.re.test(pg); })[0] || { name: pg, hubs: [], re: /^$/ }; }
 function nucDateLines(r) {
-  var today = nucToday(), hubs = nucHubs(r), dates = nucDates(r), up = [], none = [], live = [];
-  NUC_GROUPS.forEach(function (g) {
-    if (!g.hubs.some(function (h) { return hubs.indexOf(h) >= 0; })) return;
+  var today = nucToday(), hubs = nucHubs(r), dates = nucDates(r), up = [], none = [], live = [], only = nucGroupOf(r);
+  (only ? [only] : NUC_GROUPS).forEach(function (g) {
+    if (!only && !g.hubs.some(function (h) { return hubs.indexOf(h) >= 0; })) return;
+    if (only && r.live_date) {
+      var li = nucIso(r.live_date);
+      live.push({ k: li || String(r.live_date), h: '<strong>' + esc(g.name) + ':</strong> Live ' + esc(li ? fmtDate(li) : String(r.live_date)) });
+    }
     var mine = dates.filter(function (d) { return g.re.test(d.label); }).map(function (d) { return { label: d.label.replace(g.re, '').trim(), start: d.start, end: d.end }; });
     var next = mine.filter(function (d) { return d.end >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; })[0];
     var gl = mine.filter(function (d) { return d.end < today && /go\s*live/i.test(d.label); }).sort(function (x, y) { return x.end < y.end ? 1 : -1; })[0];
     if (next) up.push({ k: next.start, h: '<strong>' + esc(g.name) + ':</strong> ' + esc(next.label || 'Date') + ' ' + esc(nucRange(next)) });
+    else if (only && r.live_date) { /* the Live line above stands in for a passed Go Live */ }
     else if (gl) live.push({ k: gl.end, h: '<strong>' + esc(g.name) + ':</strong> Go Live ' + esc(nucRange(gl)) });
     else none.push({ k: '', h: '<strong>' + esc(g.name) + ':</strong> <span class="muted">No upcoming date</span>' });
   });
@@ -664,7 +676,7 @@ function renderNuc() {
     if (ss && lc(r.status || 'Not set') !== lc(ss)) return false;
     if (pm && lc(r.project_manager) !== lc(pm)) return false;
     if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
-    if (q && [r.agency, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
   var mode = $('nucSort').value || 'next', today = nucToday();
@@ -690,7 +702,7 @@ function renderNuc() {
     if (mode === 'state' && s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
     var notes = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
     html += '<details class="agency card"><summary>' +
-      '<span class="agency-name">' + esc(r.agency) + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
+      '<span class="agency-name">' + esc(r.agency) + (r.product_group ? ' <span class="nuc-pg">\u2013 ' + esc(r.product_group) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
       '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
       nucDateLines(r) +
       '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + '</span>' +
@@ -1942,7 +1954,7 @@ setTimeout(spShowAll, 2000);
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09m').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09n').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
