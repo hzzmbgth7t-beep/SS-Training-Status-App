@@ -403,6 +403,7 @@ var m = $('pkMsg'); m.className = 'small'; m.textContent = 'Setting up…';
 sb.auth.registerPasskey().then(function (r) {
 if (r.error) {
 var t = String(r.error.code || '') + ' ' + r.error.message;
+if (pkAlready(r.error)) { m.textContent = 'Face ID is already set up on this device.'; try { localStorage.setItem('ts-passkey-set', '1'); } catch (e) { /* ignore */ } return; }
 m.className = 'small warn';
 m.textContent = pkCancelled(r.error) ? 'Set-up was cancelled.'
 : /disabled|not enabled|not_found|404/i.test(t) ? 'Face ID / passkey sign-in is not turned on for this app yet.'
@@ -1742,16 +1743,11 @@ function tipGet(store, k) { try { return store.getItem(k); } catch (e) { return 
 function tipSet(store, k) { try { store.setItem(k, '1'); } catch (e) { /* ignore */ } }
 function tipInstalled() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
 function tipDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Android/.test(u)) return 'android'; return 'computer'; }
-// Face ID step only when the account has no passkey at all (Ronnie 12/9): checks the account's passkeys on the server, not just this device.
+// Face ID step is remembered per device (Ronnie 12/9): set up here, signed in here with Face ID / passkey, or the device says it already has one.
+// A browser cannot say whether a passkey exists without a Face ID prompt, so a device set up earlier but not used since shows the step once more.
+function pkAlready(err) { return /PREVIOUSLY_REGISTERED|previously registered|InvalidStateError/i.test(String(err.code || '') + ' ' + err.message + ' ' + (err.cause && err.cause.name || '')); }
 function setupNeeds(cb) {
-  var n = { face: !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET), app: !tipInstalled(), computer: tipDevice() === 'computer' };
-  if (!n.face || !(sb.auth.passkey && sb.auth.passkey.list)) { cb(n); return; }
-  sb.auth.passkey.list().then(function (r) {
-    var l = r && !r.error ? r.data : null;
-    var count = Array.isArray(l) ? l.length : (l && Array.isArray(l.passkeys) ? l.passkeys.length : 0);
-    if (count > 0) { tipSet(localStorage, PK_SET); n.face = false; }
-    cb(n);
-  }).catch(function () { cb(n); });
+  cb({ face: !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET), app: !tipInstalled(), computer: tipDevice() === 'computer' });
 }
 // Same layout and words as the CT App v3.8.28 (numbered steps, bold step name, en dash; 'All set on this ...' once nothing is left).
 function renderSetupTip(n) {
@@ -1794,6 +1790,12 @@ $('setupHow').addEventListener('click', function () {
 $('setupFace').addEventListener('click', function () {
   var b = $('setupFace'), m = $('setupMsg'); b.disabled = true; b.textContent = 'Setting Up\u2026'; m.textContent = '';
   sb.auth.registerPasskey().then(function (r) {
+    if (r.error && pkAlready(r.error)) {
+      tipSet(localStorage, PK_SET);
+      m.className = 'tip-msg ok'; m.textContent = 'Face ID is already set up on this device.';
+      renderSetupTip({ face: false, app: !tipInstalled(), computer: tipDevice() === 'computer' });
+      return;
+    }
     if (r.error) {
       b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad';
       m.textContent = /abort|notallowed|cancel/i.test(String(r.error.code || '') + ' ' + r.error.message) ? 'Set-up was cancelled.' : 'Face ID could not be set up on this device. Press Show Me How for the steps.';
@@ -1807,7 +1809,7 @@ $('setupFace').addEventListener('click', function () {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09i').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09j').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
