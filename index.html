@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09d">
+<link rel="stylesheet" href="styles.css?v=2026-12-09e">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -71,6 +71,18 @@ button:disabled{opacity:.45;cursor:not-allowed}
 /* Start choice: same layout as the Conference Tracker's (v3.8.22) */
 .start-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6)}
 .start-ov[hidden]{display:none}
+.tip-ov{position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(15,23,42,.5)}
+.tip-ov[hidden]{display:none}
+@media (min-width:640px){.tip-ov{align-items:center}}
+.tip-box{width:100%;max-width:384px;box-sizing:border-box;padding:20px;border-radius:12px;background:var(--st-box);color:var(--st-text);box-shadow:0 20px 25px -5px rgba(0,0,0,.25)}
+.tip-box h2{margin:0;font-size:16px;font-weight:600}
+.tip-box p{margin:8px 0 0;font-size:14px;line-height:1.6}
+.tip-never{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px}
+.tip-btns{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+@media (min-width:640px){.tip-btns{flex-direction:row-reverse}}
+.tip-btns button{padding:8px 16px;font-size:14px;border-radius:6px;cursor:pointer}
+.tip-primary{background:var(--st-text);color:var(--st-box);border:1px solid var(--st-text);font-weight:500}
+.tip-outline{background:transparent;color:var(--st-text);border:1px solid var(--st-box-line)}
 .start-box{width:100%;max-width:448px;box-sizing:border-box;padding:20px;border-radius:8px;border:1px solid var(--st-box-line);background:var(--st-box);box-shadow:0 20px 25px -5px rgba(0,0,0,.25)}
 .start-kicker{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.2em;color:var(--st-kicker)}
 .start-q{margin-top:4px;font-size:16px;font-weight:600;color:var(--st-text)}
@@ -450,6 +462,20 @@ details.trainer{padding:0}
   <div class="cam2-bar"><button type="button" id="camClose" class="cam2-close">Close</button><button type="button" id="camCapture" class="cam2-cap" disabled>Capture</button></div>
 </div>
 
+<div id="setupTip" class="tip-ov" hidden>
+  <div class="tip-box" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <h2 id="setupTitle"></h2>
+    <div id="setupBody"></div>
+    <label class="tip-never"><input type="checkbox" id="setupNever"> Don't show this again</label>
+    <p id="setupMsg" class="small"></p>
+    <div class="tip-btns">
+      <button type="button" id="setupFace" class="tip-primary">Set Up Face ID Now</button>
+      <button type="button" id="setupHow" class="tip-primary">Show Me How</button>
+      <button type="button" id="setupLater" class="tip-outline">Not Now</button>
+    </div>
+  </div>
+</div>
+
 <div id="startTiles" class="start-ov" hidden>
   <div class="start-box" role="dialog" aria-modal="true" aria-labelledby="startQ">
     <div class="start-kicker">SS Training Status</div>
@@ -485,37 +511,49 @@ details.trainer{padding:0}
     <p>This address always opens Training Status, even if your account also has the Conference Tracker. Administrators who have both apps see <em>Switch App</em> in the Menu; it opens the Conference Tracker directly.</p>
   </div></details>
 
-  <details class="card"><summary>2. Set up Face ID (or fingerprint / passkey)</summary><div class="help-body">
-    <ol>
-      <li>Sign in once with your email and password.</li>
-      <li>Open the <em>Menu</em> and tap <em>Set Up Face ID / Passkey</em>.</li>
-      <li>Follow your phone's prompt (Face ID, Touch ID, fingerprint or device PIN).</li>
-      <li>From then on, tap <em>Sign in with Face ID or Passkey</em> on the sign-in screen. No password needed.</li>
-    </ol>
-    <p>Set it up separately on each phone or computer you use. On an iPhone, the Home Screen app keeps its own sign-in, so sign in there once.</p>
+  <details class="card" id="helpFace"><summary>2. Set up Face ID (or fingerprint / passkey)</summary><div class="help-body">
+    <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu and press <em>Set Up Face ID / Passkey</em> under <em>User</em>. From then on <em>Sign in with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
+    <p>It registers this device so you can sign in with Face ID, Touch ID or Windows Hello instead of a password. Once per device: set it up separately on each phone or computer you use. After you sign in, the setup tip offers <em>Set Up Face ID Now</em> until it is done on this device.</p>
   </div></details>
 
-  <details class="card"><summary>3. Add the app to your Home Screen</summary><div class="help-body">
-    <p>This gives the app its own icon and opens it full screen, without the browser's address bar.</p>
-    <h3>iPhone or iPad (Safari)</h3>
+  <details class="card" id="helpHome"><summary>3. Add the app to your Home Screen or computer</summary><div class="help-body">
+    <p>Adding SS Training to your Home Screen gives it its own icon and opens it full screen, without the browser's address bar. On a computer, Chrome installs it as an app with its own window. After you sign in, a tip on each phone, tablet or computer points here until the app is added (or you tick <em>Don't show this again</em>).</p>
+    <p><strong>iPhone or iPad (Safari).</strong></p>
     <ol>
-      <li>Open the app address in Safari.</li>
-      <li>Tap the Share button (square with an arrow). On newer iPhones it is in the menu next to the address bar; on older ones it is at the bottom of the screen.</li>
-      <li>Scroll down and tap <em>Add to Home Screen</em>. If it is not in the list, tap <em>Edit Actions</em> and add it.</li>
-      <li>Keep the name "SS Training", make sure <em>Open as Web App</em> is on if you see it, and tap <em>Add</em>.</li>
-      <li>Open the new icon and sign in once (the Home Screen app keeps its own sign-in).</li>
+      <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Safari.</li>
+      <li>Tap the three-dot button beside the address bar, then <em>Share</em>. (On older iPhones the Share button, a square with an arrow, is at the bottom of the screen.)</li>
+      <li>Scroll down and tap <em>Add to Home Screen</em>. If it is not in the list, tap <em>Edit Actions</em> at the bottom and add it.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), and make sure <em>Open as Web App</em> is on.</li>
+      <li>Tap <em>Add</em>. The icon appears on your Home Screen.</li>
     </ol>
-    <h3>Android (Chrome)</h3>
+    <p><strong>Android phone or tablet.</strong> The steps depend on the browser. Chrome is the usual one; Samsung phones often use Samsung Internet.</p>
+    <p><strong>Chrome (Android).</strong></p>
     <ol>
-      <li>Open the app address in Chrome.</li>
+      <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Chrome.</li>
       <li>Tap the three-dot menu at the top right.</li>
-      <li>Tap <em>Add to Home screen</em> (or <em>Install app</em>), then <em>Add</em> or <em>Install</em> to confirm.</li>
+      <li>Tap <em>Install app</em>. If you see <em>Add to Home screen</em> instead, tap it and choose <em>Install</em> (not <em>Create shortcut</em>).</li>
+      <li>Tap <em>Install</em> again to confirm. The icon appears on your Home screen and in your app list.</li>
     </ol>
-    <h3>Samsung Internet</h3>
+    <p><strong>Samsung Internet.</strong></p>
     <ol>
-      <li>Open the app address, tap the menu (three lines) at the bottom right.</li>
-      <li>Tap <em>Add page to</em> then <em>Home screen</em>, and confirm.</li>
+      <li>Open the address in Samsung Internet.</li>
+      <li>Tap the menu button (three lines) at the bottom right.</li>
+      <li>Tap <em>Add page to</em>, then <em>Home screen</em>.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), then tap <em>Add</em>.</li>
     </ol>
+    <p><strong>Firefox (Android).</strong></p>
+    <ol>
+      <li>Open the address in Firefox.</li>
+      <li>Tap the three-dot menu, then <em>Add to Home screen</em>.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), tap <em>Add</em>, then <em>Add</em> again to confirm.</li>
+    </ol>
+    <p><strong>Computer (Chrome on Windows or Mac).</strong></p>
+    <ol>
+      <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Chrome.</li>
+      <li>Click the install button at the right end of the address bar (a small screen with a down arrow). If you do not see it, click the three-dot menu at the top right, then <em>Cast, save, and share</em>, then <em>Install page as app</em>.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), then click <em>Install</em>. The app opens in its own window and is added to your apps (Start menu on Windows, Applications on a Mac); you can pin it to the taskbar or Dock.</li>
+    </ol>
+    <p><strong>The first time you open the icon,</strong> you may be asked to sign in. On an iPhone or iPad this always happens, because the Home Screen app keeps its own sign-in, separate from Safari. Sign in once, and set up Face ID or fingerprint sign-in from the Menu if you like.</p>
   </div></details>
 
   <details class="card"><summary>4. Getting the newest version</summary><div class="help-body">
@@ -642,6 +680,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09d"></script>
+<script src="app.js?v=2026-12-09e"></script>
 </body>
 </html>
