@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09g">
+<link rel="stylesheet" href="styles.css?v=2026-12-09h">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -77,6 +77,12 @@ button:disabled{opacity:.45;cursor:not-allowed}
 .tip-box{width:100%;max-width:384px;box-sizing:border-box;padding:20px;border-radius:12px;background:var(--st-box);color:var(--st-text);box-shadow:0 20px 25px -5px rgba(0,0,0,.25)}
 .tip-box h2{margin:0;font-size:16px;font-weight:600}
 .tip-box p{margin:8px 0 0;font-size:14px;line-height:1.6}
+@media (min-width:640px){.tip-box{max-width:448px}}
+.tip-steps{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
+.tip-steps li{margin:4px 0}
+.tip-msg{margin-top:8px;font-size:12px}.tip-msg:empty{display:none}.tip-msg.ok{color:#047857}.tip-msg.bad{color:#be123c}
+:root[data-theme="dark"] .tip-msg.ok{color:#6ee7b7}:root[data-theme="dark"] .tip-msg.bad{color:#fda4af}
+.tip-btns button{white-space:nowrap}.tip-btns button:disabled{opacity:.5}
 .tip-never{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px}
 .tip-btns{margin-top:16px;display:flex;flex-direction:column;gap:8px}
 @media (min-width:640px){.tip-btns{flex-direction:row-reverse}}
@@ -466,8 +472,8 @@ details.trainer{padding:0}
   <div class="tip-box" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
     <h2 id="setupTitle"></h2>
     <div id="setupBody"></div>
+    <div id="setupMsg" class="tip-msg"></div>
     <label class="tip-never"><input type="checkbox" id="setupNever"> Don't show this again</label>
-    <p id="setupMsg" class="small"></p>
     <div class="tip-btns">
       <button type="button" id="setupFace" class="tip-primary">Set Up Face ID Now</button>
       <button type="button" id="setupHow" class="tip-primary">Show Me How</button>
@@ -680,6 +686,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09g"></script>
+<script src="app.js?v=2026-12-09h"></script>
 </body>
 </html>
