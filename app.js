@@ -1742,8 +1742,16 @@ function tipGet(store, k) { try { return store.getItem(k); } catch (e) { return 
 function tipSet(store, k) { try { store.setItem(k, '1'); } catch (e) { /* ignore */ } }
 function tipInstalled() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
 function tipDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Android/.test(u)) return 'android'; return 'computer'; }
-function setupNeeds() {
-  return { face: !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET), app: !tipInstalled(), computer: tipDevice() === 'computer' };
+// Face ID step only when the account has no passkey at all (Ronnie 12/9): checks the account's passkeys on the server, not just this device.
+function setupNeeds(cb) {
+  var n = { face: !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET), app: !tipInstalled(), computer: tipDevice() === 'computer' };
+  if (!n.face || !(sb.auth.passkey && sb.auth.passkey.list)) { cb(n); return; }
+  sb.auth.passkey.list().then(function (r) {
+    var l = r && !r.error ? r.data : null;
+    var count = Array.isArray(l) ? l.length : (l && Array.isArray(l.passkeys) ? l.passkeys.length : 0);
+    if (count > 0) { tipSet(localStorage, PK_SET); n.face = false; }
+    cb(n);
+  }).catch(function () { cb(n); });
 }
 // Same layout and words as the CT App v3.8.28 (numbered steps, bold step name, en dash; 'All set on this ...' once nothing is left).
 function renderSetupTip(n) {
@@ -1762,11 +1770,13 @@ function renderSetupTip(n) {
 function maybeSetupTip() {
   if (!$('setupTip').hidden || !$('startTiles').hidden) return;
   if (tipGet(localStorage, TIP_NEVER) || tipGet(sessionStorage, TIP_LATER)) return;
-  var n = setupNeeds();
-  if (!n.face && !n.app) return;
-  renderSetupTip(n);
-  $('setupNever').checked = false; $('setupMsg').textContent = ''; $('setupMsg').className = 'tip-msg';
-  $('setupTip').hidden = false;
+  setupNeeds(function (n) {
+    if (!$('setupTip').hidden || !$('startTiles').hidden) return;
+    if (!n.face && !n.app) return;
+    renderSetupTip(n);
+    $('setupNever').checked = false; $('setupMsg').textContent = ''; $('setupMsg').className = 'tip-msg';
+    $('setupTip').hidden = false;
+  });
 }
 function closeSetupTip() {
   if ($('setupNever').checked) tipSet(localStorage, TIP_NEVER); else tipSet(sessionStorage, TIP_LATER);
@@ -1791,13 +1801,13 @@ $('setupFace').addEventListener('click', function () {
     }
     tipSet(localStorage, PK_SET);
     m.className = 'tip-msg ok'; m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
-    renderSetupTip(setupNeeds());
+    renderSetupTip({ face: false, app: !tipInstalled(), computer: tipDevice() === 'computer' });
   }).catch(function (err) { b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09h').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09i').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
