@@ -817,22 +817,13 @@ if (state.loaded) render();
 }
 ['dSort', 'dSortDir', 'dNotes'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
 showPrefs();
-// Start Screen setting (Ronnie 12/8): same wording and Off / On buttons as the Conference Tracker v3.8.26. Own setting, and for admins every user's.
+// Start Screen setting (Ronnie 12/8): same wording and Off / On buttons as the Conference Tracker v3.8.26. Own setting only here; admins set it for other users only in the Conference Tracker's Admin section (Ronnie 12/8: 'There should only be one admin section. The one in conference app').
 function onOffHtml(on, attrs) {
   return '<span class="onoff"' + (attrs || '') + '><button type="button" class="small ' + (on ? 'ghost' : 'primary') + '" data-v="off">Off</button><button type="button" class="small ' + (on ? 'primary' : 'ghost') + '" data-v="on">On</button></span>';
 }
 function loadStartChoice() {
   if (!me.email) return;
   sb.from('ts_start_choice').select('show_choice').eq('email', me.email).maybeSingle().then(function (r) { $('dStart').innerHTML = onOffHtml(!r.error && r.data && r.data.show_choice); });
-  $('startAdmin').hidden = !me.admin;
-  if (!me.admin) return;
-  sb.rpc('ts_start_choice_list').then(function (r) {
-    if (r.error) { $('startAdminList').innerHTML = '<p class="small muted">Could not load: ' + esc(r.error.message) + '</p>'; return; }
-    $('startAdminList').innerHTML = (r.data || []).map(function (u) {
-      var nm = u.name || u.email;
-      return '<div class="onoff-row"><span>' + esc(nm) + '</span>' + onOffHtml(u.show_choice, ' data-email="' + esc(u.email) + '" data-name="' + esc(nm) + '"') + '</div>';
-    }).join('') || '<p class="small muted">No users.</p>';
-  });
 }
 function setStartChoice(email, on, msg, name) {
   msg.textContent = 'Saving…';
@@ -843,7 +834,6 @@ function setStartChoice(email, on, msg, name) {
   });
 }
 $('dStart').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) setStartChoice(null, b.dataset.v === 'on', $('dMsg')); });
-$('startAdminList').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; var w = b.closest('[data-email]'); if (w) setStartChoice(w.dataset.email, b.dataset.v === 'on', $('startAdminMsg'), w.dataset.name); });
 
 // Switch App shows only for administrators (owner or Training Admin) who also have the Conference Tracker.
 function updateSwitch() { var a = state.access || {}; $('switchApp').hidden = !(me && me.admin && a.training && a.conference); }
@@ -1743,7 +1733,7 @@ function pickStart(v) {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09c').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09d').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
