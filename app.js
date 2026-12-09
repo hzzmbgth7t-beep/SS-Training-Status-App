@@ -1756,8 +1756,9 @@ function maybeSetupTip() {
   $('setupBody').innerHTML = '<p>' + (steps.length === 2 ? 'Two quick steps make' : 'One quick step makes') + ' SS Training easier on ' + (d === 'computer' ? 'this computer' : 'this phone or tablet') + ':</p>' +
     '<p>' + steps.map(function (t, k) { return (k + 1) + '. ' + esc(t); }).join('<br>') + '</p>' +
     '<p>You can find these steps any time under Menu &gt; Help.</p>';
-  $('setupFace').hidden = !needFace; $('setupHow').dataset.go = needFace ? 'helpFace' : 'helpHome';
-  $('setupHow').className = 'tip-primary';
+  // Matches the CT App v3.8.28: Show Me How opens the app-adding steps (Face ID only when that is all that is left); it is the dark button only when Face ID is already set up here.
+  $('setupFace').hidden = !needFace; $('setupHow').dataset.go = needApp ? 'helpHome' : 'helpFace';
+  $('setupHow').className = needFace ? 'tip-outline' : 'tip-primary';
   $('setupNever').checked = false; $('setupMsg').textContent = '';
   $('setupTip').hidden = false;
 }
@@ -1784,14 +1785,14 @@ $('setupFace').addEventListener('click', function () {
     }
     tipSet(localStorage, PK_SET);
     m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
-    $('setupFace').hidden = true; $('setupHow').dataset.go = 'helpHome';
+    $('setupFace').hidden = true; $('setupHow').className = 'tip-primary';
     if (tipInstalled()) setTimeout(function () { $('setupTip').hidden = true; }, 1500);
   }).catch(function (err) { m.className = 'small warn'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09f').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09g').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
