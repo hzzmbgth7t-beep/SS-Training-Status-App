@@ -562,12 +562,13 @@ if (on) loadPm();
 PAGE_NAMES.nuc = 'Nucleus Projects';
 var nucState = { rows: [], loaded: false };
 // Product names (Ronnie 12/8): first letter of each word capitalized; STING all caps (acronym); RMS and QM stay as acronyms.
-var NUC_ORDER = ['Nucleus RMS', 'Nucleus QM', 'Nucleus Agency Operations', 'Nucleus STING', 'Nucleus Animal Services'];
+var NUC_ORDER = ['Nucleus RMS', 'Nucleus QM', 'Nucleus Agency Operations', 'Nucleus STING', 'Nucleus Animal Services', 'Nucleus Lost and Found'];
 function nucProduct(s) {
   var k = String(s || '').trim().replace(/^nucleus\s+/i, '').toLowerCase();
   if (!k) return '';
   var known = { 'rms': 'Nucleus RMS', 'qm': 'Nucleus QM', 'qms': 'Nucleus QM', 'agency operations': 'Nucleus Agency Operations', 'agency ops': 'Nucleus Agency Operations',
-    'sting': 'Nucleus STING', 'animal services': 'Nucleus Animal Services', 'animal control': 'Nucleus Animal Services' };
+    'sting': 'Nucleus STING', 'animal services': 'Nucleus Animal Services', 'animal control': 'Nucleus Animal Services',
+    'lost and found': 'Nucleus Lost and Found' };
   if (known[k]) return known[k];
   return 'Nucleus ' + k.replace(/\b[a-z]/g, function (c) { return c.toUpperCase(); });
 }
@@ -577,6 +578,14 @@ function nucList(v) {
 }
 // Ronnie 12/8: data comes only from the sheets (via the master); the app never adds products itself.
 function nucHubs(r) { return nucList(r.nucleus_hub); }
+// Trainer column (Ronnie 12/8, 2A): shown as the master has it; product prefixes written with their full names (e.g. 'QM: Debbie Stevens' -> 'Nucleus QM: Debbie Stevens').
+function nucTrainer(r) {
+  return String(r.trainer || '').split(';').map(function (p) {
+    p = p.trim(); if (!p) return '';
+    var m = p.match(/^([^:]+):\s*(.+)$/);
+    return m ? nucProduct(m[1]) + ': ' + m[2].trim() : p;
+  }).filter(String).join('; ');
+}
 // Ronnie 12/8: never list a co-PM / secondary PM on this page (only the Project Manager column is shown).
 function nucNotes(r) {
   var who = "(?:[Cc]o-?\\s?PM|[Ss]econdary PM|[Ss]econd PM)\\s+[A-Z][a-zA-Z'-]*(?:\\s+[A-Z][a-zA-Z'-]*){0,2}";
@@ -610,7 +619,7 @@ function renderNuc() {
     if (ss && lc(r.status || 'Not set') !== lc(ss)) return false;
     if (pm && lc(r.project_manager) !== lc(pm)) return false;
     if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
-    if (q && [r.agency, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucNotes(r)].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    if (q && [r.agency, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
   }).sort(function (a, b) { return String(a.state).localeCompare(String(b.state)) || String(a.agency).localeCompare(String(b.agency)); });
   var all = nucState.rows.length;
@@ -624,10 +633,10 @@ function renderNuc() {
     html += '<details class="agency card"><summary>' +
       '<span class="agency-name">' + esc(r.agency) + '</span>' +
       '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
-      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + '</span>' +
+      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + '</span>' +
       '<span class="nuc-prods">' + (nucHubs(r).length ? nucHubs(r).map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join('') : '<span class="muted small">Products not set</span>') + '</span>' +
       '</summary><div class="pm-body">' +
-      pmField('Products', nucHubs(r).join(', ')) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date signed', r.date_signed ? fmtDate(r.date_signed) : '') +
+      pmField('Products', nucHubs(r).join(', ')) + pmField('Trainer', nucTrainer(r)) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date signed', r.date_signed ? fmtDate(r.date_signed) : '') +
       '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
       (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
@@ -1672,7 +1681,7 @@ function pickStart(v) {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-08a').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09a').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
