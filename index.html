@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09b">
+<link rel="stylesheet" href="styles.css?v=2026-12-09c">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -108,6 +108,8 @@ tr.t-detail>td{padding:0 12px 12px}
 .pick-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .menu-defaults label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 4px;font-size:14px}
 .menu-defaults select{max-width:60%}
+.onoff-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px;font-size:14px}
+.onoff{display:inline-flex;gap:4px;flex-shrink:0}
 @media (max-width:600px){.nentry{grid-template-columns:1fr;gap:2px}}
 details.trainer{padding:0}
 .trainer-body{padding:0 14px 12px}
@@ -220,11 +222,11 @@ details.trainer{padding:0}
     <label>List order <select id="dSort"></select></label>
     <label>Direction <select id="dSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
     <label>Notes <select id="dNotes"><option value="newest">Newest entry first</option><option value="oldest">Oldest entry first</option></select></label>
-    <label>At sign-in <select id="dStart"><option value="straight">Go straight in</option><option value="ask">Ask: Card Reader or Training App</option></select></label>
+    <div class="onoff-row"><span>Start Screen (choose Card Reader or Training App when the app opens)</span><span id="dStart"></span></div>
     <p id="dMsg" class="small muted"></p>
   </div>
   <div id="startAdmin" hidden>
-    <div class="menu-sec">Sign-in choice for users (admins)</div>
+    <div class="menu-sec">Start Screen (admins)</div>
     <div id="startAdminList" class="menu-defaults"></div>
     <p id="startAdminMsg" class="small muted"></p>
   </div>
@@ -571,6 +573,7 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>My defaults</summary><div class="help-body">
+    <p><strong>Start Screen</strong> (Menu, My defaults): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins (the owner and Training Admins) can set it for anyone in the Menu under <em>Start Screen (admins)</em>; the person can still change it. Works the same as the Conference Tracker's Start Screen.</p>
     <p>Menu, <em>My defaults</em>: your default list order and direction, and whether notes show the newest or oldest entry first. Saved with your account, so they follow you to any device. <em>Reset all</em> returns to these.</p>
   </div></details>
 
@@ -644,6 +647,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09b"></script>
+<script src="app.js?v=2026-12-09c"></script>
 </body>
 </html>
