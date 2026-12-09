@@ -395,6 +395,7 @@ msg.textContent = pkCancelled(r.error) ? 'Face ID / passkey sign-in was cancelle
 return;
 }
 msg.textContent = '';
+try { localStorage.setItem('ts-passkey-set', '1'); } catch (e) { /* ignore */ }
 }).catch(function (err) { msg.textContent = 'Face ID / passkey sign-in did not work: ' + (err.message || err); });
 });
 $('passkeySetup').addEventListener('click', function () {
@@ -409,6 +410,7 @@ m.textContent = pkCancelled(r.error) ? 'Set-up was cancelled.'
 return;
 }
 m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
+try { localStorage.setItem('ts-passkey-set', '1'); } catch (e) { /* ignore */ }
 }).catch(function (err) { m.className = 'small warn'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
 
@@ -1716,24 +1718,80 @@ var START_KEY = 'ts-start-picked';
 // Sign-in choice (Ronnie 12/8): shown only when the user's setting is on (ts_start_choice; default off). The user sets it in My defaults; an admin can set it for anyone.
 function maybeStartTiles() {
   var picked = null; try { picked = sessionStorage.getItem(START_KEY); } catch (e) { picked = '1'; }
-  if (picked) return;
+  if (picked) { setTimeout(maybeSetupTip, 1200); return; }
   sb.auth.getSession().then(function (s) {
     var u = s && s.data && s.data.session && s.data.session.user; var em = u ? String(u.email || '').toLowerCase() : '';
     if (!em) return;
     sb.from('ts_start_choice').select('show_choice').eq('email', em).maybeSingle().then(function (r) {
       if (!r.error && r.data && r.data.show_choice) $('startTiles').hidden = false;
+      else setTimeout(maybeSetupTip, 1200);
     });
   });
 }
 function pickStart(v) {
   try { sessionStorage.setItem(START_KEY, v); } catch (e) { /* ignore */ }
   $('startTiles').hidden = true;
+  setTimeout(maybeSetupTip, 800);
   if (v === 'cards') { var b = document.querySelector('.tab[data-view="cards"]'); if (b) b.click(); }
 }
+// Setup tip (Ronnie 12/9, IN-630 1A 2A 3A): same format as the Conference Tracker's Home Screen tip ('Use SS Conferences like an app').
+// Shows after sign-in on each device until Face ID is set up here and the app is added, or 'Don't show this again' is ticked.
+// Only the steps this device still needs: phone/tablet = Face ID + Home Screen; computer = Face ID / Windows Hello + install with Chrome.
+var TIP_NEVER = 'ts-setup-tip-never', TIP_LATER = 'ts-setup-tip-later', PK_SET = 'ts-passkey-set';
+function tipGet(store, k) { try { return store.getItem(k); } catch (e) { return null; } }
+function tipSet(store, k) { try { store.setItem(k, '1'); } catch (e) { /* ignore */ } }
+function tipInstalled() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
+function tipDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Android/.test(u)) return 'android'; return 'computer'; }
+function maybeSetupTip() {
+  if (!$('setupTip').hidden || !$('startTiles').hidden) return;
+  if (tipGet(localStorage, TIP_NEVER) || tipGet(sessionStorage, TIP_LATER)) return;
+  var needFace = !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET);
+  var needApp = !tipInstalled();
+  if (!needFace && !needApp) return;
+  var d = tipDevice(), body = '';
+  if (needApp) body += d === 'computer'
+    ? '<p>You can install SS Training on this computer with Chrome. It then has its own icon and opens in its own window, like an app.</p>'
+    : '<p>You can add SS Training to your phone\'s or tablet\'s Home Screen. It then has its own icon and opens full screen, like an app.</p>';
+  if (needFace) body += '<p>You can sign in with ' + (d === 'computer' ? 'Face ID, Touch ID or Windows Hello' : 'Face ID or fingerprint') + ' instead of a password. Press <em>Set Up Face ID Now</em> to set it up on this device.</p>';
+  body += '<p>The User Guide shows how for iPhone, iPad, Android and computers. You can find it any time under Menu \u2192 Help \u2192 <em>' + (needApp ? 'Add the app to your Home Screen or computer' : 'Set up Face ID') + '</em>.</p>';
+  $('setupTitle').textContent = needApp ? 'Use SS Training like an app' : 'Sign in with Face ID';
+  $('setupBody').innerHTML = body;
+  $('setupFace').hidden = !needFace; $('setupHow').dataset.go = needApp ? 'helpHome' : 'helpFace';
+  $('setupHow').className = needFace ? 'tip-outline' : 'tip-primary';
+  $('setupNever').checked = false; $('setupMsg').textContent = '';
+  $('setupTip').hidden = false;
+}
+function closeSetupTip() {
+  if ($('setupNever').checked) tipSet(localStorage, TIP_NEVER); else tipSet(sessionStorage, TIP_LATER);
+  $('setupTip').hidden = true;
+}
+$('setupLater').addEventListener('click', closeSetupTip);
+$('setupTip').addEventListener('click', function (e) { if (e.target === $('setupTip')) closeSetupTip(); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('setupTip').hidden) closeSetupTip(); });
+$('setupHow').addEventListener('click', function () {
+  var go = $('setupHow').dataset.go || 'helpHome';
+  closeSetupTip();
+  $('helpLink').click();
+  setTimeout(function () { var d = $(go); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 250);
+});
+$('setupFace').addEventListener('click', function () {
+  var m = $('setupMsg'); m.className = 'small'; m.textContent = 'Setting up\u2026';
+  sb.auth.registerPasskey().then(function (r) {
+    if (r.error) {
+      m.className = 'small warn';
+      m.textContent = /abort|notallowed|cancel/i.test(String(r.error.code || '') + ' ' + r.error.message) ? 'Set-up was cancelled.' : 'Face ID could not be set up on this device. Press Show Me How for the steps.';
+      return;
+    }
+    tipSet(localStorage, PK_SET);
+    m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
+    $('setupFace').hidden = true; $('setupHow').className = 'tip-primary';
+    if (tipInstalled()) setTimeout(function () { $('setupTip').hidden = true; }, 1500);
+  }).catch(function (err) { m.className = 'small warn'; m.textContent = 'Could not set up: ' + (err.message || err); });
+});
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09d').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09e').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
