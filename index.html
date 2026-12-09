@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09c">
+<link rel="stylesheet" href="styles.css?v=2026-12-09d">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -224,11 +224,6 @@ details.trainer{padding:0}
     <label>Notes <select id="dNotes"><option value="newest">Newest entry first</option><option value="oldest">Oldest entry first</option></select></label>
     <div class="onoff-row"><span>Start Screen (choose Card Reader or Training App when the app opens)</span><span id="dStart"></span></div>
     <p id="dMsg" class="small muted"></p>
-  </div>
-  <div id="startAdmin" hidden>
-    <div class="menu-sec">Start Screen (admins)</div>
-    <div id="startAdminList" class="menu-defaults"></div>
-    <p id="startAdminMsg" class="small muted"></p>
   </div>
   <div class="menu-sec">User</div>
   <div class="menu-user">
@@ -573,7 +568,7 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>My defaults</summary><div class="help-body">
-    <p><strong>Start Screen</strong> (Menu, My defaults): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins (the owner and Training Admins) can set it for anyone in the Menu under <em>Start Screen (admins)</em>; the person can still change it. Works the same as the Conference Tracker's Start Screen.</p>
+    <p><strong>Start Screen</strong> (Menu, My defaults): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
     <p>Menu, <em>My defaults</em>: your default list order and direction, and whether notes show the newest or oldest entry first. Saved with your account, so they follow you to any device. <em>Reset all</em> returns to these.</p>
   </div></details>
 
@@ -647,6 +642,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09c"></script>
+<script src="app.js?v=2026-12-09d"></script>
 </body>
 </html>
