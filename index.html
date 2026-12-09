@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09k">
+<link rel="stylesheet" href="styles.css?v=2026-12-09l">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -129,6 +129,9 @@ tr.t-detail>td{padding:0 12px 12px}
 .onoff-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px;font-size:14px}
 .onoff{display:inline-flex;gap:4px;flex-shrink:0}
 .set-page{max-width:640px}.set-card{padding:12px 14px;margin-bottom:10px}.set-h{font-size:15px;margin:0 0 8px}
+.sbar{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:8px}
+.sbar-t{flex:1;text-align:left;background:none;border:0;padding:6px 2px;font-size:15px;font-weight:600;color:var(--text);cursor:pointer}
+.sbar-arrow{display:inline-block;width:1.1em;color:var(--muted)}.sbar-n{font-weight:400;color:var(--accent)}
 .set-sub{margin:10px 4px 2px}.set-note{margin:6px 4px}.set-msg{min-height:1em;margin:0 2px 6px}.sync-line{margin:2px 2px 4px}
 @media (max-width:600px){.nentry{grid-template-columns:1fr;gap:2px}}
 details.trainer{padding:0}
@@ -268,6 +271,11 @@ details.trainer{padding:0}
       </div>
     </div>
     <div class="card set-card">
+      <h2 class="set-h">Search areas</h2>
+      <p class="small muted set-note">How each page's search area starts when the app opens. Tap the bar on a page to open or close it for now.</p>
+      <div id="dSearch"></div>
+    </div>
+    <div class="card set-card">
       <h2 class="set-h">Start Screen</h2>
       <div class="onoff-row"><span>Choose Card Reader or Training App when the app opens</span><span id="dStart"></span></div>
     </div>
@@ -382,9 +390,9 @@ details.trainer{padding:0}
   <div class="filters card">
     <label class="grow">Search <input id="cSearch" type="search" placeholder="Name, agency, email, tag…"></label>
     <label>Show <select id="cShow"><option value="all">All cards I can see</option><option value="mine">Cards I saved</option><option value="new">Not exported yet</option></select></label>
-    <button id="cAdd" class="primary">Add Card</button>
   </div>
   <div class="summary"><span id="cSummary"></span><span class="spacer"></span>
+    <button id="cAdd" class="primary small">Add Card</button>
     <button id="cExpVcf" class="ghost small">Export new (.vcf)</button>
     <button id="cExpCsv" class="ghost small">Export new (.csv)</button>
     <button id="cBackup" class="ghost small" hidden>Backup all</button>
@@ -613,7 +621,7 @@ details.trainer{padding:0}
       <li><strong>Trainer</strong>: one trainer's items, or <em>Unassigned</em> for items with no trainer yet.</li>
       <li><strong>Search</strong>: any word in the agency, notes, product, status or portal number.</li>
       <li><strong>Sort</strong> and <strong>Order</strong>: list agencies alphabetically or by Date signed, Date assigned, Kickoff Meeting, Admin Training, User Training or Go Live. Items without that date go last, by start date. (These dates appear once they are added to the master sheet.)</li>
-      <li><strong>Reset</strong>: puts the last thing you changed back to its default. <strong>Reset all</strong>: goes back to your default settings (all filters cleared, your default order, everyone's projects).</li>
+      <li><strong>Reset</strong> (inside the search area): puts the last thing you changed back to its default. <strong>Reset</strong> on the <em>Search and sort</em> bar: goes back to your default settings (all filters cleared, your default order, everyone's projects).</li>
       <li><strong>Show My Projects</strong>: only items where you are a trainer (your sign-in email must be on the master sheet's Trainers tab). Tap again for everyone. Admins see <strong>Select Trainer(s)</strong> instead: tick one or more trainers and tap <em>Show</em>. The choice applies on every page.</li>
     </ul>
     <p>Your filters are remembered on this device, so the app opens the way you left it.</p>
@@ -633,8 +641,9 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>My Settings: defaults</summary><div class="help-body">
+    <p><strong>Search areas</strong>: the filters, search and sort at the top of Trainings / Completed, Active PM Projects, Nucleus Projects and Card Reader sit under a bar (for example <em>Search and sort (2 in use)</em>). Tap the bar to open or close it; it stays that way while you use the app, and goes back to your default the next time the app opens. <em>Reset</em> on the bar puts the search, filters and sort back to your defaults. Menu, <em>My Settings</em>, <em>Search areas</em>: Collapsed (the default) or Open for each page. Admins can set it for other people in the Conference Tracker's Admin section; the person can still change it here.</p>
     <p><strong>Start Screen</strong> (Menu, My Settings): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
-    <p>Menu, <em>My Settings</em>, <em>Default sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset all</em> returns to these); for Nucleus Projects, the sort the page starts with (<em>Clear</em> returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
+    <p>Menu, <em>My Settings</em>, <em>Default sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset</em> on the page's bar returns to these); for Nucleus Projects, the sort the page starts with (<em>Reset</em> on its bar returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
   </div></details>
 
   <details class="card"><summary>Card Reader</summary><div class="help-body">
@@ -674,7 +683,7 @@ details.trainer{padding:0}
     <ul>
       <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
       <li>Sort (default <em>Next date, then date signed</em>): projects with an upcoming calendar date come first, soonest first - a date counts until its last day has passed (a 2-day Admin Training stays until the second day is over); then projects with no upcoming date, by the date the proposal was signed (oldest first). Other sorts: <em>Agency A–Z</em>, or <em>State A–Z, then agency</em> (grouped under each state). Set the sort the page starts with in Menu, My Settings.</li>
-      <li>Filters: State, Status, Project Manager, Product (for example Nucleus QM or Nucleus Agency Operations) and Search (agency name, product, PM, trainer, notes). <em>Clear</em> resets them and the sort.</li>
+      <li>Filters: State, Status, Project Manager, Product (for example Nucleus QM or Nucleus Agency Operations) and Search (agency name, product, PM, trainer, notes). <em>Reset</em> on the bar resets them and the sort.</li>
     </ul>
   </div></details>
 
@@ -682,7 +691,7 @@ details.trainer{padding:0}
     <p>Projects from Travis Pruitt's Current Projects Status Board, copied into the master sheet. One row per project with its state, status and project manager; tap a row for deliverables, date received, account manager, IT staff, trainers, hardware and notes.</p>
     <ul>
       <li>Shows only active projects: anything Complete, Cancelled, Closed, Done, Not Included or On Hold is left out. The line above the list says how many were left out.</li>
-      <li>Filters: State, Status, PM and Search (agency, trainer, notes and more). <em>Clear</em> resets them.</li>
+      <li>Filters: State, Status, PM and Search (agency, trainer, notes and more). <em>Reset</em> on the bar resets them.</li>
       <li>"Board last updated" shows when the PM last changed that project on the board, so you can tell how fresh it is.</li>
     </ul>
   </div></details>
@@ -707,6 +716,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09k"></script>
+<script src="app.js?v=2026-12-09l"></script>
 </body>
 </html>
