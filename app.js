@@ -817,25 +817,33 @@ if (state.loaded) render();
 }
 ['dSort', 'dSortDir', 'dNotes'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
 showPrefs();
-// Sign-in choice setting (own) and, for admins, every user's (Ronnie 12/8).
+// Start Screen setting (Ronnie 12/8): same wording and Off / On buttons as the Conference Tracker v3.8.26. Own setting, and for admins every user's.
+function onOffHtml(on, attrs) {
+  return '<span class="onoff"' + (attrs || '') + '><button type="button" class="small ' + (on ? 'ghost' : 'primary') + '" data-v="off">Off</button><button type="button" class="small ' + (on ? 'primary' : 'ghost') + '" data-v="on">On</button></span>';
+}
 function loadStartChoice() {
   if (!me.email) return;
-  sb.from('ts_start_choice').select('show_choice').eq('email', me.email).maybeSingle().then(function (r) { $('dStart').value = (!r.error && r.data && r.data.show_choice) ? 'ask' : 'straight'; });
+  sb.from('ts_start_choice').select('show_choice').eq('email', me.email).maybeSingle().then(function (r) { $('dStart').innerHTML = onOffHtml(!r.error && r.data && r.data.show_choice); });
   $('startAdmin').hidden = !me.admin;
   if (!me.admin) return;
   sb.rpc('ts_start_choice_list').then(function (r) {
     if (r.error) { $('startAdminList').innerHTML = '<p class="small muted">Could not load: ' + esc(r.error.message) + '</p>'; return; }
     $('startAdminList').innerHTML = (r.data || []).map(function (u) {
-      return '<label>' + esc(u.name || u.email) + ' <select data-email="' + esc(u.email) + '"><option value="straight"' + (u.show_choice ? '' : ' selected') + '>Straight in</option><option value="ask"' + (u.show_choice ? ' selected' : '') + '>Ask</option></select></label>';
+      var nm = u.name || u.email;
+      return '<div class="onoff-row"><span>' + esc(nm) + '</span>' + onOffHtml(u.show_choice, ' data-email="' + esc(u.email) + '" data-name="' + esc(nm) + '"') + '</div>';
     }).join('') || '<p class="small muted">No users.</p>';
   });
 }
-function setStartChoice(email, val, msg) {
+function setStartChoice(email, on, msg, name) {
   msg.textContent = 'Saving…';
-  sb.rpc('ts_set_start_choice', { p_email: email, p_show: val === 'ask' }).then(function (r) { msg.textContent = r.error ? 'Not saved: ' + r.error.message : 'Saved.'; if (!r.error && me.admin) loadStartChoice(); });
+  sb.rpc('ts_set_start_choice', { p_email: email, p_show: on }).then(function (r) {
+    if (r.error) { msg.textContent = 'Not saved: ' + r.error.message; return; }
+    msg.textContent = email ? name + ': Start Screen ' + (on ? 'On' : 'Off') + ' (from their next sign-in).' : 'Start Screen ' + (on ? 'On' : 'Off') + ' (from your next sign-in).';
+    loadStartChoice();
+  });
 }
-$('dStart').addEventListener('change', function () { setStartChoice(null, $('dStart').value, $('dMsg')); });
-$('startAdminList').addEventListener('change', function (e) { var s = e.target; if (s && s.dataset && s.dataset.email) setStartChoice(s.dataset.email, s.value, $('startAdminMsg')); });
+$('dStart').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (b) setStartChoice(null, b.dataset.v === 'on', $('dMsg')); });
+$('startAdminList').addEventListener('click', function (e) { var b = e.target.closest('button[data-v]'); if (!b) return; var w = b.closest('[data-email]'); if (w) setStartChoice(w.dataset.email, b.dataset.v === 'on', $('startAdminMsg'), w.dataset.name); });
 
 // Switch App shows only for administrators (owner or Training Admin) who also have the Conference Tracker.
 function updateSwitch() { var a = state.access || {}; $('switchApp').hidden = !(me && me.admin && a.training && a.conference); }
@@ -1735,7 +1743,7 @@ function pickStart(v) {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09b').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09c').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
