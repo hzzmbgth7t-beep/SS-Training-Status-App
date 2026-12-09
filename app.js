@@ -1742,24 +1742,30 @@ function tipGet(store, k) { try { return store.getItem(k); } catch (e) { return 
 function tipSet(store, k) { try { store.setItem(k, '1'); } catch (e) { /* ignore */ } }
 function tipInstalled() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
 function tipDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Android/.test(u)) return 'android'; return 'computer'; }
+function setupNeeds() {
+  return { face: !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET), app: !tipInstalled(), computer: tipDevice() === 'computer' };
+}
+// Same layout and words as the CT App v3.8.28 (numbered steps, bold step name, en dash; 'All set on this ...' once nothing is left).
+function renderSetupTip(n) {
+  var where = n.computer ? 'computer' : 'phone or tablet', steps = [];
+  if (n.face) steps.push(n.computer ? '<strong>Set up Face ID or Windows Hello</strong> \u2013 sign in without your password next time.' : '<strong>Set up Face ID</strong> \u2013 sign in with a glance next time.');
+  if (n.app) steps.push(n.computer ? '<strong>Install with Chrome</strong> \u2013 its own icon and window, like an app.' : '<strong>Add to Home Screen</strong> \u2013 its own icon, opens full screen like an app.');
+  $('setupTitle').textContent = 'Use SS Training like an app';
+  $('setupBody').innerHTML = (steps.length
+    ? '<p>' + (steps.length === 2 ? 'Two quick steps make' : 'One quick step makes') + ' SS Training easier on this ' + where + ':</p><ol class="tip-steps">' + steps.map(function (t) { return '<li>' + t + '</li>'; }).join('') + '</ol>'
+    : '<p>All set on this ' + where + '.</p>') +
+    '<p>You can find these steps any time under Menu \u2192 Help.</p>';
+  $('setupFace').hidden = !n.face; $('setupFace').disabled = false; $('setupFace').textContent = 'Set Up Face ID Now';
+  $('setupHow').dataset.go = n.app ? 'helpHome' : 'helpFace';
+  $('setupHow').className = n.face ? 'tip-outline' : 'tip-primary';
+}
 function maybeSetupTip() {
   if (!$('setupTip').hidden || !$('startTiles').hidden) return;
   if (tipGet(localStorage, TIP_NEVER) || tipGet(sessionStorage, TIP_LATER)) return;
-  var needFace = !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET);
-  var needApp = !tipInstalled();
-  if (!needFace && !needApp) return;
-  // Wording agreed with the Conference Tracker in the App Access note (9 Dec 2026); app name SS Training.
-  var d = tipDevice(), steps = [];
-  if (needFace) steps.push(d === 'computer' ? 'Set up Face ID or Windows Hello - sign in without your password next time.' : 'Set up Face ID - sign in with a glance next time.');
-  if (needApp) steps.push(d === 'computer' ? 'Install with Chrome - its own icon and window, like an app.' : 'Add to Home Screen - its own icon, opens full screen like an app.');
-  $('setupTitle').textContent = 'Use SS Training like an app';
-  $('setupBody').innerHTML = '<p>' + (steps.length === 2 ? 'Two quick steps make' : 'One quick step makes') + ' SS Training easier on ' + (d === 'computer' ? 'this computer' : 'this phone or tablet') + ':</p>' +
-    '<p>' + steps.map(function (t, k) { return (k + 1) + '. ' + esc(t); }).join('<br>') + '</p>' +
-    '<p>You can find these steps any time under Menu &gt; Help.</p>';
-  // Matches the CT App v3.8.28: Show Me How opens the app-adding steps (Face ID only when that is all that is left); it is the dark button only when Face ID is already set up here.
-  $('setupFace').hidden = !needFace; $('setupHow').dataset.go = needApp ? 'helpHome' : 'helpFace';
-  $('setupHow').className = needFace ? 'tip-outline' : 'tip-primary';
-  $('setupNever').checked = false; $('setupMsg').textContent = '';
+  var n = setupNeeds();
+  if (!n.face && !n.app) return;
+  renderSetupTip(n);
+  $('setupNever').checked = false; $('setupMsg').textContent = ''; $('setupMsg').className = 'tip-msg';
   $('setupTip').hidden = false;
 }
 function closeSetupTip() {
@@ -1776,23 +1782,22 @@ $('setupHow').addEventListener('click', function () {
   setTimeout(function () { var d = $(go); if (d) { d.open = true; d.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, 250);
 });
 $('setupFace').addEventListener('click', function () {
-  var m = $('setupMsg'); m.className = 'small'; m.textContent = 'Setting up\u2026';
+  var b = $('setupFace'), m = $('setupMsg'); b.disabled = true; b.textContent = 'Setting Up\u2026'; m.textContent = '';
   sb.auth.registerPasskey().then(function (r) {
     if (r.error) {
-      m.className = 'small warn';
+      b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad';
       m.textContent = /abort|notallowed|cancel/i.test(String(r.error.code || '') + ' ' + r.error.message) ? 'Set-up was cancelled.' : 'Face ID could not be set up on this device. Press Show Me How for the steps.';
       return;
     }
     tipSet(localStorage, PK_SET);
-    m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
-    $('setupFace').hidden = true; $('setupHow').className = 'tip-primary';
-    if (tipInstalled()) setTimeout(function () { $('setupTip').hidden = true; }, 1500);
-  }).catch(function (err) { m.className = 'small warn'; m.textContent = 'Could not set up: ' + (err.message || err); });
+    m.className = 'tip-msg ok'; m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
+    renderSetupTip(setupNeeds());
+  }).catch(function (err) { b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09g').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09h').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
