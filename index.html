@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09n">
+<link rel="stylesheet" href="styles.css?v=2026-12-09o">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -193,16 +193,16 @@ details.trainer{padding:0}
     <p class="muted">Southern Software team sign-in</p>
     <label>Email <input id="email" type="email" autocomplete="username" required></label>
     <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
-    <button type="submit" class="primary">Sign in</button>
-    <button type="button" id="passkeyBtn" class="ghost">Sign in with Face ID or Passkey</button>
-    <button type="button" id="forgotBtn" class="link">Forgot password?</button>
-    <button type="button" id="helpLink" class="link">First time here? Setup help</button>
+    <button type="submit" class="primary">Sign In</button>
+    <button type="button" id="passkeyBtn" class="ghost">Sign In with Face ID or Passkey</button>
+    <button type="button" id="forgotBtn" class="link">Forgot Password?</button>
+    <button type="button" id="helpLink" class="link">First Time Here? Setup Help</button>
     <p id="loginMsg" class="msg" role="status"></p>
   </form>
   <form id="resetForm" class="card login-card" hidden>
-    <h1>Set a new password</h1>
-    <label>New password <input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
-    <button type="submit" class="primary">Save password</button>
+    <h1>Set a New Password</h1>
+    <label>New Password <input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button type="submit" class="primary">Save Password</button>
     <p id="resetMsg" class="msg" role="status"></p>
   </form>
 </main>
@@ -213,7 +213,7 @@ details.trainer{padding:0}
     <h1>Southern Software</h1>
     <p class="muted small">Signed in as <span id="gateEmail"></span></p>
     <p id="gateMsg"></p>
-    <button type="button" id="gateSignOut" class="link">Sign out</button>
+    <button type="button" id="gateSignOut" class="link">Sign Out</button>
   </div>
 </main>
 
@@ -248,7 +248,7 @@ details.trainer{padding:0}
   <section id="setView" class="page set-page" hidden>
     <p id="dMsg" class="small muted set-msg"></p>
     <div class="card set-card">
-      <h2 class="set-h">Your account</h2>
+      <h2 class="set-h">Your Account</h2>
       <div id="userEmail" class="small"></div>
       <div class="menu-btns">
         <button type="button" id="passkeySetup">Set Up Face ID / Passkey</button>
@@ -262,11 +262,11 @@ details.trainer{padding:0}
       </form>
     </div>
     <div class="card set-card">
-      <h2 class="set-h">Default sorts</h2>
+      <h2 class="set-h">Default Sorts</h2>
       <p class="small muted set-note">Each page's own Sort list changes the order right away. These are what each page starts with, and what Reset all (or Clear) goes back to.</p>
       <div class="menu-defaults">
         <div class="set-sub small muted">Trainings and Completed</div>
-        <label>List order <select id="dSort"></select></label>
+        <label>List Order <select id="dSort"></select></label>
         <label>Direction <select id="dSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
         <label>Notes <select id="dNotes"><option value="newest">Newest entry first</option><option value="oldest">Oldest entry first</option></select></label>
         <div class="set-sub small muted">Nucleus Projects</div>
@@ -274,7 +274,7 @@ details.trainer{padding:0}
       </div>
     </div>
     <div class="card set-card">
-      <h2 class="set-h">Search areas</h2>
+      <h2 class="set-h">Search Areas</h2>
       <p class="small muted set-note">How each page's search area starts when the app opens. Tap the bar on a page to open or close it for now.</p>
       <div id="dSearch"></div>
     </div>
@@ -319,14 +319,14 @@ details.trainer{padding:0}
       <label>Sort <select id="fSort"></select></label>
       <label>Order <select id="fSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
       <button id="resetLast" class="ghost" title="Put the last thing you changed back to its default">Reset</button>
-      <button id="clearFilters" class="ghost" title="Go back to your default settings">Reset all</button>
+      <button id="clearFilters" class="ghost" title="Go back to your default settings">Reset All</button>
     </div>
     <p id="syncInfo" class="muted small sync-line"></p>
     <div class="summary"><span id="tSummary"></span>
       <span class="spacer"></span>
       <button class="ghost small mine-btn">Show My Projects</button>
-      <button id="expandAll" class="ghost small">Expand all</button>
-      <button id="collapseAll" class="ghost small">Collapse all</button>
+      <button id="expandAll" class="ghost small">Expand All</button>
+      <button id="collapseAll" class="ghost small">Collapse All</button>
     </div>
     <div id="agencyList"></div>
   </section>
@@ -336,10 +336,10 @@ details.trainer{padding:0}
     <div class="summary">
       <span id="rSummary"></span>
       <span class="spacer"></span>
-      <label class="small"><input type="checkbox" id="showInactive"> Show inactive trainers</label>
+      <label class="small"><input type="checkbox" id="showInactive"> Show Inactive Trainers</label>
       <button class="ghost small mine-btn">Show My Projects</button>
-      <button id="trExpand" class="ghost small">Expand all</button>
-      <button id="trCollapse" class="ghost small">Collapse all</button>
+      <button id="trExpand" class="ghost small">Expand All</button>
+      <button id="trCollapse" class="ghost small">Collapse All</button>
     </div>
     <div id="trainerList"></div>
   </section>
@@ -385,7 +385,7 @@ details.trainer{padding:0}
   <strong>Select Trainer(s)</strong>
   <p class="muted small">Show only these trainers' projects on every page. Clear all to show everyone.</p>
   <div id="pickList" class="pick-list"></div>
-  <div class="pick-actions"><button type="button" id="pickAll" class="ghost small">Clear all</button><button type="button" id="pickCancel" class="ghost small">Cancel</button><button type="button" id="pickApply" class="primary small">Show</button></div>
+  <div class="pick-actions"><button type="button" id="pickAll" class="ghost small">Clear All</button><button type="button" id="pickCancel" class="ghost small">Cancel</button><button type="button" id="pickApply" class="primary small">Show</button></div>
 </div>
 
 <!-- CARD READER -->
@@ -396,9 +396,9 @@ details.trainer{padding:0}
   </div>
   <div class="summary"><span id="cSummary"></span><span class="spacer"></span>
     <button id="cAdd" class="primary small">Add Card</button>
-    <button id="cExpVcf" class="ghost small">Export new (.vcf)</button>
-    <button id="cExpCsv" class="ghost small">Export new (.csv)</button>
-    <button id="cBackup" class="ghost small" hidden>Backup all</button>
+    <button id="cExpVcf" class="ghost small">Export New (.vcf)</button>
+    <button id="cExpCsv" class="ghost small">Export New (.csv)</button>
+    <button id="cBackup" class="ghost small" hidden>Backup All</button>
   </div>
   <div id="cardList"></div>
 </section>
@@ -441,7 +441,7 @@ details.trainer{padding:0}
       <button type="button" id="cfFieldsToggle" class="ghost small cf-toggle" hidden></button>
       <div class="cf-grid">
         <label><span class="cf-lab">Date met <span class="mark" data-mark="date_met"></span></span><input id="cf_date_met" type="date"></label>
-        <label>Reason (required) <select id="cf_reason"></select></label>
+        <label>Reason (Required) <select id="cf_reason"></select></label>
         <div id="cfOther" class="cf-box wide" hidden><input id="cfOtherText" maxlength="60" placeholder="Type the reason">
           <button type="button" id="cfAddList" class="primary small">Add to the List</button>
           <button type="button" id="cfUseOnce" class="ghost small">Use Once</button>
@@ -451,10 +451,10 @@ details.trainer{padding:0}
           <button type="button" id="cfAskNo" class="ghost small">No Thanks</button></div>
         <p id="cfReasonMsg" class="small wide" hidden></p>
         <label><span class="cf-lab">Badge / code <span class="mark" data-mark="badge_code"></span></span><input id="cf_badge_code"></label>
-        <label>Tags (comma separated) <input id="cf_tags"></label>
+        <label>Tags (Comma Separated) <input id="cf_tags"></label>
         <label class="wide"><span class="cf-lab">Notes <span class="mark" data-mark="notes"></span></span><textarea id="cf_notes" rows="3" maxlength="4000"></textarea></label>
         <label class="wide">Visible to <select id="cf_vis"><option value="everyone">Everyone</option><option value="only_me">Only me</option><option value="selected">Selected users</option></select></label>
-        <label id="cfShareRow" class="wide" hidden>Selected users (emails, comma between) <input id="cf_share"></label>
+        <label id="cfShareRow" class="wide" hidden>Selected Users (emails, comma between) <input id="cf_share"></label>
       </div>
       <datalist id="cfAgencies"></datalist>
       <p id="cfMsg" class="msg" role="status"></p>
@@ -545,12 +545,12 @@ details.trainer{padding:0}
   <details class="card" open><summary>1. Open the app and sign in</summary><div class="help-body">
     <p>Open <strong>https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/</strong> in Safari (iPhone/iPad) or Chrome (Android or computer).</p>
     <p>Sign in with your @southernsoftware.com email and your password. No account yet? Ask Ronnie Brigman.</p>
-    <p>Forgot your password? Type your email, tap <em>Forgot password?</em>, and use the link in the email to set a new one.</p>
+    <p>Forgot your password? Type your email, tap <em>Forgot Password?</em>, and use the link in the email to set a new one.</p>
     <p>This address always opens Training Status, even if your account also has the Conference Tracker. Administrators who have both apps see <em>Switch App</em> in the Menu; it opens the Conference Tracker directly.</p>
   </div></details>
 
   <details class="card" id="helpFace"><summary>2. Set up Face ID (or fingerprint / passkey)</summary><div class="help-body">
-    <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu, tap <em>My Settings</em> and press <em>Set Up Face ID / Passkey</em>. From then on <em>Sign in with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
+    <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu, tap <em>My Settings</em> and press <em>Set Up Face ID / Passkey</em>. From then on <em>Sign In with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
     <p>It registers this device so you can sign in with Face ID, Touch ID or Windows Hello instead of a password. Once per device: set it up separately on each phone or computer you use. After you sign in, the setup tip offers <em>Set Up Face ID Now</em> until it is done on this device.</p>
   </div></details>
 
@@ -615,7 +615,7 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>Trainings page</summary><div class="help-body">
-    <p>Trainings are grouped by agency and state. Tap an agency to open or close it; <em>Expand all</em> and <em>Collapse all</em> do every agency at once. The line above the list shows how many trainings and agencies match your filters.</p>
+    <p>Trainings are grouped by agency and state. Tap an agency to open or close it; <em>Expand All</em> and <em>Collapse All</em> do every agency at once. The line above the list shows how many trainings and agencies match your filters.</p>
     <h3>Filters</h3>
     <ul>
       <li><strong>Date</strong>: <em>In progress &amp; upcoming</em> (the default) hides finished items. Also: All dates, Past, This month, Next 30 days, Custom range (pick From and To), and No date set.</li>
@@ -624,7 +624,7 @@ details.trainer{padding:0}
       <li><strong>Trainer</strong>: one trainer's items, or <em>Unassigned</em> for items with no trainer yet.</li>
       <li><strong>Search</strong>: any word in the agency, notes, product, status or portal number.</li>
       <li><strong>Sort</strong> and <strong>Order</strong>: list agencies alphabetically or by Date signed, Date assigned, Kickoff Meeting, Admin Training, User Training or Go Live. Items without that date go last, by start date. (These dates appear once they are added to the master sheet.)</li>
-      <li><strong>Reset</strong> (inside the search area): puts the last thing you changed back to its default. <strong>Reset</strong> on the <em>Search and sort</em> bar: goes back to your default settings (all filters cleared, your default order, everyone's projects).</li>
+      <li><strong>Reset</strong> (inside the search area): puts the last thing you changed back to its default. <strong>Reset</strong> on the <em>Search and Sort</em> bar: goes back to your default settings (all filters cleared, your default order, everyone's projects).</li>
       <li><strong>Show My Projects</strong>: only items where you are a trainer (your sign-in email must be on the master sheet's Trainers tab). Tap again for everyone. Admins see <strong>Select Trainer(s)</strong> instead: tick one or more trainers and tap <em>Show</em>. The choice applies on every page.</li>
     </ul>
     <p>Your filters are remembered on this device, so the app opens the way you left it.</p>
@@ -644,9 +644,9 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>My Settings: defaults</summary><div class="help-body">
-    <p><strong>Search areas</strong>: the filters, search and sort at the top of Trainings / Completed, Active PM Projects, Nucleus Projects and Card Reader sit under a bar (for example <em>Search and sort (2 in use)</em>). Tap the bar to open or close it; it stays that way while you use the app, and goes back to your default the next time the app opens. <em>Reset</em> on the bar puts the search, filters and sort back to your defaults. Menu, <em>My Settings</em>, <em>Search areas</em>: Collapsed (the default) or Open for each page. Admins can set it for other people in the Conference Tracker's Admin section; the person can still change it here.</p>
+    <p><strong>Search areas</strong>: the filters, search and sort at the top of Trainings / Completed, Active PM Projects, Nucleus Projects and Card Reader sit under a bar (for example <em>Search and Sort (2 in use)</em>). Tap the bar to open or close it; it stays that way while you use the app, and goes back to your default the next time the app opens. <em>Reset</em> on the bar puts the search, filters and sort back to your defaults. Menu, <em>My Settings</em>, <em>Search Areas</em>: Collapsed (the default) or Open for each page. Admins can set it for other people in the Conference Tracker's Admin section; the person can still change it here.</p>
     <p><strong>Start Screen</strong> (Menu, My Settings): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
-    <p>Menu, <em>My Settings</em>, <em>Default sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset</em> on the page's bar returns to these); for Nucleus Projects, the sort the page starts with (<em>Reset</em> on its bar returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
+    <p>Menu, <em>My Settings</em>, <em>Default Sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset</em> on the page's bar returns to these); for Nucleus Projects, the sort the page starts with (<em>Reset</em> on its bar returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
   </div></details>
 
   <details class="card"><summary>Card Reader</summary><div class="help-body">
@@ -665,7 +665,7 @@ details.trainer{padding:0}
       <tr><td>After Save</td><td>The form shows Saved; press <em>Add Another Card</em> for the next card.</td></tr>
       <tr><td>Possible duplicate</td><td>The app shows the existing card and the new details side by side: <em>Use the Existing Card</em>, <em>Accept All</em>, <em>Update Ticked Fields</em> (fields empty on the existing card start ticked) or <em>Save as a New Card</em>.</td></tr>
       <tr><td>Visible to</td><td>Everyone, Only me, or Selected users (their emails). Only the person who saved a card can change this.</td></tr>
-      <tr><td>Export</td><td>Only new or changed cards, as an Apple Contacts file (.vcf) or a spreadsheet (.csv). Your exports are recorded for you only. Exporting your own cards also removes their saved pictures. Training Admins also have <em>Backup all</em>.</td></tr>
+      <tr><td>Export</td><td>Only new or changed cards, as an Apple Contacts file (.vcf) or a spreadsheet (.csv). Your exports are recorded for you only. Exporting your own cards also removes their saved pictures. Training Admins also have <em>Backup All</em>.</td></tr>
     </tbody></table></div>
     <p><strong>The camera screen.</strong> Fill the white outline with the card and hold still.</p>
     <figure class="help-fig"><img data-help-img="camera" alt="Read Card: the camera screen with the card outline"><figcaption>Read Card: the camera screen with the card outline.</figcaption></figure>
@@ -701,7 +701,7 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>Trainers page</summary><div class="help-body">
-    <p>Each trainer's current assignments (not finished yet), busiest first. Tap a trainer to open or close their list (email, products and assignments); <em>Expand all</em> and <em>Collapse all</em> open or close every trainer. Tick <em>Show inactive trainers</em> to include trainers marked inactive. A trainer with a yellow note is named on a training but missing from the master sheet's Trainers tab; tell Ronnie.</p>
+    <p>Each trainer's current assignments (not finished yet), busiest first. Tap a trainer to open or close their list (email, products and assignments); <em>Expand All</em> and <em>Collapse All</em> open or close every trainer. Tick <em>Show Inactive Trainers</em> to include trainers marked inactive. A trainer with a yellow note is named on a training but missing from the master sheet's Trainers tab; tell Ronnie.</p>
   </div></details>
 
   <details class="card"><summary>Users page (Ronnie only)</summary><div class="help-body">
@@ -720,6 +720,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09n"></script>
+<script src="app.js?v=2026-12-09o"></script>
 </body>
 </html>
