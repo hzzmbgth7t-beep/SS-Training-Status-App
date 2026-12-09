@@ -578,6 +578,19 @@ function nucList(v) {
 }
 // Ronnie 12/8: data comes only from the sheets (via the master); the app never adds products itself.
 function nucHubs(r) { return nucList(r.nucleus_hub); }
+// Sorts (Ronnie 12/8). Calendar dates come from the master tab's 'Calendar Dates' column when it exists: segments split by ; | or new line, each '<label> MM/DD/YYYY' or '<label> MM/DD/YYYY-MM/DD/YYYY'. A date counts until its last day has passed.
+function nucToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
+function nucDates(r) {
+  return String(r.calendar_dates || '').split(/[;|\n]/).map(function (seg) {
+    var m = seg.match(/\d{1,2}\/\d{1,2}\/\d{4}/g); if (!m) return null;
+    var iso = function (t) { var p = t.split('/'); return p[2] + '-' + ('0' + p[0]).slice(-2) + '-' + ('0' + p[1]).slice(-2); };
+    return { label: seg.slice(0, seg.indexOf(m[0])).replace(/[\s:,-]+$/, '').trim(), start: iso(m[0]), end: iso(m[m.length - 1]) };
+  }).filter(Boolean);
+}
+function nucNext(r, today) {
+  var up = nucDates(r).filter(function (d) { return d.end >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
+  return up[0] || null;
+}
 // Trainer column (Ronnie 12/8, 2A): shown as the master has it; product prefixes written with their full names (e.g. 'QM: Debbie Stevens' -> 'Nucleus QM: Debbie Stevens').
 function nucTrainer(r) {
   return String(r.trainer || '').split(';').map(function (p) {
@@ -621,31 +634,45 @@ function renderNuc() {
     if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
     if (q && [r.agency, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
-  }).sort(function (a, b) { return String(a.state).localeCompare(String(b.state)) || String(a.agency).localeCompare(String(b.agency)); });
+  });
+  var mode = $('nucSort').value || 'next', today = nucToday();
+  list.forEach(function (r) { r._next = nucNext(r, today); });
+  list.sort(function (a, b) {
+    var ag = String(a.agency).localeCompare(String(b.agency));
+    if (mode === 'agency') return ag || String(a.state).localeCompare(String(b.state));
+    if (mode === 'state') return String(a.state).localeCompare(String(b.state)) || ag;
+    // Default: next calendar date first (soonest), then date signed (oldest first), then no date.
+    var an = a._next ? a._next.start : '', bn = b._next ? b._next.start : '';
+    if (an && bn) return an < bn ? -1 : an > bn ? 1 : ag;
+    if (an) return -1; if (bn) return 1;
+    var as = a.date_signed || '', bs = b.date_signed || '';
+    if (as && bs) return as < bs ? -1 : as > bs ? 1 : ag;
+    if (as) return -1; if (bs) return 1; return ag;
+  });
   var all = nucState.rows.length;
   $('nucSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + (list.length !== all ? ' (of ' + all + ')' : '');
   if (!list.length) { $('nucList').innerHTML = '<div class="empty card">' + (all ? 'No projects match these filters.' : 'No Nucleus projects yet - the master sheet has not been synced.') + '</div>'; return; }
   var html = '', cur = null;
   list.forEach(function (r) {
     var s = r.state || 'No state';
-    if (s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
+    if (mode === 'state' && s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
     var notes = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
     html += '<details class="agency card"><summary>' +
-      '<span class="agency-name">' + esc(r.agency) + '</span>' +
+      '<span class="agency-name">' + esc(r.agency) + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
       '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
-      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + '</span>' +
+      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + (r._next ? ' · Next: ' + esc((r._next.label ? r._next.label + ' ' : '') + fmtDate(r._next.start) + (r._next.end !== r._next.start ? ' to ' + fmtDate(r._next.end) : '')) : '') + '</span>' +
       '<span class="nuc-prods">' + (nucHubs(r).length ? nucHubs(r).map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join('') : '<span class="muted small">Products not set</span>') + '</span>' +
       '</summary><div class="pm-body">' +
-      pmField('Products', nucHubs(r).join(', ')) + pmField('Trainer', nucTrainer(r)) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date signed', r.date_signed ? fmtDate(r.date_signed) : '') +
+      pmField('Products', nucHubs(r).join(', ')) + pmField('Trainer', nucTrainer(r)) + pmField('Calendar dates', r.calendar_dates) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date signed', r.date_signed ? fmtDate(r.date_signed) : '') +
       '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
       (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
   });
   $('nucList').innerHTML = html;
 }
-['nucState', 'nucStatus', 'nucPM', 'nucHub'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
+['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSort'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
 $('nucSearch').addEventListener('input', renderNuc);
-$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); renderNuc(); });
+$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucSort').value = 'next'; renderNuc(); });
 document.querySelectorAll('.tab').forEach(function (b) {
   b.addEventListener('click', function () {
     var on = b.dataset.view === 'nuc';
@@ -790,6 +817,25 @@ if (state.loaded) render();
 }
 ['dSort', 'dSortDir', 'dNotes'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
 showPrefs();
+// Sign-in choice setting (own) and, for admins, every user's (Ronnie 12/8).
+function loadStartChoice() {
+  if (!me.email) return;
+  sb.from('ts_start_choice').select('show_choice').eq('email', me.email).maybeSingle().then(function (r) { $('dStart').value = (!r.error && r.data && r.data.show_choice) ? 'ask' : 'straight'; });
+  $('startAdmin').hidden = !me.admin;
+  if (!me.admin) return;
+  sb.rpc('ts_start_choice_list').then(function (r) {
+    if (r.error) { $('startAdminList').innerHTML = '<p class="small muted">Could not load: ' + esc(r.error.message) + '</p>'; return; }
+    $('startAdminList').innerHTML = (r.data || []).map(function (u) {
+      return '<label>' + esc(u.name || u.email) + ' <select data-email="' + esc(u.email) + '"><option value="straight"' + (u.show_choice ? '' : ' selected') + '>Straight in</option><option value="ask"' + (u.show_choice ? ' selected' : '') + '>Ask</option></select></label>';
+    }).join('') || '<p class="small muted">No users.</p>';
+  });
+}
+function setStartChoice(email, val, msg) {
+  msg.textContent = 'Saving…';
+  sb.rpc('ts_set_start_choice', { p_email: email, p_show: val === 'ask' }).then(function (r) { msg.textContent = r.error ? 'Not saved: ' + r.error.message : 'Saved.'; if (!r.error && me.admin) loadStartChoice(); });
+}
+$('dStart').addEventListener('change', function () { setStartChoice(null, $('dStart').value, $('dMsg')); });
+$('startAdminList').addEventListener('change', function (e) { var s = e.target; if (s && s.dataset && s.dataset.email) setStartChoice(s.dataset.email, s.value, $('startAdminMsg')); });
 
 // Switch App shows only for administrators (owner or Training Admin) who also have the Conference Tracker.
 function updateSwitch() { var a = state.access || {}; $('switchApp').hidden = !(me && me.admin && a.training && a.conference); }
@@ -835,7 +881,7 @@ sb.auth.onAuthStateChange(function (event, session) {
 if (!session) { me = { id: null, email: '', admin: false }; setMine(null); updateSwitch(); return; }
 if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
 me.id = session.user.id; me.email = lcs(session.user.email);
-sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; setMine(state.mine); updateSwitch(); });
+sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; setMine(state.mine); updateSwitch(); loadStartChoice(); });
 sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order').eq('user_id', me.id).maybeSingle().then(function (r) {
 if (r.error || !r.data) return;
 var hadDefault = $('fSort').value === prefs.sort_default && $('fSortDir').value === prefs.sort_dir;
@@ -1669,9 +1715,17 @@ $('cBackup').addEventListener('click', function () { download('Training_Cards_Ba
 
 // ---- start tiles: once per browser session after sign-in (also when arriving by Switch App) ----
 var START_KEY = 'ts-start-picked';
+// Sign-in choice (Ronnie 12/8): shown only when the user's setting is on (ts_start_choice; default off). The user sets it in My defaults; an admin can set it for anyone.
 function maybeStartTiles() {
   var picked = null; try { picked = sessionStorage.getItem(START_KEY); } catch (e) { picked = '1'; }
-  if (!picked) $('startTiles').hidden = false;
+  if (picked) return;
+  sb.auth.getSession().then(function (s) {
+    var u = s && s.data && s.data.session && s.data.session.user; var em = u ? String(u.email || '').toLowerCase() : '';
+    if (!em) return;
+    sb.from('ts_start_choice').select('show_choice').eq('email', em).maybeSingle().then(function (r) {
+      if (!r.error && r.data && r.data.show_choice) $('startTiles').hidden = false;
+    });
+  });
 }
 function pickStart(v) {
   try { sessionStorage.setItem(START_KEY, v); } catch (e) { /* ignore */ }
@@ -1681,7 +1735,7 @@ function pickStart(v) {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09a').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09b').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
