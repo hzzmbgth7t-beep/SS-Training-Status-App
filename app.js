@@ -391,7 +391,7 @@ var msg = $('loginMsg'); msg.className = 'msg'; msg.textContent = 'Waiting for F
 sb.auth.signInWithPasskey().then(function (r) {
 if (r.error) {
 msg.textContent = pkCancelled(r.error) ? 'Face ID / passkey sign-in was cancelled.'
-: 'Face ID / passkey sign-in did not work on this device. Sign in with your password, then tap Set up Face ID.';
+: 'Face ID / passkey sign-in did not work on this device. Sign in with your password, then tap Set Up Face ID / Passkey in My Settings.';
 return;
 }
 msg.textContent = '';
@@ -410,7 +410,7 @@ m.textContent = pkCancelled(r.error) ? 'Set-up was cancelled.'
 : 'Face ID / passkey could not be set up on this device.';
 return;
 }
-m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
+m.textContent = 'Done. Next time, tap "Sign In with Face ID or Passkey".';
 try { localStorage.setItem('ts-passkey-set', '1'); } catch (e) { /* ignore */ }
 }).catch(function (err) { m.className = 'small warn'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
@@ -540,10 +540,10 @@ return '<details class="agency card"><summary>' +
 (r.project_status ? '<span class="chip badge-now">' + esc(r.project_status) + '</span>' : '') +
 '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + '</span>' +
 '</summary><div class="pm-body">' +
-pmField('Deliverables', r.deliverables) + pmField('Date received', r.date_received ? fmtDate(r.date_received) : '') +
-pmField('Account manager', r.account_manager) + pmField('IT staff', r.it_staff) +
-pmField('CAD trainer', r.cad_trainer) + pmField('RMS trainer', r.rms_trainer) + pmField('JMS trainer', r.jms_trainer) +
-pmField('MDIS trainer', r.mdis_trainer) + pmField('Hardware', r.hardware) +
+pmField('Deliverables', r.deliverables) + pmField('Date Received', r.date_received ? fmtDate(r.date_received) : '') +
+pmField('Account Manager', r.account_manager) + pmField('IT Staff', r.it_staff) +
+pmField('CAD Trainer', r.cad_trainer) + pmField('RMS Trainer', r.rms_trainer) + pmField('JMS Trainer', r.jms_trainer) +
+pmField('MDIS Trainer', r.mdis_trainer) + pmField('Hardware', r.hardware) +
 '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + (esc(r.notes) || '<span class="muted">None</span>') + '</div></div>' +
 '<div class="pm-f pm-notes muted small">Board last updated: ' + esc(r.last_updated_report || 'not shown') + '</div>' +
 '</div></details>';
@@ -708,7 +708,7 @@ function renderNuc() {
       '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + '</span>' +
       '<span class="nuc-prods">' + (nucHubs(r).length ? nucHubs(r).map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join('') : '<span class="muted small">Products not set</span>') + '</span>' +
       '</summary><div class="pm-body">' +
-      pmField('Products', nucHubs(r).join(', ')) + pmField('Trainer', nucTrainer(r)) + pmField('Calendar dates', r.calendar_dates) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date signed', r.date_signed ? fmtDate(r.date_signed) : '') +
+      pmField('Products', nucHubs(r).join(', ')) + pmField('Trainer', nucTrainer(r)) + pmField('Calendar Dates', r.calendar_dates) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') +
       '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
       (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
@@ -758,8 +758,8 @@ else saveTheme();
 // Sort fields come from new master-sheet date columns (requested from the Compiler, 1A); until they exist, items without the date go last, by start date.
 var SORTS = {
 alpha: { label: 'Alphabetical' },
-signed: { label: 'Date signed', f: 'date_signed' },
-assigned: { label: 'Date assigned', f: 'date_assigned' },
+signed: { label: 'Date Signed', f: 'date_signed' },
+assigned: { label: 'Date Assigned', f: 'date_assigned' },
 kickoff: { label: 'Kickoff Meeting', f: 'kickoff_date' },
 admin: { label: 'Admin Training', f: 'admin_training_date' },
 user: { label: 'User Training', f: 'user_training_date' },
@@ -1045,8 +1045,8 @@ document.querySelectorAll('.tab').forEach(function (b) {
 // ---- form (matches the Conference Tracker's Add Card, v3.8.22; Ronnie 11/26) ----
 var ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 var GRID_F = ['first_name', 'last_name', 'title', 'agency', 'department', 'work_email', 'mobile', 'office_phone', 'office_ext', 'city', 'state', 'website', 'linkedin'];
-var F_LABEL = { first_name: 'First name', last_name: 'Last name', title: 'Title', agency: 'Agency', department: 'Department', work_email: 'Work email', mobile: 'Mobile phone',
-  office_phone: 'Office phone', office_ext: 'Ext.', city: 'City', state: 'State', website: 'Website', linkedin: 'LinkedIn', badge_code: 'Badge / code', tags: 'Tags' };
+var F_LABEL = { first_name: 'First Name', last_name: 'Last Name', title: 'Title', agency: 'Agency', department: 'Department', work_email: 'Work Email', mobile: 'Mobile Phone',
+  office_phone: 'Office Phone', office_ext: 'Ext.', city: 'City', state: 'State', website: 'Website', linkedin: 'LinkedIn', badge_code: 'Badge / code', tags: 'Tags' };
 var cf = { editing: null, image: null, reads: [], hideBlank: false, touched: {}, base: '', dupOf: null, saved: false };
 function fillReasons(sel) {
   var list = cards.reasons.slice();
@@ -1867,7 +1867,7 @@ $('setupFace').addEventListener('click', function () {
       return;
     }
     tipSet(localStorage, PK_SET);
-    m.className = 'tip-msg ok'; m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
+    m.className = 'tip-msg ok'; m.textContent = 'Done. Next time, tap "Sign In with Face ID or Passkey".';
     renderSetupTip({ face: false, app: !tipInstalled(), computer: tipDevice() === 'computer' });
   }).catch(function (err) { b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
@@ -1875,13 +1875,13 @@ $('setupFace').addEventListener('click', function () {
 // Each page's search area starts collapsed unless the person's default for that page is Open (My Settings; admins set it for others in the CT App's Admin section).
 // A tap opens or closes it for this visit; the default applies again the next time the app opens. Stored in ts_search_open via ts_set_search_open().
 var SP_PAGES = {
-  trainings: { view: 'trainingsView', label: 'Search and sort',
+  trainings: { view: 'trainingsView', label: 'Search and Sort',
     count: function () { return F.filter(function (id) { return $(id).value !== defaultFor(id); }).length; },
     reset: function () { $('clearFilters').click(); } },
   pm: { view: 'pmView', label: 'Search',
     count: function () { return ['pmState', 'pmStatus', 'pmPM', 'pmSearch'].filter(function (id) { return $(id).value.trim() !== ''; }).length; },
     reset: function () { $('pmClear').click(); } },
-  nuc: { view: 'nucView', label: 'Search and sort',
+  nuc: { view: 'nucView', label: 'Search and Sort',
     count: function () { return ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].filter(function (id) { return $(id).value.trim() !== ''; }).length + ($('nucSort').value !== nucSortDefault() ? 1 : 0); },
     reset: function () { $('nucClear').click(); } },
   cards: { view: 'cardsView', label: 'Search',
@@ -1954,7 +1954,7 @@ setTimeout(spShowAll, 2000);
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09n').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09o').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
