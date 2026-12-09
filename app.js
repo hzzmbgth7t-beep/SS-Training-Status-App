@@ -594,6 +594,35 @@ function nucNext(r, today) {
   var up = nucDates(r).filter(function (d) { return d.end >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
   return up[0] || null;
 }
+// Date lines (Ronnie 12/9, 4A + 'each product in the Tile should have its own date line ... sorted with the next first and Live with date at the bottom'):
+// one line per product group under the title - next upcoming date for that product (from the master's Calendar Dates, labelled by product),
+// soonest first; products with no upcoming date next; a passed Go Live date last. Nucleus QM and Nucleus Agency Operations share one line.
+// Nothing is worked out beyond the labels the trackers wrote; if no product has a date, the tile shows Date signed.
+var NUC_GROUPS = [
+  { name: 'Nucleus RMS', hubs: ['Nucleus RMS'], re: /^nucleus\s+rms\b/i },
+  { name: 'Nucleus QM and Nucleus Agency Operations', hubs: ['Nucleus QM', 'Nucleus Agency Operations'], re: /^nucleus\s+(qm|agency\s+operations)\b/i },
+  { name: 'Nucleus Animal Services', hubs: ['Nucleus Animal Services'], re: /^nucleus\s+animal\s+services\b/i },
+  { name: 'Nucleus STING', hubs: ['Nucleus STING'], re: /^nucleus\s+sting\b/i },
+  { name: 'Nucleus Lost and Found', hubs: ['Nucleus Lost and Found'], re: /^nucleus\s+lost\s+and\s+found\b/i }
+];
+function nucRange(d) { return fmtDate(d.start) + (d.end !== d.start ? ' to ' + fmtDate(d.end) : ''); }
+function nucDateLines(r) {
+  var today = nucToday(), hubs = nucHubs(r), dates = nucDates(r), up = [], none = [], live = [];
+  NUC_GROUPS.forEach(function (g) {
+    if (!g.hubs.some(function (h) { return hubs.indexOf(h) >= 0; })) return;
+    var mine = dates.filter(function (d) { return g.re.test(d.label); }).map(function (d) { return { label: d.label.replace(g.re, '').trim(), start: d.start, end: d.end }; });
+    var next = mine.filter(function (d) { return d.end >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; })[0];
+    var gl = mine.filter(function (d) { return d.end < today && /go\s*live/i.test(d.label); }).sort(function (x, y) { return x.end < y.end ? 1 : -1; })[0];
+    if (next) up.push({ k: next.start, h: '<strong>' + esc(g.name) + ':</strong> ' + esc(next.label || 'Date') + ' ' + esc(nucRange(next)) });
+    else if (gl) live.push({ k: gl.end, h: '<strong>' + esc(g.name) + ':</strong> Go Live ' + esc(nucRange(gl)) });
+    else none.push({ k: '', h: '<strong>' + esc(g.name) + ':</strong> <span class="muted">No upcoming date</span>' });
+  });
+  up.sort(function (x, y) { return x.k < y.k ? -1 : x.k > y.k ? 1 : 0; });
+  live.sort(function (x, y) { return x.k < y.k ? -1 : x.k > y.k ? 1 : 0; });
+  var lines = up.concat(none, live).map(function (x) { return '<span class="nuc-line">' + x.h + '</span>'; });
+  if (!up.length && !live.length) lines = (r.date_signed ? ['<span class="nuc-line"><strong>Signed</strong> ' + esc(fmtDate(r.date_signed)) + '</span>'] : []).concat(none.map(function (x) { return '<span class="nuc-line">' + x.h + '</span>'; }));
+  return lines.length ? '<span class="nuc-lines">' + lines.join('') + '</span>' : '';
+}
 // Trainer column (Ronnie 12/8, 2A): shown as the master has it; product prefixes written with their full names (e.g. 'QM: Debbie Stevens' -> 'Nucleus QM: Debbie Stevens').
 function nucTrainer(r) {
   return String(r.trainer || '').split(';').map(function (p) {
@@ -663,7 +692,8 @@ function renderNuc() {
     html += '<details class="agency card"><summary>' +
       '<span class="agency-name">' + esc(r.agency) + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
       '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
-      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + (r._next ? ' · Next: ' + esc((r._next.label ? r._next.label + ' ' : '') + fmtDate(r._next.start) + (r._next.end !== r._next.start ? ' to ' + fmtDate(r._next.end) : '')) : '') + '</span>' +
+      nucDateLines(r) +
+      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + '</span>' +
       '<span class="nuc-prods">' + (nucHubs(r).length ? nucHubs(r).map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join('') : '<span class="muted small">Products not set</span>') + '</span>' +
       '</summary><div class="pm-body">' +
       pmField('Products', nucHubs(r).join(', ')) + pmField('Trainer', nucTrainer(r)) + pmField('Calendar dates', r.calendar_dates) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date signed', r.date_signed ? fmtDate(r.date_signed) : '') +
@@ -782,10 +812,23 @@ if (t.agency && t.agency_std && t.agency !== t.agency_std) f.push('Agency in tra
 if (t.source) f.push('Source: ' + esc(t.source) + (t.source_ref ? ' (' + esc(t.source_ref) + ')' : ''));
 if (t.last_updated) f.push('Last updated: ' + esc(fmtDate(String(t.last_updated).slice(0, 10))));
 var ents = noteEntries(t);
-return '<div class="nbox">' + (f.length ? '<div class="nfields">' + f.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
+return '<div class="nbox">' + trainHead(t) + (f.length ? '<div class="nfields">' + f.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
 (ents.length ? ents.map(function (e) {
 return '<div class="nentry"><div class="ndate">' + (e.iso ? esc(fmtDate(e.iso)) : '<span class="muted">Undated</span>') + '</div><div class="ntext">' + esc(e.text) + '</div></div>';
 }).join('') : '<div class="muted small">No notes.</div>') + '</div>';
+}
+// Title, then the date line (next upcoming date and what it is; else Date signed), then notes (Ronnie 12/9, 4A 5A).
+var TRAIN_DATES = [['kickoff_date', 'Kickoff Meeting'], ['admin_training_date', 'Admin Training'], ['user_training_date', 'User Training'], ['go_live_date', 'Go Live']];
+function trainHead(t) {
+var today = todayIso(), c = [];
+TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) c.push({ d: String(v).slice(0, 10), label: m[1] }); });
+var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s;
+if (s || e) c.push({ d: s || e, end: e || s, label: 'Training' });
+var next = c.filter(function (x) { return (x.end || x.d) >= today; }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; })[0];
+var line = next ? esc(next.label) + ' ' + esc(fmtDate(next.d)) + (next.end && next.end !== next.d ? ' to ' + esc(fmtDate(next.end)) : '')
+  : t.date_signed ? 'Signed ' + esc(fmtDate(String(t.date_signed).slice(0, 10))) : '<span class="muted">No upcoming date</span>';
+var title = [t.category, t.product].filter(Boolean).map(esc).join(' \u00b7 ');
+return '<div class="nt-head"><div class="nt-title">' + (title || esc(t.training_id || '')) + '</div><div class="nt-date">' + line + '</div></div>';
 }
 $('agencyList').addEventListener('click', function (e) {
 if (e.target.closest('a')) return;
@@ -1899,7 +1942,7 @@ setTimeout(spShowAll, 2000);
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09l').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09m').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
