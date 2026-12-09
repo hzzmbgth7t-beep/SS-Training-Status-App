@@ -1748,16 +1748,16 @@ function maybeSetupTip() {
   var needFace = !!(window.PublicKeyCredential && sb.auth.registerPasskey) && !tipGet(localStorage, PK_SET);
   var needApp = !tipInstalled();
   if (!needFace && !needApp) return;
-  var d = tipDevice(), body = '';
-  if (needApp) body += d === 'computer'
-    ? '<p>You can install SS Training on this computer with Chrome. It then has its own icon and opens in its own window, like an app.</p>'
-    : '<p>You can add SS Training to your phone\'s or tablet\'s Home Screen. It then has its own icon and opens full screen, like an app.</p>';
-  if (needFace) body += '<p>You can sign in with ' + (d === 'computer' ? 'Face ID, Touch ID or Windows Hello' : 'Face ID or fingerprint') + ' instead of a password. Press <em>Set Up Face ID Now</em> to set it up on this device.</p>';
-  body += '<p>The User Guide shows how for iPhone, iPad, Android and computers. You can find it any time under Menu \u2192 Help \u2192 <em>' + (needApp ? 'Add the app to your Home Screen or computer' : 'Set up Face ID') + '</em>.</p>';
-  $('setupTitle').textContent = needApp ? 'Use SS Training like an app' : 'Sign in with Face ID';
-  $('setupBody').innerHTML = body;
-  $('setupFace').hidden = !needFace; $('setupHow').dataset.go = needApp ? 'helpHome' : 'helpFace';
-  $('setupHow').className = needFace ? 'tip-outline' : 'tip-primary';
+  // Wording agreed with the Conference Tracker in the App Access note (9 Dec 2026); app name SS Training.
+  var d = tipDevice(), steps = [];
+  if (needFace) steps.push(d === 'computer' ? 'Set up Face ID or Windows Hello - sign in without your password next time.' : 'Set up Face ID - sign in with a glance next time.');
+  if (needApp) steps.push(d === 'computer' ? 'Install with Chrome - its own icon and window, like an app.' : 'Add to Home Screen - its own icon, opens full screen like an app.');
+  $('setupTitle').textContent = 'Use SS Training like an app';
+  $('setupBody').innerHTML = '<p>' + (steps.length === 2 ? 'Two quick steps make' : 'One quick step makes') + ' SS Training easier on ' + (d === 'computer' ? 'this computer' : 'this phone or tablet') + ':</p>' +
+    '<p>' + steps.map(function (t, k) { return (k + 1) + '. ' + esc(t); }).join('<br>') + '</p>' +
+    '<p>You can find these steps any time under Menu &gt; Help.</p>';
+  $('setupFace').hidden = !needFace; $('setupHow').dataset.go = needFace ? 'helpFace' : 'helpHome';
+  $('setupHow').className = 'tip-primary';
   $('setupNever').checked = false; $('setupMsg').textContent = '';
   $('setupTip').hidden = false;
 }
@@ -1784,14 +1784,14 @@ $('setupFace').addEventListener('click', function () {
     }
     tipSet(localStorage, PK_SET);
     m.textContent = 'Done. Next time, tap "Sign in with Face ID or Passkey".';
-    $('setupFace').hidden = true; $('setupHow').className = 'tip-primary';
+    $('setupFace').hidden = true; $('setupHow').dataset.go = 'helpHome';
     if (tipInstalled()) setTimeout(function () { $('setupTip').hidden = true; }, 1500);
   }).catch(function (err) { m.className = 'small warn'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09e').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09f').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
