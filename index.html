@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09o">
+<link rel="stylesheet" href="styles.css?v=2026-12-09p">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -132,6 +132,10 @@ tr.t-detail>td{padding:0 12px 12px}
 .onoff-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px;font-size:14px}
 .onoff{display:inline-flex;gap:4px;flex-shrink:0}
 .set-page{max-width:640px}.set-card{padding:12px 14px;margin-bottom:10px}.set-h{font-size:15px;margin:0 0 8px}
+.va-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#c2410c;color:#fff;padding:6px 12px;font-size:14px;position:sticky;top:0;z-index:15}
+.va-bar button{background:#fff;color:#9a3412;border:0;border-radius:6px;padding:4px 10px;font-weight:600}.va-sub{opacity:.9;font-size:12px}
+.va-list{display:grid;gap:4px;max-height:50vh;overflow:auto;margin:8px 0}.va-person{text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+.va-on #setView select:disabled{opacity:.6}
 .sbar{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:8px}
 .sbar-t{flex:1;text-align:left;background:none;border:0;padding:6px 2px;font-size:15px;font-weight:600;color:var(--text);cursor:pointer}
 .sbar-arrow{display:inline-block;width:1.1em;color:var(--muted)}.sbar-n{font-weight:400;color:var(--accent)}
@@ -225,6 +229,14 @@ details.trainer{padding:0}
   <div class="brand"><span>SS Training Status</span><span class="ver" id="pageName"></span></div>
   <div class="logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEWozeXa6d1lotH38ushdbnu5eZknOGa0aDyoKMAdHSVoWms2PL//7n07+kTn69iu2FjyG0AAP8Zc7kseLwie8EmhaNihLEbd786f8QWdcAzpWY8i8Udgc9YSH1xbpp/f/9/v79BjshhwoOtdIqLu7yUv+D/v7//xrsAAAD7+fAZdLv///8MbLcbesX+9+wCfr5DiMQ2hsRNl8/r6uYZdLuz1u0AVaoadLoA///I2tXN3OT52NDy7Ob18OkZdLyItdeJ1PwxAAAAQHRSTlP++P+kIh4W//8C/6EDbgr+/wFy/+P+/7waZv9U////AgS8/////wT/AP38Av7+1wYa//7+Uv0DkAH+/v9UUsv/dr0p+wAAAX5JREFUeNqV04eSgjAQBuBNaPau13tjE4qCCqIn7/9Wt4iR6Mwdc78zIMlHlCULbk2gHkjZ6UgpL8abvdA+X0E367AcKoH1TbGsgymnU1rAXN7cHQbAwDJG1yrvWbuumeyF7/N2IQCrGBaJ1DWvfN8XwouAxJMOELvus5sUs6IAK2g33XNAIrkXxyxWJOQFCEzhi5OIouilACzLYgXmQotHH4j5gnOe5xBXYLzwTghwIWjK6TvvTAEvRzgRwMzjiAMHccMUKH5XEfoOHmxbrca2ECVYHf5PPjkChIe3bcspBAa9CiBT4Ksxizb9VowZ01fIIgW2jcZs/Pg6YBuH2SfAhacAYowx59Pb/qAENMjUY1SVjCGaMqrkAXyI6jG1QBxclzXWC3X+LubHGtcAUQf8KmAERndHMQwFaMPsk9GSMkomidYX1jcZ2g/7Zaj3BW13+Um9ITt0tQvs/ZLOaRiG6x4d0rW2QtEZlm26zTD9tfWO2/6P3pTD4f+btyY/R16anamuucoAAAAASUVORK5CYII=" alt=""><span class="logo-name">Southern Software</span></div>
 </header>
+<div id="vaBar" class="va-bar" hidden><span>Viewing: <strong id="vaName"></strong> <span class="va-sub">&middot; view only</span> <span id="vaNote" class="va-sub"></span></span><button type="button" id="vaExit">Exit View</button></div>
+<div id="vaPick" class="pick card" hidden>
+  <strong>View As</strong>
+  <p class="small muted">See the app as this person does - their pages, settings and cards. View only.</p>
+  <div id="vaPickList" class="va-list"></div>
+  <p id="vaPickMsg" class="small warn"></p>
+  <div class="pick-actions"><button type="button" id="vaPickCancel" class="ghost">Cancel</button></div>
+</div>
 <div id="menuPanel" class="menu" hidden>
   <div class="menu-sec">Pages</div>
   <nav class="menu-pages" role="tablist">
@@ -236,6 +248,7 @@ details.trainer{padding:0}
     <button class="tab" data-view="cards" role="tab">Card Reader <span id="cardCounts"></span></button>
     <button class="tab" data-view="users" role="tab" id="usersTab" hidden>Users</button>
     <button class="tab" data-view="settings" role="tab">My Settings</button>
+    <button type="button" id="viewAsBtn" class="menu-item" hidden>View As</button>
     <button type="button" id="helpBtn" class="menu-item">Help</button>
   </nav>
   <div class="menu-btns">
@@ -609,6 +622,7 @@ details.trainer{padding:0}
     <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo.</p>
     <ul>
       <li><strong>Menu, Pages</strong>: Trainings, Completed, Trainers, Active PM Projects, Nucleus Projects, Card Reader, Users (only you, the owner), My Settings and Help. Below them: Switch App (administrators with both apps only; goes straight to the Conference Tracker) and Sign Out.</li>
+      <li><strong>View As</strong> (administrators only - the owner, Training Admins and Conference Tracker admins): pick a person to see the app as they do - their menu items, Show My Projects, saved sorts and search areas, and every business card they can see. An orange bar reads <em>Viewing: (name)</em>; nothing can be saved or changed while viewing. <em>Exit View</em> returns to your own view. Day / Night stays yours.</li>
       <li><strong>My Settings</strong> (a page in the Menu): your email, Set Up Face ID / Passkey, Change Password, your default sorts, Start Screen and Day / Night.</li>
       <li><strong>Day / Night</strong> (My Settings): Day (light), Night (very dark grey with soft white text) or Automatic (follows your phone or computer). The sun / moon button switches between Day and Night. Your choice is saved with your account, so it follows you to every phone and computer, and is remembered on each device so even the sign-in screen opens that way.</li>
     </ul>
@@ -720,6 +734,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09o"></script>
+<script src="app.js?v=2026-12-09p"></script>
 </body>
 </html>
