@@ -436,7 +436,7 @@ if (!on) { $('usersView').hidden = true; if (state.view === 'users') setView('tr
 }
 sb.auth.onAuthStateChange(function (event, session) {
 if (!session) { setOwner(false); return; }
-if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
+if ((event === 'SIGNED_IN' || event === 'INITIAL_SESSION') && !va.on) {
 sb.rpc('is_owner_user').then(function (r) { setOwner(!r.error && r.data === true); });
 }
 });
@@ -946,6 +946,7 @@ $('pickCancel').addEventListener('click', function () { $('trPick').hidden = tru
 sb.auth.onAuthStateChange(function (event, session) {
 if (!session) { me = { id: null, email: '', admin: false }; setMine(null); updateSwitch(); return; }
 if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
+if (va.on) return; // View As keeps the viewed person until Exit View
 me.id = session.user.id; me.email = lcs(session.user.email);
 sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; setMine(state.mine); updateSwitch(); loadStartChoice(); });
 sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order,nuc_sort').eq('user_id', me.id).maybeSingle().then(function (r) {
@@ -982,6 +983,7 @@ function cMsg(t, ok) { var m = $('cfMsg'); m.className = 'msg' + (ok ? ' ok' : '
 // ---- load and list ----
 function loadCards() {
   if (!me.id) return Promise.resolve();
+  if (va.on) return vaLoadCards();
   return Promise.all([
     sb.from('ts_contacts').select('*').order('updated_at', { ascending: false }),
     sb.from('ts_card_reasons').select('reason,active').order('reason'),
@@ -1304,7 +1306,8 @@ $('cfDelete').addEventListener('click', function () {
 });
 $('cfViewImg').addEventListener('click', function () {
   var c = cf.editing; if (!c) return;
-  sb.from('ts_card_images').select('image').eq('contact_id', c.id).maybeSingle().then(function (r) {
+  (va.on ? sb.rpc('ts_view_as_card_image', { p_email: va.person.email, p_id: c.id }).then(function (x) { return { error: x.error, data: x.data ? { image: x.data } : null }; })
+    : sb.from('ts_card_images').select('image').eq('contact_id', c.id).maybeSingle()).then(function (r) {
     if (r.error || !r.data) { cMsg('No card picture (it is removed once the saver exports the card).'); return; }
     $('cfImg').src = r.data.image; $('cfImg').hidden = false;
   });
@@ -1945,16 +1948,83 @@ $('dSearch').addEventListener('click', function (e) {
 sb.auth.onAuthStateChange(function (event, session) {
   if (!session) { spApplyDefaults(null); return; }
   if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
+  if (va.on) return;
   sb.from('ts_search_open').select('trainings,pm,nuc,cards').eq('email', lcs(session.user.email)).maybeSingle().then(function (r) {
     spApplyDefaults(!r.error ? r.data : null);
   });
 });
 spSettings();
 setTimeout(spShowAll, 2000);
+// ---------- View As (Ronnie 12/9: 1B 2A 3C 4A) ----------
+// Admins (owner, Training Admin or any CT admin - ts_can_admin_settings) pick a person from Menu > View As and see the app as that person:
+// their menu items, Show My Projects, their saved sorts, notes order, Nucleus Projects default sort and search areas, and every card they can see
+// (incl. their 'Only me' cards). View only: nothing can be saved or changed. Exit View reloads the app as yourself. Day / Night stays yours.
+var va = { on: false, person: null };
+var VA_BLOCK = '#cAdd,#cExpVcf,#cExpCsv,#cBackup,#cfSave,#cfDelete,#cfAddList,#cfUseOnce,#cfAskYes,#cfDupUse,#cfDupAll,#cfDupUpdate,#cfDupNew,#cfAnother,#passkeySetup,#changePwBtn,#pwForm button,#dStart button,#dSearch button,#setupFace';
+function vaMsg() { var m = $('vaNote'); if (m) { m.textContent = 'View only - nothing can be changed while viewing.'; clearTimeout(vaMsg.t); vaMsg.t = setTimeout(function () { m.textContent = ''; }, 3000); } }
+document.addEventListener('click', function (e) { if (!va.on) return; var t = e.target.closest(VA_BLOCK); if (t) { e.preventDefault(); e.stopPropagation(); vaMsg(); } }, true);
+document.addEventListener('submit', function (e) { if (va.on && e.target.closest('#pwForm, #cardForm')) { e.preventDefault(); e.stopPropagation(); vaMsg(); } }, true);
+document.addEventListener('change', function (e) { if (va.on && e.target.closest('#setView select')) { e.stopPropagation(); showPrefs(); vaMsg(); } }, true);
+function vaLoadCards() {
+  return Promise.all([
+    sb.rpc('ts_view_as_cards', { p_email: va.person.email }),
+    sb.from('ts_card_reasons').select('reason,active').order('reason')
+  ]).then(function (r) {
+    var err = r.filter(function (x) { return x.error; })[0]; if (err) throw err.error;
+    var rows = r[0].data || [];
+    cards.list = rows.map(function (x) { return x.card; });
+    cards.reasons = (r[1].data || []).filter(function (x) { return x.active !== false; }).map(function (x) { return x.reason; });
+    cards.inactive = (r[1].data || []).filter(function (x) { return x.active === false; }).map(function (x) { return x.reason; });
+    cards.exp = {}; cards.shares = {};
+    rows.forEach(function (x) { if (x.exported_at) cards.exp[x.card.id] = x.exported_at; if (x.shares) cards.shares[x.card.id] = x.shares; });
+    cards.loaded = true; cardCounts(); renderCards();
+  }).catch(function (e) { $('cardList').innerHTML = '<div class="empty card">Could not load cards: ' + esc(e.message || e) + '</div>'; });
+}
+function vaEnter(email) {
+  sb.rpc('ts_view_as', { p_email: email }).then(function (r) {
+    if (r.error) { $('vaPickMsg').textContent = 'Could not view: ' + r.error.message; return; }
+    var p = r.data || {}; va.on = true; va.person = p; $('vaPick').hidden = true;
+    me.email = lcs(p.email); me.admin = p.admin === true;
+    state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
+    var s = p.settings || {};
+    prefs = { sort_default: s.sort_default || 'signed', sort_dir: s.sort_dir || 'asc', notes_order: s.notes_order || 'newest', nuc_sort: s.nuc_sort || 'next' };
+    nucSortTouched = false; showPrefs();
+    $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
+    spTouched = {}; spApplyDefaults(p.search_open || null);
+    setMine(null); loadStartChoice();
+    $('userEmail').textContent = (p.name ? p.name + ' - ' : '') + p.email;
+    document.querySelectorAll('#setView select').forEach(function (el) { el.disabled = true; });
+    $('vaName').textContent = p.name || p.email; $('vaBar').hidden = false; document.body.classList.add('va-on');
+    cards.loaded = false; loadCards();
+    if (state.loaded) render();
+    if (typeof renderNuc === 'function' && nucState.loaded) renderNuc();
+  });
+}
+function vaOpenPick() {
+  $('vaPick').hidden = false; $('vaPickList').innerHTML = '<div class="muted small">Loading\u2026</div>'; $('vaPickMsg').textContent = '';
+  sb.rpc('ts_view_as_list').then(function (r) {
+    if (r.error) { $('vaPickList').innerHTML = '<div class="warn small">' + esc(r.error.message) + '</div>'; return; }
+    var rows = (r.data || []).filter(function (x) { return lcs(x.email) !== lcs(vaRealEmail); });
+    $('vaPickList').innerHTML = rows.map(function (x) {
+      return '<button type="button" class="va-person" data-email="' + esc(x.email) + '"><strong>' + esc(x.name || x.email) + '</strong> <span class="muted small">' + esc(x.email) + (x.has_account ? '' : ' \u00b7 no sign-in account yet') + '</span></button>';
+    }).join('') || '<div class="muted small">No one to view.</div>';
+  });
+}
+var vaRealEmail = '';
+$('viewAsBtn').addEventListener('click', function () { openMenu(false); vaOpenPick(); });
+$('vaPickList').addEventListener('click', function (e) { var b = e.target.closest('.va-person'); if (b) vaEnter(b.dataset.email); });
+$('vaPickCancel').addEventListener('click', function () { $('vaPick').hidden = true; });
+$('vaExit').addEventListener('click', function () { location.reload(); });
+sb.auth.onAuthStateChange(function (event, session) {
+  if (!session) { $('viewAsBtn').hidden = true; return; }
+  if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
+  vaRealEmail = lcs(session.user.email);
+  sb.rpc('ts_can_admin_settings').then(function (r) { $('viewAsBtn').hidden = !(!r.error && r.data === true); });
+});
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09o').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09p').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
