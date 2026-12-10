@@ -74,13 +74,15 @@
   function routeSession(session) {
     $('userEmail').textContent = session.user.email || '';
     $('gateEmail').textContent = session.user.email || '';
-    if (state.access) return enterTraining();
+    if (state.access) return state.access.nucleus_only ? enterNucleusOnly() : enterTraining();
     gateMsg('Checking your access…');
     sb.rpc('my_app_access').then(function (r) {
       if (r.error) throw r.error;
       var a = state.access = r.data || {};
       updateSwitch();
-      if (a.training) {
+      if (a.nucleus_only) {
+        enterNucleusOnly();
+      } else if (a.training) {
         enterTraining();
       } else if (a.conference) {
         gateMsg('Opening Conference Tracker…');
@@ -97,6 +99,20 @@
     choose('training'); only('appView');
     if (!state.loaded) loadData();
     maybeStartTiles();
+  }
+  // Nucleus Projects only (Ronn 12/9: 1A 2A 3A 4A): straight to the Nucleus Projects page; Menu = Help, Set Up Face ID / Passkey,
+  // Change Password, Sign Out. The database lets these accounts read the Nucleus Projects page and nothing else (ts_is_nucleus_viewer).
+  var nucOnly = false;
+  function enterNucleusOnly() {
+    choose('training'); only('appView');
+    if (nucOnly) return;
+    nucOnly = true; document.body.classList.add('nuc-only');
+    var box = document.createElement('div'); box.className = 'menu-btns'; box.id = 'nucAcct';
+    box.appendChild($('passkeySetup')); box.appendChild($('changePwBtn'));
+    var nav = document.querySelector('#menuPanel .menu-pages'); nav.parentNode.insertBefore(box, nav.nextSibling);
+    box.parentNode.insertBefore($('pkMsg'), box.nextSibling); $('pkMsg').parentNode.insertBefore($('pwForm'), $('pkMsg').nextSibling);
+    var t = document.querySelector('.tab[data-view="nuc"]'); if (t) t.click();
+    setTimeout(maybeSetupTip, 1200);
   }
   // Switch App: administrators with both apps only; goes straight to the Conference Tracker (Ronn 11/18).
   $('switchApp').addEventListener('click', function () { openConference(); });
@@ -982,7 +998,7 @@ function cMsg(t, ok) { var m = $('cfMsg'); m.className = 'msg' + (ok ? ' ok' : '
 
 // ---- load and list ----
 function loadCards() {
-  if (!me.id) return Promise.resolve();
+  if (!me.id || nucOnly) return Promise.resolve();
   if (va.on) return vaLoadCards();
   return Promise.all([
     sb.from('ts_contacts').select('*').order('updated_at', { ascending: false }),
@@ -2024,7 +2040,7 @@ sb.auth.onAuthStateChange(function (event, session) {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09q').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09r').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
