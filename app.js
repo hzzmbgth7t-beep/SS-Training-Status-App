@@ -70,7 +70,7 @@
   function openConference() { choose('conference'); location.href = cfg.CONFERENCE_URL; }
 
   // Decide which app this person sees: anyone with Training Status goes straight in (no app choice on the
-  // training address, Ronnie 11/26); conference only -> Conference Tracker.
+  // training address, Ronn 11/26); conference only -> Conference Tracker.
   function routeSession(session) {
     $('userEmail').textContent = session.user.email || '';
     $('gateEmail').textContent = session.user.email || '';
@@ -86,7 +86,7 @@
         gateMsg('Opening Conference Tracker…');
         location.replace(cfg.CONFERENCE_URL);
       } else {
-        gateMsg('Your account does not have access to Training Status or Conference Tracker yet. Ask Ronnie Brigman to add you.');
+        gateMsg('Your account does not have access to Training Status or Conference Tracker yet. Ask Ronn Brigman to add you.');
       }
     }).catch(function (err) {
       state.access = null;
@@ -98,7 +98,7 @@
     if (!state.loaded) loadData();
     maybeStartTiles();
   }
-  // Switch App: administrators with both apps only; goes straight to the Conference Tracker (Ronnie 11/18).
+  // Switch App: administrators with both apps only; goes straight to the Conference Tracker (Ronn 11/18).
   $('switchApp').addEventListener('click', function () { openConference(); });
   $('gateSignOut').addEventListener('click', function () { sb.auth.signOut(); });
 
@@ -324,7 +324,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
   $('expandAll').addEventListener('click', function () { document.querySelectorAll('details.agency').forEach(function (d) { d.open = true; }); });
   $('collapseAll').addEventListener('click', function () { document.querySelectorAll('details.agency').forEach(function (d) { d.open = false; }); });
 
-// Trainers page: one collapsible card per trainer (Ronnie 11/15).
+// Trainers page: one collapsible card per trainer (Ronn 11/15).
 function renderTrainers() {
 var today = todayIso(), showInactive = $('showInactive').checked;
 var byName = {};
@@ -428,7 +428,7 @@ $('helpLink').addEventListener('click', openHelp);
 $('helpBack').addEventListener('click', function () {
 $('helpPage').hidden = true; $(helpReturn || 'loginView').hidden = false; window.scrollTo(0, 0);
 });
-// ---------- Users: managed in the Conference Tracker (Ronnie 11/15) ----------
+// ---------- Users: managed in the Conference Tracker (Ronn 11/15) ----------
 // The owner's Users page is now a link to the shared Users page in the Conference Tracker (Menu > Admin > Users).
 function setOwner(on) {
 $('usersTab').hidden = !on;
@@ -493,7 +493,7 @@ m.className = 'msg ok'; m.textContent = 'Password changed.'; $('pwNew').value = 
 });
 });
 // ---------- Active PM Projects page (added 2026-11-15) ----------
-// Active = status not Complete/Completed/Cancelled/Closed/Done/Not Included and not On Hold (Ronnie 11/9, 1B). Dates ignored.
+// Active = status not Complete/Completed/Cancelled/Closed/Done/Not Included and not On Hold (Ronn 11/9, 1B). Dates ignored.
 PAGE_NAMES.pm = 'Active PM Projects';
 var pmState = { rows: [], loaded: false };
 var PM_HIDE = /^(completed?|cancell?ed|closed|done|not included)$|hold/i;
@@ -560,11 +560,11 @@ if (on) loadPm();
 });
 });
 
-// ---------- Nucleus Projects page (Ronnie 12/6, 1A 2A) ----------
+// ---------- Nucleus Projects page (Ronn 12/6, 1A 2A) ----------
 // Source: master tab "Nucleus Projects" -> ts_nucleus_projects (hourly sync). All statuses shown; everyone with Training access.
 PAGE_NAMES.nuc = 'Nucleus Projects';
 var nucState = { rows: [], loaded: false };
-// Product names (Ronnie 12/8): first letter of each word capitalized; STING all caps (acronym); RMS and QM stay as acronyms.
+// Product names (Ronn 12/8): first letter of each word capitalized; STING all caps (acronym); RMS and QM stay as acronyms.
 var NUC_ORDER = ['Nucleus RMS', 'Nucleus QM', 'Nucleus Agency Operations', 'Nucleus STING', 'Nucleus Animal Services', 'Nucleus Lost and Found'];
 function nucProduct(s) {
   var k = String(s || '').trim().replace(/^nucleus\s+/i, '').toLowerCase();
@@ -579,9 +579,9 @@ function nucList(v) {
   var out = uniq(String(v || '').split(/[,;\n]/).map(nucProduct).filter(String));
   return out.sort(function (a, b) { var x = NUC_ORDER.indexOf(a), y = NUC_ORDER.indexOf(b); return (x < 0 ? 99 : x) - (y < 0 ? 99 : y) || a.localeCompare(b); });
 }
-// Ronnie 12/8: data comes only from the sheets (via the master); the app never adds products itself.
+// Ronn 12/8: data comes only from the sheets (via the master); the app never adds products itself.
 function nucHubs(r) { return nucList(r.nucleus_hub); }
-// Sorts (Ronnie 12/8). Calendar dates come from the master tab's 'Calendar Dates' column when it exists: segments split by ; | or new line, each '<label> MM/DD/YYYY' or '<label> MM/DD/YYYY-MM/DD/YYYY'. A date counts until its last day has passed.
+// Sorts (Ronn 12/8). Calendar dates come from the master tab's 'Calendar Dates' column when it exists: segments split by ; | or new line, each '<label> MM/DD/YYYY' or '<label> MM/DD/YYYY-MM/DD/YYYY'. A date counts until its last day has passed.
 function nucToday() { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2); }
 function nucDates(r) {
   return String(r.calendar_dates || '').split(/[;|\n]/).map(function (seg) {
@@ -594,7 +594,7 @@ function nucNext(r, today) {
   var up = nucDates(r).filter(function (d) { return d.end >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
   return up[0] || null;
 }
-// Date lines (Ronnie 12/9, 4A + 'each product in the Tile should have its own date line ... sorted with the next first and Live with date at the bottom'):
+// Date lines (Ronn 12/9, 4A + 'each product in the Tile should have its own date line ... sorted with the next first and Live with date at the bottom'):
 // one line per product group under the title - next upcoming date for that product (from the master's Calendar Dates, labelled by product),
 // soonest first; products with no upcoming date next; a passed Go Live date last. Nucleus QM and Nucleus Agency Operations share one line.
 // Nothing is worked out beyond the labels the trackers wrote; if no product has a date, the tile shows Date signed.
@@ -606,7 +606,7 @@ var NUC_GROUPS = [
   { name: 'Nucleus Lost and Found', hubs: ['Nucleus Lost and Found'], re: /^nucleus\s+lost\s+and\s+found\b/i }
 ];
 function nucRange(d) { return fmtDate(d.start) + (d.end !== d.start ? ' to ' + fmtDate(d.end) : ''); }
-// One row per agency + product group (Ronnie 12/9, IN-651/652): when the master has 'Product Group', each row is its own tile with only that group's dates,
+// One row per agency + product group (Ronn 12/9, IN-651/652): when the master has 'Product Group', each row is its own tile with only that group's dates,
 // and 'Live Date' (from the tracker's completion field) shows as 'Live <date>' at the bottom. Until then the tile shows every product group of the agency.
 function nucIso(s) {
   s = String(s || '').trim(); var m = s.match(/^(\d{4})-(\d{2})-(\d{2})/); if (m) return m[0];
@@ -635,7 +635,7 @@ function nucDateLines(r) {
   if (!up.length && !live.length) lines = (r.date_signed ? ['<span class="nuc-line"><strong>Signed</strong> ' + esc(fmtDate(r.date_signed)) + '</span>'] : []).concat(none.map(function (x) { return '<span class="nuc-line">' + x.h + '</span>'; }));
   return lines.length ? '<span class="nuc-lines">' + lines.join('') + '</span>' : '';
 }
-// Trainer column (Ronnie 12/8, 2A): shown as the master has it; product prefixes written with their full names (e.g. 'QM: Debbie Stevens' -> 'Nucleus QM: Debbie Stevens').
+// Trainer column (Ronn 12/8, 2A): shown as the master has it; product prefixes written with their full names (e.g. 'QM: Debbie Stevens' -> 'Nucleus QM: Debbie Stevens').
 function nucTrainer(r) {
   return String(r.trainer || '').split(';').map(function (p) {
     p = p.trim(); if (!p) return '';
@@ -643,7 +643,7 @@ function nucTrainer(r) {
     return m ? nucProduct(m[1]) + ': ' + m[2].trim() : p;
   }).filter(String).join('; ');
 }
-// Ronnie 12/8: never list a co-PM / secondary PM on this page (only the Project Manager column is shown).
+// Ronn 12/8: never list a co-PM / secondary PM on this page (only the Project Manager column is shown).
 function nucNotes(r) {
   var who = "(?:[Cc]o-?\\s?PM|[Ss]econdary PM|[Ss]econd PM)\\s+[A-Z][a-zA-Z'-]*(?:\\s+[A-Z][a-zA-Z'-]*){0,2}";
   return String(r.notes || '')
@@ -718,7 +718,7 @@ function renderNuc() {
 ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSort'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
 $('nucSearch').addEventListener('input', renderNuc);
 $('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucSort').value = nucSortDefault(); nucSortTouched = false; renderNuc(); });
-// Default sort for this page is set in My Settings (Ronnie 12/9, 5A); the page's Sort list changes it just for now.
+// Default sort for this page is set in My Settings (Ronn 12/9, 5A); the page's Sort list changes it just for now.
 var nucSortTouched = false;
 function nucSortDefault() { var v = (typeof prefs !== 'undefined' && prefs.nuc_sort) || 'next'; return /^(next|agency|state)$/.test(v) ? v : 'next'; }
 $('nucSort').addEventListener('change', function () { nucSortTouched = true; });
@@ -730,7 +730,7 @@ document.querySelectorAll('.tab').forEach(function (b) {
   });
 });
 
-// ---------- My Settings page (Ronnie 12/9, 1A 2A 3B 4B 5A) ----------
+// ---------- My Settings page (Ronn 12/9, 1A 2A 3B 4B 5A) ----------
 document.querySelectorAll('.tab').forEach(function (b) {
   b.addEventListener('click', function () { $('setView').hidden = b.dataset.view !== 'settings'; });
 });
@@ -754,7 +754,7 @@ else saveTheme();
 });
 });
 
-// ---------- List order, my defaults, Reset, notes box, Completed page, My Projects (Ronnie 11/15) ----------
+// ---------- List order, my defaults, Reset, notes box, Completed page, My Projects (Ronn 11/15) ----------
 // Sort fields come from new master-sheet date columns (requested from the Compiler, 1A); until they exist, items without the date go last, by start date.
 var SORTS = {
 alpha: { label: 'Alphabetical' },
@@ -765,7 +765,7 @@ admin: { label: 'Admin Training', f: 'admin_training_date' },
 user: { label: 'User Training', f: 'user_training_date' },
 golive: { label: 'Go Live', f: 'go_live_date' }
 };
-var COMPLETE = /^(completed?|closed)$/i; // Completed page = Complete or Closed (Ronnie 11/15, 3A)
+var COMPLETE = /^(completed?|closed)$/i; // Completed page = Complete or Closed (Ronn 11/15, 3A)
 var prefs = { sort_default: 'signed', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'next' };
 var lastChange = null;
 var me = { id: null, email: '', admin: false };
@@ -829,7 +829,7 @@ return '<div class="nbox">' + trainHead(t) + (f.length ? '<div class="nfields">'
 return '<div class="nentry"><div class="ndate">' + (e.iso ? esc(fmtDate(e.iso)) : '<span class="muted">Undated</span>') + '</div><div class="ntext">' + esc(e.text) + '</div></div>';
 }).join('') : '<div class="muted small">No notes.</div>') + '</div>';
 }
-// Title, then the date line (next upcoming date and what it is; else Date signed), then notes (Ronnie 12/9, 4A 5A).
+// Title, then the date line (next upcoming date and what it is; else Date signed), then notes (Ronn 12/9, 4A 5A).
 var TRAIN_DATES = [['kickoff_date', 'Kickoff Meeting'], ['admin_training_date', 'Admin Training'], ['user_training_date', 'User Training'], ['go_live_date', 'Go Live']];
 function trainHead(t) {
 var today = todayIso(), c = [];
@@ -885,7 +885,7 @@ if (state.loaded) render();
 }
 ['dSort', 'dSortDir', 'dNotes', 'dNucSort'].forEach(function (id) { $(id).addEventListener('change', savePrefs); });
 showPrefs();
-// Start Screen setting (Ronnie 12/8): same wording and Off / On buttons as the Conference Tracker v3.8.26. Own setting only here; admins set it for other users only in the Conference Tracker's Admin section (Ronnie 12/8: 'There should only be one admin section. The one in conference app').
+// Start Screen setting (Ronn 12/8): same wording and Off / On buttons as the Conference Tracker v3.8.26. Own setting only here; admins set it for other users only in the Conference Tracker's Admin section (Ronn 12/8: 'There should only be one admin section. The one in conference app').
 function onOffHtml(on, attrs) {
   return '<span class="onoff"' + (attrs || '') + '><button type="button" class="small ' + (on ? 'ghost' : 'primary') + '" data-v="off">Off</button><button type="button" class="small ' + (on ? 'primary' : 'ghost') + '" data-v="on">On</button></span>';
 }
@@ -959,8 +959,8 @@ if (state.loaded) render();
 });
 });
 
-// ---------- Card Reader (Ronnie 11/21-22) ----------
-// Own ts_ tables, separate from the Conference Tracker. Agency replaces the conference field (Ronnie 11/21, 1).
+// ---------- Card Reader (Ronn 11/21-22) ----------
+// Own ts_ tables, separate from the Conference Tracker. Agency replaces the conference field (Ronn 11/21, 1).
 PAGE_NAMES.cards = 'Card Reader';
 var CF = ['first_name', 'last_name', 'title', 'agency', 'department', 'work_email', 'mobile', 'office_phone', 'office_ext',
   'city', 'state', 'website', 'linkedin', 'badge_code', 'date_met', 'notes'];
@@ -1044,7 +1044,7 @@ document.querySelectorAll('.tab').forEach(function (b) {
   });
 });
 
-// ---- form (matches the Conference Tracker's Add Card, v3.8.22; Ronnie 11/26) ----
+// ---- form (matches the Conference Tracker's Add Card, v3.8.22; Ronn 11/26) ----
 var ZXING_URL = 'https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js';
 var GRID_F = ['first_name', 'last_name', 'title', 'agency', 'department', 'work_email', 'mobile', 'office_phone', 'office_ext', 'city', 'state', 'website', 'linkedin'];
 var F_LABEL = { first_name: 'First Name', last_name: 'Last Name', title: 'Title', agency: 'Agency', department: 'Department', work_email: 'Work Email', mobile: 'Mobile Phone',
@@ -1784,7 +1784,7 @@ $('cBackup').addEventListener('click', function () { download('Training_Cards_Ba
 
 // ---- start tiles: once per browser session after sign-in (also when arriving by Switch App) ----
 var START_KEY = 'ts-start-picked';
-// Sign-in choice (Ronnie 12/8): shown only when the user's setting is on (ts_start_choice; default off). The user sets it in My defaults; an admin can set it for anyone.
+// Sign-in choice (Ronn 12/8): shown only when the user's setting is on (ts_start_choice; default off). The user sets it in My defaults; an admin can set it for anyone.
 function maybeStartTiles() {
   var picked = null; try { picked = sessionStorage.getItem(START_KEY); } catch (e) { picked = '1'; }
   if (picked) { setTimeout(maybeSetupTip, 1200); return; }
@@ -1803,7 +1803,7 @@ function pickStart(v) {
   setTimeout(maybeSetupTip, 800);
   if (v === 'cards') { var b = document.querySelector('.tab[data-view="cards"]'); if (b) b.click(); }
 }
-// Setup tip (Ronnie 12/9, IN-630 1A 2A 3A): same format as the Conference Tracker's Home Screen tip ('Use SS Conferences like an app').
+// Setup tip (Ronn 12/9, IN-630 1A 2A 3A): same format as the Conference Tracker's Home Screen tip ('Use SS Conferences like an app').
 // Shows after sign-in on each device until Face ID is set up here and the app is added, or 'Don't show this again' is ticked.
 // Only the steps this device still needs: phone/tablet = Face ID + Home Screen; computer = Face ID / Windows Hello + install with Chrome.
 var TIP_NEVER = 'ts-setup-tip-never', TIP_LATER = 'ts-setup-tip-later', PK_SET = 'ts-passkey-set';
@@ -1811,7 +1811,7 @@ function tipGet(store, k) { try { return store.getItem(k); } catch (e) { return 
 function tipSet(store, k) { try { store.setItem(k, '1'); } catch (e) { /* ignore */ } }
 function tipInstalled() { try { return window.matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; } }
 function tipDevice() { var u = navigator.userAgent || ''; if (/iPhone|iPad|iPod/.test(u) || (/Macintosh/.test(u) && navigator.maxTouchPoints > 1)) return 'ios'; if (/Android/.test(u)) return 'android'; return 'computer'; }
-// Face ID step is remembered per device (Ronnie 12/9): set up here, signed in here with Face ID / passkey, or the device says it already has one.
+// Face ID step is remembered per device (Ronn 12/9): set up here, signed in here with Face ID / passkey, or the device says it already has one.
 // A browser cannot say whether a passkey exists without a Face ID prompt, so a device set up earlier but not used since shows the step once more.
 function pkAlready(err) { return /PREVIOUSLY_REGISTERED|previously registered|InvalidStateError/i.test(String(err.code || '') + ' ' + err.message + ' ' + (err.cause && err.cause.name || '')); }
 function setupNeeds(cb) {
@@ -1874,7 +1874,7 @@ $('setupFace').addEventListener('click', function () {
     renderSetupTip({ face: false, app: !tipInstalled(), computer: tipDevice() === 'computer' });
   }).catch(function (err) { b.disabled = false; b.textContent = 'Set Up Face ID Now'; m.className = 'tip-msg bad'; m.textContent = 'Could not set up: ' + (err.message || err); });
 });
-// ---------- Collapsible search areas (Ronnie 12/9: 1A 2B 3A 4A 5A; plus a Reset that returns everything to the defaults) ----------
+// ---------- Collapsible search areas (Ronn 12/9: 1A 2B 3A 4A 5A; plus a Reset that returns everything to the defaults) ----------
 // Each page's search area starts collapsed unless the person's default for that page is Open (My Settings; admins set it for others in the CT App's Admin section).
 // A tap opens or closes it for this visit; the default applies again the next time the app opens. Stored in ts_search_open via ts_set_search_open().
 var SP_PAGES = {
@@ -1955,7 +1955,7 @@ sb.auth.onAuthStateChange(function (event, session) {
 });
 spSettings();
 setTimeout(spShowAll, 2000);
-// ---------- View As (Ronnie 12/9: 1B 2A 3C 4A) ----------
+// ---------- View As (Ronn 12/9: 1B 2A 3C 4A) ----------
 // Admins (owner, Training Admin or any CT admin - ts_can_admin_settings) pick a person from Menu > View As and see the app as that person:
 // their menu items, Show My Projects, their saved sorts, notes order, Nucleus Projects default sort and search areas, and every card they can see
 // (incl. their 'Only me' cards). View only: nothing can be saved or changed. Exit View reloads the app as yourself. Day / Night stays yours.
@@ -2024,7 +2024,7 @@ sb.auth.onAuthStateChange(function (event, session) {
 // Help pictures for the Card Reader load only when Help is opened (help-cards.js).
 function loadHelpPictures() {
   if (window.TS_HELP_IMG) return fillHelpPictures();
-  loadScript('help-cards.js?v=2026-12-09p').then(fillHelpPictures, function () { /* pictures are optional */ });
+  loadScript('help-cards.js?v=2026-12-09q').then(fillHelpPictures, function () { /* pictures are optional */ });
 }
 function fillHelpPictures() {
   document.querySelectorAll('img[data-help-img]').forEach(function (im) { var u = window.TS_HELP_IMG && window.TS_HELP_IMG[im.dataset.helpImg]; if (u && !im.src) im.src = u; });
