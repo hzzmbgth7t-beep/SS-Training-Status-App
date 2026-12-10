@@ -697,17 +697,29 @@ function renderNuc() {
   });
   var mode = $('nucSort').value || 'next', today = nucToday();
   list.forEach(function (r) { r._next = nucNext(r, today); });
+  // Default sort keeps each agency's entries together (Ronn 12/10, 1A): an agency is placed by its
+  // soonest upcoming date (or, with none, its oldest date signed); its own entries follow in the same order.
+  var nucKey = function (r) { return String(r.state || '') + '|' + String(r.agency || ''); };
+  var grp = {};
+  list.forEach(function (r) {
+    var g = grp[nucKey(r)] || (grp[nucKey(r)] = { n: '', s: '' });
+    var n = r._next ? r._next.start : '', s = r.date_signed || '';
+    if (n && (!g.n || n < g.n)) g.n = n;
+    if (s && (!g.s || s < g.s)) g.s = s;
+  });
+  var cmpOne = function (an, bn, as, bs, tie) {
+    if (an && bn) return an < bn ? -1 : an > bn ? 1 : tie;
+    if (an) return -1; if (bn) return 1;
+    if (as && bs) return as < bs ? -1 : as > bs ? 1 : tie;
+    if (as) return -1; if (bs) return 1; return tie;
+  };
   list.sort(function (a, b) {
     var ag = String(a.agency).localeCompare(String(b.agency));
     if (mode === 'agency') return ag || String(a.state).localeCompare(String(b.state));
     if (mode === 'state') return String(a.state).localeCompare(String(b.state)) || ag;
-    // Default: next calendar date first (soonest), then date signed (oldest first), then no date.
-    var an = a._next ? a._next.start : '', bn = b._next ? b._next.start : '';
-    if (an && bn) return an < bn ? -1 : an > bn ? 1 : ag;
-    if (an) return -1; if (bn) return 1;
-    var as = a.date_signed || '', bs = b.date_signed || '';
-    if (as && bs) return as < bs ? -1 : as > bs ? 1 : ag;
-    if (as) return -1; if (bs) return 1; return ag;
+    var ka = nucKey(a), kb = nucKey(b);
+    if (ka !== kb) { var ga = grp[ka], gb = grp[kb]; return cmpOne(ga.n, gb.n, ga.s, gb.s, ag || String(a.state).localeCompare(String(b.state))); }
+    return cmpOne(a._next ? a._next.start : '', b._next ? b._next.start : '', a.date_signed || '', b.date_signed || '', String(a.product_group || '').localeCompare(String(b.product_group || '')));
   });
   var all = nucState.rows.length;
   $('nucSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + (list.length !== all ? ' (of ' + all + ')' : '');
