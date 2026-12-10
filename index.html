@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-09q">
+<link rel="stylesheet" href="styles.css?v=2026-12-09r">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -132,6 +132,9 @@ tr.t-detail>td{padding:0 12px 12px}
 .onoff-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px;font-size:14px}
 .onoff{display:inline-flex;gap:4px;flex-shrink:0}
 .set-page{max-width:640px}.set-card{padding:12px 14px;margin-bottom:10px}.set-h{font-size:15px;margin:0 0 8px}
+.nuc-help-only{display:none}.nuc-only .nuc-help-only{display:block}
+.nuc-only #helpPage details:not(.nuc-help):not(.nuc-help-only){display:none}
+.nuc-only #menuPanel .tab,.nuc-only #menuPanel .menu-sec,.nuc-only #viewAsBtn,.nuc-only #switchApp{display:none !important}
 .va-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#c2410c;color:#fff;padding:6px 12px;font-size:14px;position:sticky;top:0;z-index:15}
 .va-bar button{background:#fff;color:#9a3412;border:0;border-radius:6px;padding:4px 10px;font-weight:600}.va-sub{opacity:.9;font-size:12px}
 .va-list{display:grid;gap:4px;max-height:50vh;overflow:auto;margin:8px 0}.va-person{text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
@@ -553,21 +556,21 @@ details.trainer{padding:0}
   </div>
   <p class="muted">Tap a heading to open it. The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
 
-  <h2>Setup instructions</h2>
+  <h2>Setup Instructions</h2>
 
-  <details class="card" open><summary>1. Open the app and sign in</summary><div class="help-body">
+  <details class="card nuc-help" open><summary>1. Open the App and Sign In</summary><div class="help-body">
     <p>Open <strong>https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/</strong> in Safari (iPhone/iPad) or Chrome (Android or computer).</p>
     <p>Sign in with your @southernsoftware.com email and your password. No account yet? Ask Ronn Brigman.</p>
     <p>Forgot your password? Type your email, tap <em>Forgot Password?</em>, and use the link in the email to set a new one.</p>
     <p>This address always opens Training Status, even if your account also has the Conference Tracker. Administrators who have both apps see <em>Switch App</em> in the Menu; it opens the Conference Tracker directly.</p>
   </div></details>
 
-  <details class="card" id="helpFace"><summary>2. Set up Face ID (or fingerprint / passkey)</summary><div class="help-body">
+  <details class="card nuc-help" id="helpFace"><summary>2. Set Up Face ID (or Fingerprint / Passkey)</summary><div class="help-body">
     <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu, tap <em>My Settings</em> and press <em>Set Up Face ID / Passkey</em>. From then on <em>Sign In with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
     <p>It registers this device so you can sign in with Face ID, Touch ID or Windows Hello instead of a password. Once per device: set it up separately on each phone or computer you use. After you sign in, the setup tip offers <em>Set Up Face ID Now</em> until it is done on this device.</p>
   </div></details>
 
-  <details class="card" id="helpHome"><summary>3. Add the app to your Home Screen or computer</summary><div class="help-body">
+  <details class="card nuc-help" id="helpHome"><summary>3. Add the App to Your Home Screen or Computer</summary><div class="help-body">
     <p>Adding SS Training to your Home Screen gives it its own icon and opens it full screen, without the browser's address bar. On a computer, Chrome installs it as an app with its own window. After you sign in, a tip on each phone, tablet or computer points here until the app is added (or you tick <em>Don't show this again</em>).</p>
     <p><strong>iPhone or iPad (Safari).</strong></p>
     <ol>
@@ -607,18 +610,18 @@ details.trainer{padding:0}
     <p><strong>The first time you open the icon,</strong> you may be asked to sign in. On an iPhone or iPad this always happens, because the Home Screen app keeps its own sign-in, separate from Safari. Sign in once, and set up Face ID or fingerprint sign-in from Menu, My Settings if you like.</p>
   </div></details>
 
-  <details class="card"><summary>4. Getting the newest version</summary><div class="help-body">
+  <details class="card nuc-help"><summary>4. Getting the Newest Version</summary><div class="help-body">
     <p>Changes to the app appear the next time you open or reload it. If something looks out of date, close the app and open it again (or pull down to refresh in the browser). You never need to add the icon again.</p>
   </div></details>
 
-  <h2>User guide</h2>
+  <h2>User Guide</h2>
 
-  <details class="card"><summary>What the app shows</summary><div class="help-body">
+  <details class="card"><summary>What the App Shows</summary><div class="help-body">
     <p>Every training and upgrade project from Ronn's trackers (Free, Paid, Nucleus RMS, Nucleus QM, STING), combined in the Training Status master sheet. The app is read-only: nothing you do here changes any sheet.</p>
     <p>The Trainings page shows when the data was last copied from the master sheet ("Synced from master sheet ...") just above the list. Updates happen automatically during the day.</p>
   </div></details>
 
-  <details class="card"><summary>Top bar and Menu</summary><div class="help-body">
+  <details class="card"><summary>Top Bar and Menu</summary><div class="help-body">
     <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo.</p>
     <ul>
       <li><strong>Menu, Pages</strong>: Trainings, Completed, Trainers, Active PM Projects, Nucleus Projects, Card Reader, Users (only you, the owner), My Settings and Help. Below them: Switch App (administrators with both apps only; goes straight to the Conference Tracker) and Sign Out.</li>
@@ -628,7 +631,16 @@ details.trainer{padding:0}
     </ul>
   </div></details>
 
-  <details class="card"><summary>Trainings page</summary><div class="help-body">
+  <details class="card nuc-help-only"><summary>Top Bar and Menu</summary><div class="help-body">
+    <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo. Your account opens straight to the Nucleus Projects page.</p>
+    <ul>
+      <li><strong>Menu, Help</strong>: these setup instructions and this guide.</li>
+      <li><strong>Menu, Set Up Face ID / Passkey</strong>: sign in with Face ID, fingerprint or Windows Hello on this device. <strong>Change Password</strong>: set a new password.</li>
+      <li><strong>Menu, Sign Out</strong>.</li>
+    </ul>
+  </div></details>
+
+  <details class="card"><summary>Trainings Page</summary><div class="help-body">
     <p>Trainings are grouped by agency and state. Tap an agency to open or close it; <em>Expand All</em> and <em>Collapse All</em> do every agency at once. The line above the list shows how many trainings and agencies match your filters.</p>
     <h3>Filters</h3>
     <ul>
@@ -653,11 +665,11 @@ details.trainer{padding:0}
     </ul>
   </div></details>
 
-  <details class="card"><summary>Completed page</summary><div class="help-body">
+  <details class="card"><summary>Completed Page</summary><div class="help-body">
     <p>Trainings marked Complete or Closed (Closed = the agency never followed through). They no longer show on the Trainings page. The filters, Sort, Reset and Show My Projects work the same way; the default date choice shows all dates here.</p>
   </div></details>
 
-  <details class="card"><summary>My Settings: defaults</summary><div class="help-body">
+  <details class="card"><summary>My Settings: Defaults</summary><div class="help-body">
     <p><strong>Search areas</strong>: the filters, search and sort at the top of Trainings / Completed, Active PM Projects, Nucleus Projects and Card Reader sit under a bar (for example <em>Search and Sort (2 in use)</em>). Tap the bar to open or close it; it stays that way while you use the app, and goes back to your default the next time the app opens. <em>Reset</em> on the bar puts the search, filters and sort back to your defaults. Menu, <em>My Settings</em>, <em>Search Areas</em>: Collapsed (the default) or Open for each page. Admins can set it for other people in the Conference Tracker's Admin section; the person can still change it here.</p>
     <p><strong>Start Screen</strong> (Menu, My Settings): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
     <p>Menu, <em>My Settings</em>, <em>Default Sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset</em> on the page's bar returns to these); for Nucleus Projects, the sort the page starts with (<em>Reset</em> on its bar returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
@@ -695,7 +707,8 @@ details.trainer{padding:0}
     <figure class="help-fig"><img data-help-img="viewcard" alt="View Card shows the saved picture"><figcaption>View Card shows the saved picture.</figcaption></figure>
   </div></details>
 
-  <details class="card"><summary>Nucleus Projects page</summary><div class="help-body">
+  <details class="card nuc-help"><summary>Nucleus Projects Page</summary><div class="help-body">
+    <p class="nuc-help-only">Your account opens straight to this page. It starts sorted by next date, then date signed; tap <em>Search and Sort</em> to filter or change the order for now.</p>
     <p>Every Nucleus project for all project managers, one row per agency, from the master sheet's Nucleus Projects tab (updated every hour). Each row shows the state, the agency, status, project manager, date signed, trainer and its products (Nucleus RMS, Nucleus QM, Nucleus Agency Operations, Nucleus STING, Nucleus Animal Services, Nucleus Lost and Found). Tap a row for Trainer, Conversion and Notes. The trainer comes from the portal or a calendar; it is blank until one is named.</p>
     <ul>
       <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
@@ -705,7 +718,7 @@ details.trainer{padding:0}
     </ul>
   </div></details>
 
-  <details class="card"><summary>Active PM Projects page</summary><div class="help-body">
+  <details class="card"><summary>Active PM Projects Page</summary><div class="help-body">
     <p>Projects from Travis Pruitt's Current Projects Status Board, copied into the master sheet. One row per project with its state, status and project manager; tap a row for deliverables, date received, account manager, IT staff, trainers, hardware and notes.</p>
     <ul>
       <li>Shows only active projects: anything Complete, Cancelled, Closed, Done, Not Included or On Hold is left out. The line above the list says how many were left out.</li>
@@ -714,15 +727,15 @@ details.trainer{padding:0}
     </ul>
   </div></details>
 
-  <details class="card"><summary>Trainers page</summary><div class="help-body">
+  <details class="card"><summary>Trainers Page</summary><div class="help-body">
     <p>Each trainer's current assignments (not finished yet), busiest first. Tap a trainer to open or close their list (email, products and assignments); <em>Expand All</em> and <em>Collapse All</em> open or close every trainer. Tick <em>Show Inactive Trainers</em> to include trainers marked inactive. A trainer with a yellow note is named on a training but missing from the master sheet's Trainers tab; tell Ronn.</p>
   </div></details>
 
-  <details class="card"><summary>Users page (Ronn only)</summary><div class="help-body">
+  <details class="card"><summary>Users Page (Ronn Only)</summary><div class="help-body">
     <p>Only the account owner sees <em>Users</em> in the Menu. Access to both apps is now managed on one Users page in the Conference Tracker: <em>Users</em> here opens a link to it. There, open the Menu, choose <em>Admin</em>, then <em>Users</em>. Tick <em>Training Status</em> to give someone this app; untick it to remove it. Unticking never deletes the account.</p>
   </div></details>
 
-  <details class="card"><summary>Something looks wrong</summary><div class="help-body">
+  <details class="card"><summary>Something Looks Wrong</summary><div class="help-body">
     <ul>
       <li><strong>A training is missing or wrong</strong>: tell Ronn. It is corrected in the tracker sheet and shows here after the next sync.</li>
       <li><strong>"Could not load data"</strong>: check your connection and reload.</li>
@@ -734,6 +747,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-09q"></script>
+<script src="app.js?v=2026-12-09r"></script>
 </body>
 </html>
