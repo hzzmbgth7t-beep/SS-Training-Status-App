@@ -651,12 +651,15 @@ function nucDateLines(r) {
   if (!up.length && !live.length) lines = (r.date_signed ? ['<span class="nuc-line"><strong>Signed</strong> ' + esc(fmtDate(r.date_signed)) + '</span>'] : []).concat(none.map(function (x) { return '<span class="nuc-line">' + x.h + '</span>'; }));
   return lines.length ? '<span class="nuc-lines">' + lines.join('') + '</span>' : '';
 }
-// Trainer column (Ronn 12/8, 2A): shown as the master has it; product prefixes written with their full names (e.g. 'QM: Debbie Stevens' -> 'Nucleus QM: Debbie Stevens').
+// Trainer column (Ronn 12/8, 2A; 12/10): shown exactly as the master writes it (e.g. 'Nucleus QM + Nucleus Agency Operations: Debbie Stevens').
+// Only an old short prefix with no 'Nucleus' (e.g. 'QM: ...') is written out in full; a full label is never changed.
 function nucTrainer(r) {
   return String(r.trainer || '').split(';').map(function (p) {
     p = p.trim(); if (!p) return '';
     var m = p.match(/^([^:]+):\s*(.+)$/);
-    return m ? nucProduct(m[1]) + ': ' + m[2].trim() : p;
+    if (!m) return p;
+    var lbl = m[1].trim();
+    return (/^nucleus\b/i.test(lbl) ? lbl : nucProduct(lbl)) + ': ' + m[2].trim();
   }).filter(String).join('; ');
 }
 // Ronn 12/8: never list a co-PM / secondary PM on this page (only the Project Manager column is shown).
