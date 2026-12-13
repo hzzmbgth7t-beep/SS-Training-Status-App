@@ -179,7 +179,10 @@
     ]);
     }).then(function (res) {
       if (!res) return;
-      state.trainings = res[0]; state.trainers = res[1];
+      state.trainings = res[0];
+    // Trainers tab Role column (Ronn 12/13, 4A): PMs are listed there for app notes, but only trainers show as trainers.
+    state.people = res[1];
+    state.trainers = res[1].filter(function (r) { var ro = String(r.role || '').trim().toLowerCase(); return !ro || ro.indexOf('trainer') >= 0; });
       var last = res[2].data && res[2].data[0];
       $('syncInfo').textContent = last
         ? 'Synced from master sheet ' + new Date(last.synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -938,7 +941,7 @@ $('dStart').addEventListener('click', function (e) { var b = e.target.closest('b
 function updateSwitch() { var a = state.access || {}; $('switchApp').hidden = !(me && me.admin && a.training && a.conference); }
 
 // Show My Projects / Select Trainer(s)
-function myNames() { return state.trainers.filter(function (r) { return r.email && lcs(r.email) === me.email; }).map(function (r) { return lcs(r.name); }); }
+function myNames() { return (state.people || state.trainers).filter(function (r) { return r.email && lcs(r.email) === me.email; }).map(function (r) { return lcs(r.name); }); }
 function mineLabel() {
 if (me.admin) return state.mine ? 'Trainers: ' + state.mine.length + ' selected' : 'Select Trainer(s)';
 return state.mine ? 'Show All Projects' : 'Show My Projects';
