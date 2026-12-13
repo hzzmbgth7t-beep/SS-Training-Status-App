@@ -619,7 +619,7 @@ function nucNext(r, today) {
 // Nothing is worked out beyond the labels the trackers wrote; if no product has a date, the tile shows Date signed.
 var NUC_GROUPS = [
   { name: 'Nucleus RMS', hubs: ['Nucleus RMS'], re: /^nucleus\s+rms\b/i },
-  { name: 'Nucleus QM and Nucleus Agency Operations', hubs: ['Nucleus QM', 'Nucleus Agency Operations'], re: /^nucleus\s+(qm|agency\s+operations)\b/i },
+  { name: 'Nucleus QM and Nucleus Agency Operations', hubs: ['Nucleus QM', 'Nucleus Agency Operations'], re: /^nucleus\s+(qms?|agency\s+operations)\b/i },
   { name: 'Nucleus Animal Services', hubs: ['Nucleus Animal Services'], re: /^nucleus\s+animal\s+services\b/i },
   { name: 'Nucleus STING', hubs: ['Nucleus STING'], re: /^nucleus\s+sting\b/i },
   { name: 'Nucleus Lost and Found', hubs: ['Nucleus Lost and Found'], re: /^nucleus\s+lost\s+and\s+found\b/i }
