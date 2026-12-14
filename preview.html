@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-14a">
+<link rel="stylesheet" href="styles.css?v=2026-12-14b">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -335,6 +335,7 @@ details.trainer{padding:0}
       <label>Status <select id="fStatus"></select></label>
 <label>PM <select id="fPM"></select></label>
       <label class="grow">Search <input id="fSearch" type="search" placeholder="Agency, notes, ID…"></label>
+      <label>Layout <select id="fLayout"><option value="product">One Card per Product</option><option value="agency">One Card per Agency</option></select></label>
       <label>Sort <select id="fSort"></select></label>
       <label>Order <select id="fSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
       <button id="resetLast" class="ghost" title="Put the last thing you changed back to its default">Reset</button>
@@ -382,6 +383,7 @@ details.trainer{padding:0}
     <label>Status <select id="nucStatus"></select></label>
     <label>Project Manager <select id="nucPM"></select></label>
     <label>Product <select id="nucHub"></select></label>
+    <label>Layout <select id="nucLayout"><option value="agency">One Card per Agency</option><option value="product">One Card per Product</option></select></label>
     <label>Sort <select id="nucSort"><option value="agency">Agency A–Z</option><option value="next">Next date, then date signed</option><option value="state">State A–Z, then agency</option></select></label>
     <label class="grow">Search <input id="nucSearch" type="search" placeholder="Agency name, product, PM, trainer, notes…"></label>
     <button id="nucClear" class="ghost">Clear</button>
@@ -646,6 +648,7 @@ details.trainer{padding:0}
 
   <details class="card"><summary>Trainings Page</summary><div class="help-body">
     <p><strong>Products Shown</strong> (the bar above the list, closed until you tap it; it shows how many are ticked): choose which trainings this page includes - Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services, Free and Paid. The Nucleus boxes start ticked; Free and Paid (Classic RMS) start unticked because they have their own page, <em>Free and Paid Trainings</em>. The Completed page has its own list with every product ticked to start. Your choice is kept on this device; <em>Reset All</em> puts it back.</p>
+    <p><strong>Layout</strong> (in Search and Sort): this page starts with one card per product (an agency with several products has several cards, always kept together); <em>One Card per Agency</em> shows each agency as one card with a row per training. Each page keeps its own starting layout and sort: Trainings and Free and Paid Trainings start with one card per product sorted by next date; Completed starts with one card per agency sorted by date signed.</p>
     <p>Each training is its own card (an agency with several products has several cards, always kept together). Tap a card to open or close its notes; <em>Expand All</em> and <em>Collapse All</em> do every card at once. The line above the list shows how many trainings and agencies match your filters.</p>
     <h3>Filters</h3>
     <ul>
@@ -762,6 +765,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app-preview.js?v=2026-12-14a"></script>
+<script src="app-preview.js?v=2026-12-14b"></script>
 </body>
 </html>
