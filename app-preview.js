@@ -456,8 +456,8 @@ esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).joi
   // Per-page defaults (Ronn 12/14): sort - Trainings and Free and Paid Trainings 'Next Date, then Date Signed', Completed 'Date Signed'
   // (its default before 12/13); layout - Completed 'agency', the others 'product'. A saved My Settings sort still applies to every page.
   var viewTouched = {}, layoutPick = {}, prefsSortSaved = false;
-  function pageSortDefault(v) { v = v || state.view; if (prefsSortSaved && typeof prefs !== 'undefined') return prefs.sort_default; return v === 'completed' ? 'signed' : 'next'; }
-  function pageLayoutDefault(v) { v = v || state.view; return v === 'completed' ? 'agency' : 'product'; }
+  function pageSortDefault(v) { v = v || state.view; if (prefsSortSaved && typeof prefs !== 'undefined') return prefs.sort_default; return v === 'completed' ? 'signed' : v === 'classic' ? 'nextsa' : 'next'; }
+  function pageLayoutDefault(v) { v = v || state.view; return v === 'trainings' ? 'product' : 'agency'; } // Free and Paid Trainings: one card per agency (Ronn 12/14)
   function pageLayout() { return layoutPick[state.view] || pageLayoutDefault(); }
   function setView(v) {
     state.view = v;
@@ -963,6 +963,7 @@ else saveTheme();
 // Sort fields come from new master-sheet date columns (requested from the Compiler, 1A); until they exist, items without the date go last, by start date.
 var SORTS = {
 next: { label: 'Next Date, then Date Signed' },
+nextsa: { label: 'Next Date, then Date Signed, then Date Assigned' },
 alpha: { label: 'Alphabetical' },
 signed: { label: 'Date Signed', f: 'date_signed' },
 assigned: { label: 'Date Assigned', f: 'date_assigned' },
@@ -997,7 +998,7 @@ return c;
 function trainNextEvent(t, today) { return trainEvents(t).filter(function (x) { return x.end >= today; }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; })[0] || null; }
 function trainNext(t, today) { var n = trainNextEvent(t, today); return n ? n.d : ''; }
 function cmpTrain(a, b) {
-if ($('fSort').value === 'next') {
+if ($('fSort').value === 'next' || $('fSort').value === 'nextsa') {
 var dn = sortDir(), today = todayIso(), na = trainNext(a, today), nb = trainNext(b, today);
 if (na && nb && na !== nb) return na < nb ? -dn : dn;
 if (na && !nb) return -1;
@@ -1007,6 +1008,13 @@ var sa = String(a.date_signed || '').slice(0, 10), sg = String(b.date_signed || 
 if (sa && sg && sa !== sg) return sa < sg ? -dn : dn;
 if (sa && !sg) return -1;
 if (!sa && sg) return 1;
+// Free and Paid Trainings (Ronn 12/14): most Free trainings have no signed date - then the date assigned.
+if (!sa && !sg && $('fSort').value === 'nextsa') {
+var xa = String(a.date_assigned || '').slice(0, 10), xb = String(b.date_assigned || '').slice(0, 10);
+if (xa && xb && xa !== xb) return xa < xb ? -dn : dn;
+if (xa && !xb) return -1;
+if (!xa && xb) return 1;
+}
 }
 return (a.start_date || '9999').localeCompare(b.start_date || '9999');
 }
