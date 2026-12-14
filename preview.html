@@ -1,0 +1,762 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script>try{var c=localStorage.getItem("ssts.theme")||"light";var n=c==="dark"||(c==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.setAttribute("data-theme",n?"dark":"light");}catch(e){document.documentElement.setAttribute("data-theme","light");}</script>
+<meta name="robots" content="noindex, nofollow">
+<title>PRACTICE - SS Training Status</title>
+  <link rel="icon" type="image/png" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEWozeXa6d1lotH38ushdbnu5eZknOGa0aDyoKMAdHSVoWms2PL//7n07+kTn69iu2FjyG0AAP8Zc7kseLwie8EmhaNihLEbd786f8QWdcAzpWY8i8Udgc9YSH1xbpp/f/9/v79BjshhwoOtdIqLu7yUv+D/v7//xrsAAAD7+fAZdLv///8MbLcbesX+9+wCfr5DiMQ2hsRNl8/r6uYZdLuz1u0AVaoadLoA///I2tXN3OT52NDy7Ob18OkZdLyItdeJ1PwxAAAAQHRSTlP++P+kIh4W//8C/6EDbgr+/wFy/+P+/7waZv9U////AgS8/////wT/AP38Av7+1wYa//7+Uv0DkAH+/v9UUsv/dr0p+wAAAX5JREFUeNqV04eSgjAQBuBNaPau13tjE4qCCqIn7/9Wt4iR6Mwdc78zIMlHlCULbk2gHkjZ6UgpL8abvdA+X0E367AcKoH1TbGsgymnU1rAXN7cHQbAwDJG1yrvWbuumeyF7/N2IQCrGBaJ1DWvfN8XwouAxJMOELvus5sUs6IAK2g33XNAIrkXxyxWJOQFCEzhi5OIouilACzLYgXmQotHH4j5gnOe5xBXYLzwTghwIWjK6TvvTAEvRzgRwMzjiAMHccMUKH5XEfoOHmxbrca2ECVYHf5PPjkChIe3bcspBAa9CiBT4Ksxizb9VowZ01fIIgW2jcZs/Pg6YBuH2SfAhacAYowx59Pb/qAENMjUY1SVjCGaMqrkAXyI6jG1QBxclzXWC3X+LubHGtcAUQf8KmAERndHMQwFaMPsk9GSMkomidYX1jcZ2g/7Zaj3BW13+Um9ITt0tQvs/ZLOaRiG6x4d0rW2QtEZlm26zTD9tfWO2/6P3pTD4f+btyY/R16anamuucoAAAAASUVORK5CYII=">
+  <link rel="apple-touch-icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAALQAAAC0CAMAAAAKE/YAAAAAwFBMVEXmXWHkHSXrl5fh3NZZqVed1Z6myN57yYXR2bsup1CVSmYxaKhjrJkofcGmMk6Jrs1TwGEtsD9mYZCxUC/eOUIww1JzUXxejTlXodC1i2qtjKDGRTUghpA+kst2cCq3OiGCaI/sfID9/PoadbwMbLep1vDu6+o3tEfc6PKpyuRRlclwps8meryPuNY3hcLI2ueqx9mu2a13sdtFjMQqrTxHt1SIzI7Q58ry19HoMzk0gr5jnMprxHIQeMPyt7TqZWhFy+iOAAAAQHRSTlP/////////////////////////////////////////////////////////////////////////////////////73leyQAAB9BJREFUeNrt3IlzojwUAHAERXt3t93zuyHEQLhc6n39///V90CRG8KhqzNJd6bTjtbfxkfy8oIRlBtsAkdzNEdzNEdzNEdzNEdzNEdzNEdzNEdzNEdzNEdzNEdzdDcNE0d3LctpiMandvxRif10hkZ0i3orU0V+U+UG6DJc93SiU+OgVQ/NRL80UhPNYOoMjnVqqxH32ADNoI6jWTXt4dg1zLT3hK5WC/XNlXFU1fQCcYjWnDOhG7sdWig+oavULdBsF0GyuZ5aLI7QFerW43Qdt2WjUnKELld3MLmwsi2zQhxHa9q5Z0QWNgs5gdbOPo1XqTWbhZxEa+fPPcrYeM1GTqG18ydMxTGim6zmFFq7QJZXoKbM5Axaw+dPTfM6m9g1zBm0doF8Oqt2zDrmLDq3r7teBKReQ69FBjTVGNSdr1wSr6GpNRsyMuicpK/75VZMTdTazdYY1GdYI0Zquz46Jz6y6nOiKVIbNLlafY7V+FHtNDKrT3lq51JooxlaVQ25Qn2WukegxmrThlTbSDX6Qi5SrCFq2xa9U7B2MPBtoFMj+A2iVRXfIBppt4jWOfpq0ERyLUrXwRhJqeU65LrRWLYM+1gvPjXVtA0qO9eJxu7ajNWLzdiT/F+vqEuuDY1T1cGgi83VamWbZtj3piHjq0JLKA5W7bXlSiSojmLYFIEoN1Y+3aRSCzRCCHUaHlFmZhr5gQBbDh68quE2RlNdpybqEO2e/lheX0qTAbTRXLbA7cnN0MFrY8tG3V2I4QoJ5fTkZDr++PD/TWcTd60iqwE6yntku16UlKDDrkZeRjH7GPttupkNN9PXgUzL1QXo2Puje3XYZeO0h7J/PWiju8A8O8TNfLYZuLZbH60nSgwGO7sMLaNs/hq04afAHIuWzaPp1EanCl3s7NIZMVxDp6O6H8RG4voc9P906l6ImSdojGvJUjQOZ8FVDnqTjvPHuuiccVT3UOvc43Qt0sSvN3loZdKXaqHN3NlUZxgAK7K8/AAJYvo1u5dyN6qDfir4L8qV7KrUNIyyRLdMPjIxHbT146AG2i7eSXpCrdB4hbIjiDT142OSfbAxmHSBrtoAq1wEOGZOWA/H4/7HJmdyX48GrOicOSuRZJbs51avXKTwkadJD++Ef/7o9d72giDshV38wS/WfMaKNioSlmI2w3LLTapHQq/XE771+9/6I2kn7pfv/y1i1wDJ6etGaHiTjQI2y8I2psYikPcilr58+QJRvZDgDqHdfhn1tmQokwkbel2diBfMNkyrcfnw2C36CWTRHzXwj7/f3t56y54gQtsvo7GFuspgwISmLIsevXkJQfIv5u3DM/SyT5Ygln9AgPT7C+jphSj2oucSeNdn887QpwSoQd2DrND2M8TyPZAWguD39mssaRJ6YtTVliLNukMrZvNiDf7++fm593WLbFE4AOf+YP1x4AnLZFdPBp2hcZsK0+79M5jV7f3zS5hVj0P1TljuY/Oimw6QfPQvJjRtHh6KtJSEZ998D8vRcDYP1AMFC72lGBtsoKvnm47QuTtMrGgYJZaOp36938JzbDmmvhvse8vEcz3IOYeTLtAFKR8jeico/rX28zlc+x/GuMkdpNZ3/X28oyE+LD/i26NJ0ZqAEQ0d/b7wv/11zJ9WbtTX476YzHb8uW46aIu22kzjftvDFKIsFoB7UcO0T1IkUbgPEr7XxCTorOB9GE7boR0bta1Pw3QCYMFPMsh3CGvzAb78gbv3R7D2Gg+l+CpN8nPuSZshj3ZRVN/587cgLkY7Ubx/2KrBkP9wD8PGYugvCT5NY529snz0sDm64uYs9p0AEbr1HfK7PcT3vw/BH91uH/xBexD09V3/FMUG9es508boqp30GtsXMH0vAb6Eb0vhMbxKTAsr8/6h4rQ59jY1gvly3gyttV4jJiNb2kFbLCBNUpx1eEWalBw7GxaOsznEs7WaQ6RHQV0rn6bonBtFEVtdO/PNOHT3N/2gbNYI7bCUUFvtbkVsKFJPTuywNUBbl9iSc8KaOEI2Hb4m0fO6C1vSRVmMaT/ltNpHT8bjZvopJFcNedkSgqyii21+YissLqOt9zjbTP2I/hgP61aYKLrsjq1rnILbs+aj2d3jZF6zlufU2MToaps5ur8f2bqTrJezVE0tVf0de+OxKDFTuxkFRXUnbyvt4hv6UZRYtbYvtKd6+1sd34VwHAJTU3QB2moSGme5dYK8AJsJHY559e9/O8P9HhhGbo8FjQzC/hGBs9+kgikTGi4Az0bXc2cN5rcDcTRHczRHczRHczRHczRHXyva6ehYgY7QqfvL85vJfBYCDg5Sgdr6ovaBKoQRq9q259/D/8tv/g39tm1m9YmqStH5HiVARjqp8sIntKil5X7YwNH08F7tvC2E7EkqbP1Z/SBSAlZtajnVL0I0OM4muEPetMrOrOnuhA9SDHZrfZTDcWWt2w9RFrtJntg0LKJcwzlMBWySLXgYLr6ew6Nyu5ukOtnuoo87LovhMjR0sqZc4zFdaTaJkamjKFd6tlh+WQzIRFGu+EA0nEUjw1GU6z7FLRYj5LCpoSs3cPQcjqNZb8P77eflhWoCd4e4yq0c8ndUY7RylNs5mfAQ2MTD/AxIjuZojuZojuZojuZojuZojuZojuZojuZojuZojuZojubo39z+ByI6/AJu6UBGAAAAAElFTkSuQmCC">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#1d4f91">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SS Training">
+<link rel="stylesheet" href="styles.css?v=2026-12-13d">
+<style>
+.overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
+.sheet{max-width:860px;margin:0 auto;padding:14px}
+.sheet-head,.sheet-foot,.cf-tools{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.sheet-foot{margin-top:12px;border-top:1px solid var(--line);padding-top:10px}
+.cf-tools{margin:10px 0}
+.cf-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px 12px}
+.cf-grid label{display:flex;flex-direction:column;font-size:13px;gap:3px}
+.cf-grid .wide{grid-column:1/-1}
+.cf-grid input,.cf-grid select,.cf-grid textarea,#cfOtherText{width:100%;box-sizing:border-box}
+.cf-box{margin-top:10px;padding:10px;border:1px solid var(--line);border-radius:8px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.cf-img{max-width:100%;margin-top:10px;border-radius:8px;border:1px solid var(--line)}
+.c-row{padding:10px 14px;margin-bottom:8px;cursor:pointer}.c-line1{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cf-scan{padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--chip);margin:10px 0}
+.cf-kicker{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.cf-scan textarea{width:100%;box-sizing:border-box;margin-top:4px}
+.cf-ok{color:#047857}:root[data-theme="dark"] .cf-ok{color:#6ee7b7}
+.cf-toggle{margin:8px 0}
+.help-fig{margin:12px 0;text-align:center}.help-fig img{max-width:min(100%,360px);border:1px solid var(--line);border-radius:8px}.help-fig:has(img:not([src])){display:none}.help-fig figcaption{font-size:12px;color:var(--muted);margin-top:4px}
+.help-table{width:100%;border-collapse:collapse;font-size:14px}.help-table th,.help-table td{text-align:left;vertical-align:top;border-top:1px solid var(--line);padding:6px 8px 6px 0}.help-table td:first-child{font-weight:600;white-space:nowrap}
+.cf-lab{display:flex;align-items:center;gap:4px;flex-wrap:wrap}
+.mark{font-size:11px;margin-left:4px;border-radius:4px;padding:0 4px}.mark:empty{display:none}
+.mark.read{background:#ecfdf5;color:#047857}.mark.check{background:#fffbeb;color:#92400e}
+:root[data-theme="dark"] .mark.read{background:#064e3b;color:#a7f3d0}:root[data-theme="dark"] .mark.check{background:#451a03;color:#fcd34d}
+.cf-warn{padding:10px;border:1px solid #fcd34d;background:#fffbeb;color:#78350f;border-radius:6px;font-size:14px}
+:root[data-theme="dark"] .cf-warn{background:#3a2a06;border-color:#92400e;color:#fde68a}
+.cf-ask{background:#f0f9ff;border-color:#bae6fd}:root[data-theme="dark"] .cf-ask{background:#0e2433;border-color:#0c4a6e}
+.cf-dup table{width:100%;font-size:13px;border-collapse:collapse;margin-top:10px}.cf-dup th{text-align:left;font-size:10px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);padding:4px 8px 4px 0}
+.cf-dup td{border-top:1px solid var(--line);padding:4px 8px 4px 0;vertical-align:top}.strong{font-weight:600}
+.cf-savedbox{padding:12px;border:1px solid #6ee7b7;background:#ecfdf5;border-radius:6px;margin:10px 0}
+:root[data-theme="dark"] .cf-savedbox{background:#062e24;border-color:#047857}
+.cf-summary{margin-top:8px}
+.cf-stack{display:grid;gap:8px;margin-top:12px}
+.cam2{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;background:#000}
+.cam2-view{position:relative;flex:1;overflow:hidden}
+.cam2-view video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.cam2-center{pointer-events:none;position:absolute;inset:0;display:flex;align-items:center;justify-content:center}
+.cam2-outline{width:88%;max-width:640px;aspect-ratio:1.75;border-radius:12px;box-sizing:border-box;border:2px solid #fff;box-shadow:0 0 0 9999px rgba(0,0,0,.55);transition:border-color .15s,border-width .15s}
+.cam2-outline.hold{border:12px solid #4ade80}
+.cam2-hint{position:absolute;left:0;right:0;top:0;padding:12px;text-align:center;font-size:14px;color:#fff}
+.cam2-failed{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:24px;text-align:center;font-size:14px;color:#fff;background:rgba(0,0,0,.8)}
+.cam2-failed[hidden]{display:none}
+.cam2-pick{border:0;border-radius:6px;background:#fff;color:#0f172a;padding:8px 16px;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer}
+.cam2-bar{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#000;padding:16px;padding-bottom:max(16px,env(safe-area-inset-bottom))}
+.cam2-close{border:1px solid rgba(255,255,255,.6);background:transparent;color:#fff;border-radius:6px;padding:8px 16px;font:12px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer}
+.cam2-cap{border:0;border-radius:999px;background:#fff;color:#0f172a;padding:12px 24px;font:600 14px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;cursor:pointer}
+.cam2-cap:disabled{opacity:.4}
+button.primary.is-off{opacity:.45}
+button:disabled{opacity:.45;cursor:not-allowed}
+.nuc-prods{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%;margin-top:4px}
+.nuc-pg{font-weight:500}
+.inc-box{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;margin:6px 0;font-size:14px}.inc-box label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.nuc-lines{display:grid;gap:2px;flex-basis:100%;margin:2px 0;font-size:13px}.nuc-line{display:block}
+.nt-head{margin-bottom:6px}.nt-title{font-weight:600;font-size:14px}.nt-date{font-size:13px;margin-top:2px}
+.nuc-state{margin:16px 4px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+#cfNeeds.alert{color:#b45309;font-weight:600}
+:root[data-theme="dark"] #cfNeeds.alert{color:#fbbf24}
+.cam2-picks{display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+/* Start choice: same layout as the Conference Tracker's (v3.8.22) */
+.start-ov{position:fixed;inset:0;z-index:60;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(15,23,42,.6)}
+.start-ov[hidden]{display:none}
+.tip-ov{position:fixed;inset:0;z-index:65;display:flex;align-items:flex-end;justify-content:center;padding:16px;background:rgba(15,23,42,.5)}
+.tip-ov[hidden]{display:none}
+@media (min-width:640px){.tip-ov{align-items:center}}
+.tip-box{width:100%;max-width:384px;box-sizing:border-box;padding:20px;border-radius:12px;background:var(--st-box);color:var(--st-text);box-shadow:0 20px 25px -5px rgba(0,0,0,.25)}
+.tip-box h2{margin:0;font-size:16px;font-weight:600}
+.tip-box p{margin:8px 0 0;font-size:14px;line-height:1.6}
+@media (min-width:640px){.tip-box{max-width:448px}}
+.tip-steps{margin:8px 0 0;padding-left:20px;font-size:14px;line-height:1.6}
+.tip-steps li{margin:4px 0}
+.tip-msg{margin-top:8px;font-size:12px}.tip-msg:empty{display:none}.tip-msg.ok{color:#047857}.tip-msg.bad{color:#be123c}
+:root[data-theme="dark"] .tip-msg.ok{color:#6ee7b7}:root[data-theme="dark"] .tip-msg.bad{color:#fda4af}
+.tip-btns button{white-space:nowrap}.tip-btns button:disabled{opacity:.5}
+.tip-never{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13px}
+.tip-btns{margin-top:16px;display:flex;flex-direction:column;gap:8px}
+@media (min-width:640px){.tip-btns{flex-direction:row-reverse}}
+.tip-btns button{padding:8px 16px;font-size:14px;border-radius:6px;cursor:pointer}
+.tip-primary{background:var(--st-text);color:var(--st-box);border:1px solid var(--st-text);font-weight:500}
+.tip-outline{background:transparent;color:var(--st-text);border:1px solid var(--st-box-line)}
+.start-box{width:100%;max-width:448px;box-sizing:border-box;padding:20px;border-radius:8px;border:1px solid var(--st-box-line);background:var(--st-box);box-shadow:0 20px 25px -5px rgba(0,0,0,.25)}
+.start-kicker{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px;text-transform:uppercase;letter-spacing:.2em;color:var(--st-kicker)}
+.start-q{margin-top:4px;font-size:16px;font-weight:600;color:var(--st-text)}
+.start-grid{margin-top:16px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.start-tile{aspect-ratio:1/1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:8px;border:2px solid;text-align:center;cursor:pointer;font:inherit}
+.start-tile svg{display:block}
+.start-name{font-size:14px;font-weight:600}
+.start-count{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:10px}
+.st-cards{border-color:var(--st-c-line);background:var(--st-c-bg);color:var(--st-c-icon)}
+.st-cards:hover{background:var(--st-c-hover)}
+.st-cards .start-name{color:var(--st-c-name)}.st-cards .start-count{color:var(--st-c-count)}
+.st-app{border-color:var(--st-a-line);background:var(--st-a-bg);color:var(--st-a-icon)}
+.st-app:hover{background:var(--st-a-hover)}
+.st-app .start-name{color:var(--st-text)}
+:root[data-theme="light"]{--st-box:#fff;--st-box-line:#cbd5e1;--st-kicker:#64748b;--st-text:#0f172a;
+  --st-c-line:#0284c7;--st-c-bg:#f0f9ff;--st-c-hover:#e0f2fe;--st-c-icon:#0369a1;--st-c-name:#0c4a6e;--st-c-count:#075985;
+  --st-a-line:#1e293b;--st-a-bg:#f8fafc;--st-a-hover:#f1f5f9;--st-a-icon:#1e293b}
+:root[data-theme="dark"]{--st-box:#1a1f27;--st-box-line:#3a4250;--st-kicker:#9aa3ae;--st-text:#f1f5f9;
+  --st-c-line:#0a8fd6;--st-c-bg:#0e2433;--st-c-hover:#123044;--st-c-icon:#7dd3fc;--st-c-name:#1f7fbf;--st-c-count:#7cc8f0;
+  --st-a-line:#2a3442;--st-a-bg:#151a22;--st-a-hover:#1b222c;--st-a-icon:#f1f5f9}
+#cardCounts .chip{margin-left:4px}
+tr.t-row{cursor:pointer}
+tr.t-row:hover td{background:var(--chip)}
+tr.t-row .tw::before{content:"▸";display:inline-block;width:1.1em;color:var(--muted)}
+tr.t-row.open .tw::before{content:"▾"}
+tr.t-detail>td{padding:0 12px 12px}
+.nbox{border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface);max-width:900px;white-space:normal}
+.nfields{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.nentry{display:grid;grid-template-columns:96px 1fr;gap:10px;padding:7px 0;border-top:1px solid var(--line)}
+.ndate{font-weight:600;font-size:13px;white-space:nowrap}
+.ntext{font-size:14px;line-height:1.45}
+.mine-btn.on{background:var(--accent-2);border-color:var(--accent)}
+.pick{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:60;width:min(420px,calc(100vw - 32px));max-height:72vh;overflow:auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.pick-list label{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.pick-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
+.menu-defaults label{display:flex;justify-content:space-between;gap:8px;align-items:center;margin:4px 4px;font-size:14px}
+.menu-defaults select{max-width:60%}
+.onoff-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px;font-size:14px}
+.onoff{display:inline-flex;gap:4px;flex-shrink:0}
+.set-page{max-width:640px}.set-card{padding:12px 14px;margin-bottom:10px}.set-h{font-size:15px;margin:0 0 8px}
+.nuc-help-only{display:none}.nuc-only .nuc-help-only{display:block}
+.nuc-only #helpPage details:not(.nuc-help):not(.nuc-help-only){display:none}
+.nuc-only #menuPanel .tab,.nuc-only #menuPanel .menu-sec,.nuc-only #viewAsBtn,.nuc-only #switchApp{display:none !important}
+.va-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;background:#c2410c;color:#fff;padding:6px 12px;font-size:14px;position:sticky;top:0;z-index:15}
+.va-bar button{background:#fff;color:#9a3412;border:0;border-radius:6px;padding:4px 10px;font-weight:600}.va-sub{opacity:.9;font-size:12px}
+.va-list{display:grid;gap:4px;max-height:50vh;overflow:auto;margin:8px 0}.va-person{text-align:left;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--text)}
+.va-on #setView select:disabled{opacity:.6}
+.sbar{display:flex;align-items:center;gap:8px;padding:6px 10px;margin-bottom:8px}
+.sbar-t{flex:1;text-align:left;background:none;border:0;padding:6px 2px;font-size:15px;font-weight:600;color:var(--text);cursor:pointer}
+.sbar-arrow{display:inline-block;width:1.1em;color:var(--muted)}.sbar-n{font-weight:400;color:var(--accent)}
+.set-sub{margin:10px 4px 2px}.set-note{margin:6px 4px}.set-msg{min-height:1em;margin:0 2px 6px}.sync-line{margin:2px 2px 4px}
+@media (max-width:600px){.nentry{grid-template-columns:1fr;gap:2px}}
+details.trainer{padding:0}
+.trainer-body{padding:0 14px 12px}
+.trainer-body .meta{margin-top:0}
+
+.help { max-width: 820px; }
+.help-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.help h1 { margin: 8px 0; font-size: 22px; }
+.help h2 { margin: 22px 0 8px; font-size: 17px; }
+.help details { margin-bottom: 8px; }
+.help summary { cursor: pointer; padding: 12px 14px; font-weight: 600; }
+.help-body { padding: 0 16px 12px; }
+.help-body h3 { font-size: 14px; margin: 12px 0 4px; }
+.help-body li { margin: 3px 0; }
+.login-card .ghost { width: 100%; }
+@media (max-width: 640px) { input, select { font-size: 16px; } }
+:root[data-theme="light"] { --bg: #f4f6f9; --surface: #fff; --text: #1b2430; --muted: #5f6b7a; --line: #dde3ea;
+  --accent: #1d4f91; --accent-2: #e8f0fb; --warn: #9a5b00; --danger: #b42318; --chip: #eef1f5; color-scheme: light; }
+:root[data-theme="dark"] { --bg: #141414; --surface: #1e1e1e; --text: #e9e9e6; --muted: #a6a6a1; --line: #2f2f2f;
+  --accent: #8ab4f8; --accent-2: #24303f; --warn: #f0b35a; --danger: #ff8a80; --chip: #2a2a2a; color-scheme: dark; }
+.topbar { background: #0F1C2E; color: #fff; border-bottom: 0; flex-wrap: nowrap; gap: 8px; padding: 8px 12px; }
+.hbtn { background: transparent; border: 1px solid rgba(255,255,255,.28); color: #fff; padding: 6px 10px; white-space: nowrap; }
+.hbtn.theme { width: 38px; padding: 6px 0; text-align: center; font-size: 16px; }
+.topbar .brand { display: flex; flex-direction: column; line-height: 1.15; min-width: 0; }
+.topbar .brand .ver { font-size: 11px; font-weight: 400; opacity: .7; }
+.logo { margin-left: auto; display: flex; align-items: center; gap: 8px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; opacity: .9; }
+.logo img { width: 30px; height: 30px; border-radius: 6px; background: #fff; }
+.menu { position: fixed; top: 56px; left: 8px; z-index: 20; width: min(340px, calc(100vw - 16px)); max-height: calc(100vh - 72px); overflow: auto;
+  background: var(--surface); color: var(--text); border: 1px solid var(--line); border-radius: 12px; box-shadow: 0 12px 32px rgba(0,0,0,.28); padding: 10px 12px 12px; }
+.menu-sec { font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 10px 4px 6px; }
+.menu-pages { display: grid; gap: 2px; }
+.menu .tab, .menu .menu-item { display: block; width: 100%; text-align: left; padding: 9px 12px; border: 0; background: none; border-radius: 8px; color: var(--text); font-size: 15px; }
+.menu .tab:hover, .menu .menu-item:hover { background: var(--chip); }
+.menu .tab.active { background: var(--accent-2); color: var(--accent); font-weight: 600; }
+.seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.seg button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.menu-user { padding: 2px 4px; display: grid; gap: 2px; }
+.menu-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
+.menu-btns button { font-size: 13px; }
+.pw-form { display: grid; gap: 6px; margin-top: 8px; }
+.pm-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.pm-f > div { margin-top: 1px; }
+.pm-notes { grid-column: 1 / -1; }
+@media (max-width: 640px) { .logo-name { display: none; } }
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+</head>
+<body>
+<div style="background:#c2410c;color:#fff;text-align:center;font:600 13px system-ui;padding:4px">PRACTICE VIEW - not the live app</div>
+
+<!-- LOGIN -->
+<main id="loginView" class="login" hidden>
+  <form id="loginForm" class="card login-card">
+    <h1>SS Training Status</h1>
+    <p class="muted">Southern Software team sign-in</p>
+    <label>Email <input id="email" type="email" autocomplete="username" required></label>
+    <label>Password <input id="password" type="password" autocomplete="current-password" required></label>
+    <button type="submit" class="primary">Sign In</button>
+    <button type="button" id="passkeyBtn" class="ghost">Sign In with Face ID or Passkey</button>
+    <button type="button" id="forgotBtn" class="link">Forgot Password?</button>
+    <button type="button" id="helpLink" class="link">First Time Here? Setup Help</button>
+    <p id="loginMsg" class="msg" role="status"></p>
+  </form>
+  <form id="resetForm" class="card login-card" hidden>
+    <h1>Set a New Password</h1>
+    <label>New Password <input id="newPassword" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button type="submit" class="primary">Save Password</button>
+    <p id="resetMsg" class="msg" role="status"></p>
+  </form>
+</main>
+
+<!-- ACCESS GATE -->
+<main id="gateView" class="login" hidden>
+  <div class="card login-card gate">
+    <h1>Southern Software</h1>
+    <p class="muted small">Signed in as <span id="gateEmail"></span></p>
+    <p id="gateMsg"></p>
+    <button type="button" id="gateSignOut" class="link">Sign Out</button>
+  </div>
+</main>
+
+<!-- APP -->
+<div id="appView" hidden>
+  <header class="topbar">
+  <button id="menuBtn" class="hbtn" aria-expanded="false" aria-controls="menuPanel">&#9776; Menu</button>
+  <button id="themeBtn" class="hbtn theme" aria-label="Day / Night">&#9790;</button>
+  <div class="brand"><span>SS Training Status</span><span class="ver" id="pageName"></span></div>
+  <div class="logo"><img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAAAwFBMVEWozeXa6d1lotH38ushdbnu5eZknOGa0aDyoKMAdHSVoWms2PL//7n07+kTn69iu2FjyG0AAP8Zc7kseLwie8EmhaNihLEbd786f8QWdcAzpWY8i8Udgc9YSH1xbpp/f/9/v79BjshhwoOtdIqLu7yUv+D/v7//xrsAAAD7+fAZdLv///8MbLcbesX+9+wCfr5DiMQ2hsRNl8/r6uYZdLuz1u0AVaoadLoA///I2tXN3OT52NDy7Ob18OkZdLyItdeJ1PwxAAAAQHRSTlP++P+kIh4W//8C/6EDbgr+/wFy/+P+/7waZv9U////AgS8/////wT/AP38Av7+1wYa//7+Uv0DkAH+/v9UUsv/dr0p+wAAAX5JREFUeNqV04eSgjAQBuBNaPau13tjE4qCCqIn7/9Wt4iR6Mwdc78zIMlHlCULbk2gHkjZ6UgpL8abvdA+X0E367AcKoH1TbGsgymnU1rAXN7cHQbAwDJG1yrvWbuumeyF7/N2IQCrGBaJ1DWvfN8XwouAxJMOELvus5sUs6IAK2g33XNAIrkXxyxWJOQFCEzhi5OIouilACzLYgXmQotHH4j5gnOe5xBXYLzwTghwIWjK6TvvTAEvRzgRwMzjiAMHccMUKH5XEfoOHmxbrca2ECVYHf5PPjkChIe3bcspBAa9CiBT4Ksxizb9VowZ01fIIgW2jcZs/Pg6YBuH2SfAhacAYowx59Pb/qAENMjUY1SVjCGaMqrkAXyI6jG1QBxclzXWC3X+LubHGtcAUQf8KmAERndHMQwFaMPsk9GSMkomidYX1jcZ2g/7Zaj3BW13+Um9ITt0tQvs/ZLOaRiG6x4d0rW2QtEZlm26zTD9tfWO2/6P3pTD4f+btyY/R16anamuucoAAAAASUVORK5CYII=" alt=""><span class="logo-name">Southern Software</span></div>
+</header>
+<div id="vaBar" class="va-bar" hidden><span>Viewing: <strong id="vaName"></strong> <span class="va-sub">&middot; view only</span> <span id="vaNote" class="va-sub"></span></span><button type="button" id="vaExit">Exit View</button></div>
+<div id="vaPick" class="pick card" hidden>
+  <strong>View As</strong>
+  <p class="small muted">See the app as this person does - their pages, settings and cards. View only.</p>
+  <div id="vaPickList" class="va-list"></div>
+  <p id="vaPickMsg" class="small warn"></p>
+  <div class="pick-actions"><button type="button" id="vaPickCancel" class="ghost">Cancel</button></div>
+</div>
+<div id="menuPanel" class="menu" hidden>
+  <div class="menu-sec">Pages</div>
+  <nav class="menu-pages" role="tablist">
+    <button class="tab" data-view="trainings" role="tab">Trainings</button>
+<button class="tab" data-view="classic" role="tab">Classic Free and Paid</button>
+    <button class="tab" data-view="completed" role="tab">Completed</button>
+    <button class="tab" data-view="trainers" role="tab">Trainers</button>
+    <button class="tab" data-view="pm" role="tab">Active PM Projects</button>
+    <button class="tab" data-view="nuc" role="tab">Nucleus Projects</button>
+    <button class="tab" data-view="cards" role="tab">Card Reader <span id="cardCounts"></span></button>
+    <button class="tab" data-view="users" role="tab" id="usersTab" hidden>Users</button>
+    <button class="tab" data-view="settings" role="tab">My Settings</button>
+    <button type="button" id="viewAsBtn" class="menu-item" hidden>View As</button>
+    <button type="button" id="helpBtn" class="menu-item">Help</button>
+  </nav>
+  <div class="menu-btns">
+    <button type="button" id="switchApp" hidden>Switch App</button>
+    <button type="button" id="signOut">Sign Out</button>
+  </div>
+</div>
+
+  <!-- MY SETTINGS (Ronn 12/9, 1A 2A 3B 4B 5A): the person's own set-up and defaults, moved out of the Menu -->
+  <section id="setView" class="page set-page" hidden>
+    <p id="dMsg" class="small muted set-msg"></p>
+    <div class="card set-card">
+      <h2 class="set-h">Your Account</h2>
+      <div id="userEmail" class="small"></div>
+      <div class="menu-btns">
+        <button type="button" id="passkeySetup">Set Up Face ID / Passkey</button>
+        <button type="button" id="changePwBtn">Change Password</button>
+      </div>
+      <p id="pkMsg" class="small"></p>
+      <form id="pwForm" class="pw-form" hidden>
+        <input id="pwNew" type="password" minlength="8" autocomplete="new-password" placeholder="New password (8+ characters)" required>
+        <button type="submit" class="primary">Save</button>
+        <p id="pwMsg" class="msg" role="status"></p>
+      </form>
+    </div>
+    <div class="card set-card">
+      <h2 class="set-h">Default Sorts</h2>
+      <p class="small muted set-note">Each page's own Sort list changes the order right away. These are what each page starts with, and what Reset all (or Clear) goes back to.</p>
+      <div class="menu-defaults">
+        <div class="set-sub small muted">Trainings and Completed</div>
+        <label>List Order <select id="dSort"></select></label>
+        <label>Direction <select id="dSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
+        <label>Notes <select id="dNotes"><option value="newest">Newest entry first</option><option value="oldest">Oldest entry first</option></select></label>
+        <div class="set-sub small muted">Nucleus Projects</div>
+        <label>Sort <select id="dNucSort"><option value="agency">Agency A–Z</option><option value="next">Next date, then date signed</option><option value="state">State A–Z, then agency</option></select></label>
+      </div>
+    </div>
+    <div class="card set-card">
+      <h2 class="set-h">Search Areas</h2>
+      <p class="small muted set-note">How each page's search area starts when the app opens. Tap the bar on a page to open or close it for now.</p>
+      <div id="dSearch"></div>
+    </div>
+    <div class="card set-card">
+      <h2 class="set-h">Start Screen</h2>
+      <div class="onoff-row"><span>Choose Card Reader or Training App when the app opens</span><span id="dStart"></span></div>
+    </div>
+    <div class="card set-card">
+      <h2 class="set-h">Day / Night</h2>
+      <div class="seg">
+        <button type="button" data-theme-choice="light">Day</button>
+        <button type="button" data-theme-choice="dark">Night</button>
+        <button type="button" data-theme-choice="auto">Automatic</button>
+      </div>
+      <p class="small muted set-note">The sun / moon button in the top bar switches between Day and Night.</p>
+    </div>
+  </section>
+
+  <!-- TRAININGS -->
+  <section id="trainingsView" class="page">
+    <div class="filters card">
+      <label>Date
+        <select id="fDate">
+          <option value="current">In progress &amp; upcoming</option>
+          <option value="all">All dates</option>
+          <option value="past">Past</option>
+          <option value="month">This month</option>
+          <option value="next30">Next 30 days</option>
+          <option value="range">Custom range…</option>
+          <option value="nodate">No date set</option>
+        </select>
+      </label>
+      <label class="range" hidden>From <input id="fFrom" type="date"></label>
+      <label class="range" hidden>To <input id="fTo" type="date"></label>
+      <label>State <select id="fState"></select></label>
+      <label>Trainer <select id="fTrainer"></select></label>
+      <label>Category <select id="fCategory"></select></label>
+      <label>Product <select id="fProduct"></select></label>
+      <label>Status <select id="fStatus"></select></label>
+<label>PM <select id="fPM"></select></label>
+      <label class="grow">Search <input id="fSearch" type="search" placeholder="Agency, notes, ID…"></label>
+      <label>Sort <select id="fSort"></select></label>
+      <label>Order <select id="fSortDir"><option value="asc">A–Z / oldest first</option><option value="desc">Z–A / newest first</option></select></label>
+      <button id="resetLast" class="ghost" title="Put the last thing you changed back to its default">Reset</button>
+      <button id="clearFilters" class="ghost" title="Go back to your default settings">Reset All</button>
+    </div>
+    <p id="syncInfo" class="muted small sync-line"></p>
+    <div id="incBox" class="inc-box card"><span class="muted small">Show:</span> <label><input type="checkbox" data-kind="rms"> Nucleus RMS</label> <label><input type="checkbox" data-kind="qms"> Nucleus QMS and Agency Operations</label> <label><input type="checkbox" data-kind="sting"> Nucleus STING</label> <label><input type="checkbox" data-kind="animal"> Nucleus Animal Services</label> <label><input type="checkbox" data-kind="free"> Free</label> <label><input type="checkbox" data-kind="paid"> Paid</label></div>
+    <div class="summary"><span id="tSummary"></span>
+      <span class="spacer"></span>
+      <button class="ghost small mine-btn">Show My Projects</button>
+      <button id="expandAll" class="ghost small">Expand All</button>
+      <button id="collapseAll" class="ghost small">Collapse All</button>
+    </div>
+    <div id="agencyList"></div>
+  </section>
+
+  <!-- TRAINERS -->
+  <section id="trainersView" class="page" hidden>
+    <div class="summary">
+      <span id="rSummary"></span>
+      <span class="spacer"></span>
+      <label class="small"><input type="checkbox" id="showInactive"> Show Inactive Trainers</label>
+      <button class="ghost small mine-btn">Show My Projects</button>
+      <button id="trExpand" class="ghost small">Expand All</button>
+      <button id="trCollapse" class="ghost small">Collapse All</button>
+    </div>
+    <div id="trainerList"></div>
+  </section>
+<!-- ACTIVE PM PROJECTS -->
+<section id="pmView" class="page" hidden>
+  <div class="filters card">
+    <label>State <select id="pmState"></select></label>
+    <label>Status <select id="pmStatus"></select></label>
+    <label>PM <select id="pmPM"></select></label>
+    <label class="grow">Search <input id="pmSearch" type="search" placeholder="Agency, trainer, notes…"></label>
+    <button id="pmClear" class="ghost">Clear</button>
+  </div>
+  <div class="summary"><span id="pmSummary"></span><span class="spacer"></span><button class="ghost small mine-btn">Show My Projects</button></div>
+  <div id="pmList"></div>
+</section>
+<!-- NUCLEUS PROJECTS (Ronn 12/6, 1A 2A) -->
+<section id="nucView" class="page" hidden>
+  <div class="filters card">
+    <label>State <select id="nucState"></select></label>
+    <label>Status <select id="nucStatus"></select></label>
+    <label>Project Manager <select id="nucPM"></select></label>
+    <label>Product <select id="nucHub"></select></label>
+    <label>Sort <select id="nucSort"><option value="agency">Agency A–Z</option><option value="next">Next date, then date signed</option><option value="state">State A–Z, then agency</option></select></label>
+    <label class="grow">Search <input id="nucSearch" type="search" placeholder="Agency name, product, PM, trainer, notes…"></label>
+    <button id="nucClear" class="ghost">Clear</button>
+  </div>
+  <div class="summary"><span id="nucSummary"></span></div>
+  <div id="nucList"></div>
+</section>
+
+<!-- USERS (owner only) -->
+<section id="usersView" class="page" hidden>
+  <div class="card" style="padding:16px;max-width:640px">
+    <h2 style="margin-top:0">Users are managed in the Conference Tracker</h2>
+    <p>One Users page now gives or removes access to both apps (Training Status and Conference Tracker). Only you, the owner, can use it.</p>
+    <p><a class="primary" style="display:inline-block;padding:10px 16px;border-radius:8px;text-decoration:none" href="https://hzzmbgth7t-beep.github.io/SS-Conference-Tracker-App/" target="_blank" rel="noopener">Open the Conference Tracker</a></p>
+    <p class="muted small">There: sign in, open the Menu, choose Admin, then Users. Tick Training Status for anyone who should use this app.</p>
+  </div>
+</section>
+</div>
+
+<div id="trPick" class="card pick" role="dialog" aria-label="Select trainers" hidden>
+  <strong>Select Trainer(s)</strong>
+  <p class="muted small">Show only these trainers' projects on every page. Clear all to show everyone.</p>
+  <div id="pickList" class="pick-list"></div>
+  <div class="pick-actions"><button type="button" id="pickAll" class="ghost small">Clear All</button><button type="button" id="pickCancel" class="ghost small">Cancel</button><button type="button" id="pickApply" class="primary small">Show</button></div>
+</div>
+
+<!-- CARD READER -->
+<section id="cardsView" class="page" hidden>
+  <div class="filters card">
+    <label class="grow">Search <input id="cSearch" type="search" placeholder="Name, agency, email, tag…"></label>
+    <label>Show <select id="cShow"><option value="all">All cards I can see</option><option value="mine">Cards I saved</option><option value="new">Not exported yet</option></select></label>
+  </div>
+  <div class="summary"><span id="cSummary"></span><span class="spacer"></span>
+    <button id="cAdd" class="primary small">Add Card</button>
+    <button id="cExpVcf" class="ghost small">Export New (.vcf)</button>
+    <button id="cExpCsv" class="ghost small">Export New (.csv)</button>
+    <button id="cBackup" class="ghost small" hidden>Backup All</button>
+  </div>
+  <div id="cardList"></div>
+</section>
+
+<div id="cardForm" class="overlay" hidden>
+  <div class="card sheet">
+    <div class="sheet-head"><strong id="cfTitle">Add Card</strong><span class="spacer"></span><button type="button" id="cfCancel" class="ghost small">Back to Previous Page</button></div>
+    <div id="cfMain">
+      <div id="cfScanBox" class="cf-scan">
+        <div class="cf-kicker">Scan or paste the card text</div>
+        <textarea id="cfText" rows="4" placeholder="Tap Read Card to use the camera or Select Image for a saved picture, or paste or type the card text here."></textarea>
+        <div class="cf-tools">
+          <button type="button" id="cfFillBtn" class="primary small" disabled>Fill In</button>
+          <button type="button" id="cfReadBtn" class="ghost small">Read Card</button>
+          <button type="button" id="cfPhotoBtn" class="ghost small">Select Image</button>
+          <button type="button" id="cfScanBtn" class="ghost small">Scan Code</button>
+          <input type="file" id="cfReadFile" accept="image/*" capture="environment" hidden>
+          <input type="file" id="cfScanFile" accept="image/*" capture="environment" hidden>
+          <input type="file" id="cfSavedFile" accept="image/*" hidden>
+        </div>
+        <p class="small muted">Read Card opens the camera with a card outline; Select Image reads a picture you already have. The card is read on this device; a smaller copy of the picture is saved with the card (View Card) until you export it. Check every field before saving.</p>
+        <p id="cfPicKept" class="small cf-ok" hidden>Card picture ready to save with this card.</p>
+      </div>
+      <p id="cfBusy" class="small muted" hidden></p>
+      <div class="cf-grid" id="cfGrid">
+        <label data-f="first_name"><span class="cf-lab">First name <span class="mark" data-mark="first_name"></span></span><input id="cf_first_name"></label>
+        <label data-f="last_name"><span class="cf-lab">Last name <span class="mark" data-mark="last_name"></span></span><input id="cf_last_name"></label>
+        <label data-f="title"><span class="cf-lab">Title <span class="mark" data-mark="title"></span></span><input id="cf_title"></label>
+        <label data-f="agency"><span class="cf-lab">Agency <span class="mark" data-mark="agency"></span></span><input id="cf_agency" list="cfAgencies"></label>
+        <label data-f="department"><span class="cf-lab">Department <span class="mark" data-mark="department"></span></span><input id="cf_department"></label>
+        <label data-f="work_email"><span class="cf-lab">Work email <span class="mark" data-mark="work_email"></span></span><input id="cf_work_email" type="email"></label>
+        <label data-f="mobile"><span class="cf-lab">Mobile phone <span class="mark" data-mark="mobile"></span></span><input id="cf_mobile" type="tel"></label>
+        <label data-f="office_phone"><span class="cf-lab">Office phone <span class="mark" data-mark="office_phone"></span></span><input id="cf_office_phone" type="tel"></label>
+        <label data-f="office_ext"><span class="cf-lab">Ext. <span class="mark" data-mark="office_ext"></span></span><input id="cf_office_ext"></label>
+        <label data-f="city"><span class="cf-lab">City <span class="mark" data-mark="city"></span></span><input id="cf_city"></label>
+        <label data-f="state"><span class="cf-lab">State <span class="mark" data-mark="state"></span></span><input id="cf_state" maxlength="2"></label>
+        <label data-f="website"><span class="cf-lab">Website <span class="mark" data-mark="website"></span></span><input id="cf_website"></label>
+        <label data-f="linkedin"><span class="cf-lab">LinkedIn <span class="mark" data-mark="linkedin"></span></span><input id="cf_linkedin"></label>
+      </div>
+      <button type="button" id="cfFieldsToggle" class="ghost small cf-toggle" hidden></button>
+      <div class="cf-grid">
+        <label><span class="cf-lab">Date met <span class="mark" data-mark="date_met"></span></span><input id="cf_date_met" type="date"></label>
+        <label>Reason (Required) <select id="cf_reason"></select></label>
+        <div id="cfOther" class="cf-box wide" hidden><input id="cfOtherText" maxlength="60" placeholder="Type the reason">
+          <button type="button" id="cfAddList" class="primary small">Add to the List</button>
+          <button type="button" id="cfUseOnce" class="ghost small">Use Once</button>
+          <button type="button" id="cfOtherCancel" class="ghost small">Cancel</button></div>
+        <div id="cfAsk" class="cf-box cf-ask wide" hidden><div>"<span id="cfAskText"></span>" is used on this card only. Send a request to add it to the Reason list for everyone?</div>
+          <button type="button" id="cfAskYes" class="primary small">Send Request</button>
+          <button type="button" id="cfAskNo" class="ghost small">No Thanks</button></div>
+        <p id="cfReasonMsg" class="small wide" hidden></p>
+        <label><span class="cf-lab">Badge / code <span class="mark" data-mark="badge_code"></span></span><input id="cf_badge_code"></label>
+        <label>Tags (Comma Separated) <input id="cf_tags"></label>
+        <label class="wide"><span class="cf-lab">Notes <span class="mark" data-mark="notes"></span></span><textarea id="cf_notes" rows="3" maxlength="4000"></textarea></label>
+        <label class="wide">Visible to <select id="cf_vis"><option value="everyone">Everyone</option><option value="only_me">Only me</option><option value="selected">Selected users</option></select></label>
+        <label id="cfShareRow" class="wide" hidden>Selected Users (emails, comma between) <input id="cf_share"></label>
+      </div>
+      <datalist id="cfAgencies"></datalist>
+      <p id="cfMsg" class="msg" role="status"></p>
+      <img id="cfImg" class="cf-img" alt="Card picture" hidden>
+      <div class="sheet-foot"><button type="button" id="cfSave" class="primary">Save Card</button><span id="cfNeeds" class="small muted">Needs a Reason and a last name or agency.</span>
+        <span class="spacer"></span><span id="cfSaved" class="small muted"></span>
+        <button type="button" id="cfViewImg" class="ghost small" hidden>View Card</button>
+        <button type="button" id="cfDelete" class="ghost small" hidden>Delete</button></div>
+    </div>
+    <div id="cfDupView" hidden>
+      <div class="cf-warn">This looks like an existing card: <strong id="cfDupName"></strong><span id="cfDupAgency"></span>.</div>
+      <div id="cfDupTable" class="table-wrap cf-dup"></div>
+      <p id="cfDupMsg" class="msg"></p>
+      <div class="cf-tools">
+        <button type="button" id="cfDupUse" class="ghost small">Use the Existing Card</button>
+        <button type="button" id="cfDupAll" class="primary small">Accept All</button>
+        <button type="button" id="cfDupUpdate" class="ghost small">Update Ticked Fields</button>
+        <button type="button" id="cfDupNew" class="ghost small">Save as a New Card</button>
+        <button type="button" id="cfDupBack" class="link small">Back</button>
+      </div>
+    </div>
+    <div id="cfSavedView" hidden>
+      <div class="cf-savedbox"><div class="cf-kicker cf-ok">Saved</div><div id="cfSavedMsg" class="small"></div><div id="cfSavedSummary" class="cf-summary"></div></div>
+      <div class="cf-tools"><button type="button" id="cfAnother" class="primary small">Add Another Card</button><button type="button" id="cfSavedBack" class="ghost small">Back to Previous Page</button></div>
+    </div>
+  </div>
+  <div id="cfLeave" class="start-ov" hidden>
+    <div class="start-box" role="alertdialog" aria-modal="true" aria-label="Leave without saving?">
+      <div class="start-q">Add Card</div>
+      <p class="cf-warn">This card will not be saved if you leave this screen.</p>
+      <div class="cf-stack"><button type="button" id="cfStay" class="primary">Stay Here</button><button type="button" id="cfLeaveYes" class="ghost">Back to Previous Page</button></div>
+    </div>
+  </div>
+</div>
+
+<div id="camBox" class="cam2" hidden>
+  <div class="cam2-view">
+    <video id="camVideo" muted playsinline></video>
+    <div class="cam2-center"><div id="camOutline" class="cam2-outline"></div></div>
+    <div id="camHint" class="cam2-hint"></div>
+    <div id="camFailed" class="cam2-failed" hidden><p>The live camera isn't available here (or permission was turned down).</p><button type="button" id="camPicker" class="cam2-pick">Take or Choose a Picture</button></div>
+  </div>
+  <div class="cam2-bar"><button type="button" id="camClose" class="cam2-close">Close</button><button type="button" id="camCapture" class="cam2-cap" disabled>Capture</button></div>
+</div>
+
+<div id="setupTip" class="tip-ov" hidden>
+  <div class="tip-box" role="dialog" aria-modal="true" aria-labelledby="setupTitle">
+    <h2 id="setupTitle"></h2>
+    <div id="setupBody"></div>
+    <div id="setupMsg" class="tip-msg"></div>
+    <label class="tip-never"><input type="checkbox" id="setupNever"> Don't show this again</label>
+    <div class="tip-btns">
+      <button type="button" id="setupFace" class="tip-primary">Set Up Face ID Now</button>
+      <button type="button" id="setupHow" class="tip-primary">Show Me How</button>
+      <button type="button" id="setupLater" class="tip-outline">Not Now</button>
+    </div>
+  </div>
+</div>
+
+<div id="startTiles" class="start-ov" hidden>
+  <div class="start-box" role="dialog" aria-modal="true" aria-labelledby="startQ">
+    <div class="start-kicker">SS Training Status</div>
+    <div class="start-q" id="startQ">What would you like to open?</div>
+    <div class="start-grid">
+      <button type="button" id="tileCards" class="start-tile st-cards">
+        <svg aria-hidden="true" viewBox="0 0 48 32" width="56" height="40"><rect x="1.5" y="1.5" width="45" height="29" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="13" cy="13" r="4.5" fill="currentColor"/><path d="M6 25c1.5-4 4-6 7-6s5.5 2 7 6" fill="currentColor"/><path d="M25 10h16M25 16h16M25 22h11" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span class="start-name">Card Reader</span>
+        <span class="start-count" id="tileCount" hidden></span>
+      </button>
+      <button type="button" id="tileApp" class="start-tile st-app">
+        <svg aria-hidden="true" viewBox="0 0 40 40" width="40" height="40"><rect x="3" y="6" width="34" height="31" rx="3" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M3 15h34M12 2v8M28 2v8" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/><path d="M10 22h5M18 22h5M26 22h5M10 29h5M18 29h5" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></svg>
+        <span class="start-name">Training App</span>
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- HELP: setup instructions and user guide -->
+<main id="helpPage" class="page help" hidden>
+  <div class="help-head">
+    <h1>Help</h1>
+    <button type="button" id="helpBack" class="primary">Back</button>
+  </div>
+  <p class="muted">Tap a heading to open it. The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
+
+  <h2>Setup Instructions</h2>
+
+  <details class="card nuc-help" open><summary>1. Open the App and Sign In</summary><div class="help-body">
+    <p>Open <strong>https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/</strong> in Safari (iPhone/iPad) or Chrome (Android or computer).</p>
+    <p>Sign in with your @southernsoftware.com email and your password. No account yet? Ask Ronn Brigman.</p>
+    <p>Forgot your password? Type your email, tap <em>Forgot Password?</em>, and use the link in the email to set a new one.</p>
+    <p>This address always opens Training Status, even if your account also has the Conference Tracker. Administrators who have both apps see <em>Switch App</em> in the Menu; it opens the Conference Tracker directly.</p>
+  </div></details>
+
+  <details class="card nuc-help" id="helpFace"><summary>2. Set Up Face ID (or Fingerprint / Passkey)</summary><div class="help-body">
+    <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu, tap <em>My Settings</em> and press <em>Set Up Face ID / Passkey</em>. From then on <em>Sign In with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
+    <p>It registers this device so you can sign in with Face ID, Touch ID or Windows Hello instead of a password. Once per device: set it up separately on each phone or computer you use. After you sign in, the setup tip offers <em>Set Up Face ID Now</em> until it is done on this device.</p>
+  </div></details>
+
+  <details class="card nuc-help" id="helpHome"><summary>3. Add the App to Your Home Screen or Computer</summary><div class="help-body">
+    <p>Adding SS Training to your Home Screen gives it its own icon and opens it full screen, without the browser's address bar. On a computer, Chrome installs it as an app with its own window. After you sign in, a tip on each phone, tablet or computer points here until the app is added (or you tick <em>Don't show this again</em>).</p>
+    <p><strong>iPhone or iPad (Safari).</strong></p>
+    <ol>
+      <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Safari.</li>
+      <li>Tap the three-dot button beside the address bar, then <em>Share</em>. (On older iPhones the Share button, a square with an arrow, is at the bottom of the screen.)</li>
+      <li>Scroll down and tap <em>Add to Home Screen</em>. If it is not in the list, tap <em>Edit Actions</em> at the bottom and add it.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), and make sure <em>Open as Web App</em> is on.</li>
+      <li>Tap <em>Add</em>. The icon appears on your Home Screen.</li>
+    </ol>
+    <p><strong>Android phone or tablet.</strong> The steps depend on the browser. Chrome is the usual one; Samsung phones often use Samsung Internet.</p>
+    <p><strong>Chrome (Android).</strong></p>
+    <ol>
+      <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Chrome.</li>
+      <li>Tap the three-dot menu at the top right.</li>
+      <li>Tap <em>Install app</em>. If you see <em>Add to Home screen</em> instead, tap it and choose <em>Install</em> (not <em>Create shortcut</em>).</li>
+      <li>Tap <em>Install</em> again to confirm. The icon appears on your Home screen and in your app list.</li>
+    </ol>
+    <p><strong>Samsung Internet.</strong></p>
+    <ol>
+      <li>Open the address in Samsung Internet.</li>
+      <li>Tap the menu button (three lines) at the bottom right.</li>
+      <li>Tap <em>Add page to</em>, then <em>Home screen</em>.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), then tap <em>Add</em>.</li>
+    </ol>
+    <p><strong>Firefox (Android).</strong></p>
+    <ol>
+      <li>Open the address in Firefox.</li>
+      <li>Tap the three-dot menu, then <em>Add to Home screen</em>.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), tap <em>Add</em>, then <em>Add</em> again to confirm.</li>
+    </ol>
+    <p><strong>Install with Chrome (computer).</strong> On Windows or a Mac:</p>
+    <ol>
+      <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Chrome.</li>
+      <li>Click the install button at the right end of the address bar (a small screen with a down arrow). If you do not see it, click the three-dot menu at the top right, then <em>Cast, save, and share</em>, then <em>Install page as app</em>.</li>
+      <li>Keep the name <em>SS Training</em> (or type your own), then click <em>Install</em>. The app opens in its own window and is added to your apps (Start menu on Windows, Applications on a Mac); you can pin it to the taskbar or Dock.</li>
+    </ol>
+    <p><strong>The first time you open the icon,</strong> you may be asked to sign in. On an iPhone or iPad this always happens, because the Home Screen app keeps its own sign-in, separate from Safari. Sign in once, and set up Face ID or fingerprint sign-in from Menu, My Settings if you like.</p>
+  </div></details>
+
+  <details class="card nuc-help"><summary>4. Getting the Newest Version</summary><div class="help-body">
+    <p>Changes to the app appear the next time you open or reload it. If something looks out of date, close the app and open it again (or pull down to refresh in the browser). You never need to add the icon again.</p>
+  </div></details>
+
+  <h2>User Guide</h2>
+
+  <details class="card"><summary>What the App Shows</summary><div class="help-body">
+    <p>Every training and upgrade project from Ronn's trackers (Free, Paid, Nucleus RMS, Nucleus QM, STING), combined in the Training Status master sheet. The app is read-only: nothing you do here changes any sheet.</p>
+    <p>The Trainings page shows when the data was last copied from the master sheet ("Synced from master sheet ...") just above the list. Updates happen automatically during the day.</p>
+  </div></details>
+
+  <details class="card"><summary>Top Bar and Menu</summary><div class="help-body">
+    <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo.</p>
+    <ul>
+      <li><strong>Menu, Pages</strong>: Trainings, Classic Free and Paid, Completed, Trainers, Active PM Projects, Nucleus Projects, Card Reader, Users (only you, the owner), My Settings and Help. Below them: Switch App (administrators with both apps only; goes straight to the Conference Tracker) and Sign Out.</li>
+      <li><strong>View As</strong> (administrators only - the owner, Training Admins and Conference Tracker admins): pick a person to see the app as they do - their menu items, Show My Projects, saved sorts and search areas, and every business card they can see. An orange bar reads <em>Viewing: (name)</em>; nothing can be saved or changed while viewing. <em>Exit View</em> returns to your own view. Day / Night stays yours.</li>
+      <li><strong>My Settings</strong> (a page in the Menu): your email, Set Up Face ID / Passkey, Change Password, your default sorts, Start Screen and Day / Night.</li>
+      <li><strong>Day / Night</strong> (My Settings): Day (light), Night (very dark grey with soft white text) or Automatic (follows your phone or computer). The sun / moon button switches between Day and Night. Your choice is saved with your account, so it follows you to every phone and computer, and is remembered on each device so even the sign-in screen opens that way.</li>
+    </ul>
+  </div></details>
+
+  <details class="card nuc-help-only"><summary>Top Bar and Menu</summary><div class="help-body">
+    <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo. Your account opens straight to the Nucleus Projects page.</p>
+    <ul>
+      <li><strong>Menu, Help</strong>: these setup instructions and this guide.</li>
+      <li><strong>Menu, Set Up Face ID / Passkey</strong>: sign in with Face ID, fingerprint or Windows Hello on this device. <strong>Change Password</strong>: set a new password.</li>
+      <li><strong>Menu, Sign Out</strong>.</li>
+    </ul>
+  </div></details>
+
+  <details class="card"><summary>Trainings Page</summary><div class="help-body">
+    <p><strong>Show</strong> (the row of tick boxes above the list): choose which trainings this page includes - Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services, Free and Paid. The Nucleus boxes start ticked; Free and Paid (Classic RMS) start unticked because they have their own page, <em>Classic Free and Paid</em>. Your choice is kept on this device; <em>Reset All</em> puts it back.</p>
+    <p>Trainings are grouped by agency and state. Tap an agency to open or close it; <em>Expand All</em> and <em>Collapse All</em> do every agency at once. The line above the list shows how many trainings and agencies match your filters.</p>
+    <h3>Filters</h3>
+    <ul>
+      <li><strong>Date</strong>: <em>In progress &amp; upcoming</em> (the default) hides finished items. Also: All dates, Past, This month, Next 30 days, Custom range (pick From and To), and No date set.</li>
+      <li><strong>State, Category, Product, Status</strong>: pick one to narrow the list.</li>
+      <li><strong>PM</strong>: one project manager's items. A training with two PMs (for example "Travis Pruitt, Ronn Brigman") shows under each of them.</li>
+      <li><strong>Trainer</strong>: one trainer's items, or <em>Unassigned</em> for items with no trainer yet.</li>
+      <li><strong>Search</strong>: any word in the agency, notes, product, status or portal number.</li>
+      <li><strong>Sort</strong> and <strong>Order</strong>: the default is <em>Next Date, then Date Signed</em> - agencies with an upcoming scheduled date (Kickoff Meeting, Admin Training, User Training, Go Live or the training dates) come first, soonest first; a date counts until its last day has passed. Then agencies with nothing scheduled, by date signed. Each agency's trainings stay together, in the same order. You can also list agencies alphabetically or by Date signed, Date assigned, Kickoff Meeting, Admin Training, User Training or Go Live. Items without that date go last, by start date. (These dates appear once they are added to the master sheet.)</li>
+      <li><strong>Reset</strong> (inside the search area): puts the last thing you changed back to its default. <strong>Reset</strong> on the <em>Search and Sort</em> bar: goes back to your default settings (all filters cleared, your default order, everyone's projects).</li>
+      <li><strong>Show My Projects</strong>: only items where you are a trainer (your sign-in email must be on the master sheet's Trainers tab). Tap again for everyone. Admins see <strong>Select Trainer(s)</strong> instead: tick one or more trainers and tap <em>Show</em>. The choice applies on every page.</li>
+    </ul>
+    <p>Your filters are remembered on this device, so the app opens the way you left it.</p>
+    <h3>Reading a row</h3>
+    <ul>
+      <li><strong>Date</strong>: start and end; a <span class="chip badge-now">Now</span> tag means it is happening today.</li>
+      <li><strong>Category</strong>: colour-coded (Free, Paid, Nucleus RMS Upgrade, Nucleus QM Upgrade, STING Upgrade, Product, Other).</li>
+      <li><strong>Trainer(s)</strong>: <span class="warn">Unassigned</span> means no trainer is set yet.</li>
+      <li><strong>PM</strong>: the project manager from the tracker.</li>
+      <li><strong>Notes</strong>: tap a row to open its notes in a box beneath it, split by entry date (newest first unless you change it in My defaults). Text with no date shows last as <em>Undated</em>. The box also shows the tracker's agency name when it differs, the source and the last update. Tap the row again to close it.</li>
+      <li><strong>Links / ID</strong>: Drive folder and portal project when the tracker has them.</li>
+    </ul>
+  </div></details>
+
+  <details class="card"><summary>Classic Free and Paid Page</summary><div class="help-body">
+    <p>Free and Paid trainings are for Classic RMS (never Nucleus). This page lists them on their own, laid out and sorted like the Trainings page, with the same filters, Sort, Reset and Show My Projects. Finished ones move to the Completed page.</p>
+  </div></details>
+
+  <details class="card"><summary>Completed Page</summary><div class="help-body">
+    <p>Trainings marked Complete or Closed (Closed = the agency never followed through). They no longer show on the Trainings page. The filters, Sort, Reset and Show My Projects work the same way; the default date choice shows all dates here.</p>
+  </div></details>
+
+  <details class="card"><summary>My Settings: Defaults</summary><div class="help-body">
+    <p><strong>Search areas</strong>: the filters, search and sort at the top of Trainings / Completed, Active PM Projects, Nucleus Projects and Card Reader sit under a bar (for example <em>Search and Sort (2 in use)</em>). Tap the bar to open or close it; it stays that way while you use the app, and goes back to your default the next time the app opens. <em>Reset</em> on the bar puts the search, filters and sort back to your defaults. Menu, <em>My Settings</em>, <em>Search Areas</em>: Collapsed (the default) or Open for each page. Admins can set it for other people in the Conference Tracker's Admin section; the person can still change it here.</p>
+    <p><strong>Start Screen</strong> (Menu, My Settings): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
+    <p>Menu, <em>My Settings</em>, <em>Default Sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset</em> on the page's bar returns to these); for Nucleus Projects, the sort the page starts with (<em>Reset</em> on its bar returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
+  </div></details>
+
+  <details class="card"><summary>Card Reader</summary><div class="help-body">
+    <p>Menu → <strong>Card Reader</strong> (or the <em>Card Reader</em> tile when the app opens) holds the business cards of people you meet. Everyone with Training Status can add cards. Beside <em>Card Reader</em> in the Menu, <em>N mine</em> counts the cards you saved that you have not exported yet and <em>N all</em> every card you can see that you have not exported; each shows only when it is above zero.</p>
+    <figure class="help-fig"><img data-help-img="tiles" alt="The choice after sign-in: Card Reader or Training App"><figcaption>After sign-in: Card Reader or Training App.</figcaption></figure>
+    <figure class="help-fig"><img data-help-img="page" alt="The Card Reader page"><figcaption>The Card Reader page: search, Show, Add Card and Export.</figcaption></figure>
+    <div class="table-wrap"><table class="help-table"><thead><tr><th>Item</th><th>How it works</th></tr></thead><tbody>
+      <tr><td>Read Card</td><td>The camera opens with a card-shaped outline. Fill it with the card and hold still: it turns green and takes the picture after one second (or press <em>Capture</em>). To use a picture you already have, press <em>Select Image</em> (next to Read Card) and pick it from your photos; the camera does not open. The card is read on your device. Check every field: <em>check this</em> means guessed, <em>read</em> means it came straight from the card. <em>Show All Fields</em> shows the blanks. You can also paste card text and press <em>Fill In</em>, or press <em>Scan Code</em> and take a picture of a QR code or badge.</td></tr>
+      <tr><td>No camera</td><td><em>Take or Choose a Picture</em> on the camera screen, or <em>Select Image</em> on the form; the app finds the card in the picture.</td></tr>
+      <tr><td>Card picture</td><td>After Read Card, a smaller copy of the card picture is saved with the card. Open the card and press <em>View Card</em> to see it. The picture is removed when the person who saved the card exports it.</td></tr>
+      <tr><td>Agency</td><td>The agency the person works for (the list suggests agencies from Trainings).</td></tr>
+      <tr><td>Date met</td><td>Starts on today; change it if needed.</td></tr>
+      <tr><td>Reason</td><td>Required: POC, User, Admin, IT, or any reason a Training Admin has added. <em>Other…</em> lets you type a new one and press <em>Use Once</em> (this card only). The app then asks whether to send a request to add it to the list for everyone: <em>Send Request</em> or <em>No Thanks</em>. Training Admins can also press <em>Add to the List</em>; requests are handled in the Conference Tracker's Admin page.</td></tr>
+      <tr><td>Saving</td><td>Needs a Reason and a last name or agency.</td></tr>
+      <tr><td>Leaving the form</td><td><em>Back to Previous Page</em> returns to the list. With unsaved entries it reads <em>Cancel</em> and warns first.</td></tr>
+      <tr><td>After Save</td><td>The form shows Saved; press <em>Add Another Card</em> for the next card.</td></tr>
+      <tr><td>Possible duplicate</td><td>The app shows the existing card and the new details side by side: <em>Use the Existing Card</em>, <em>Accept All</em>, <em>Update Ticked Fields</em> (fields empty on the existing card start ticked) or <em>Save as a New Card</em>.</td></tr>
+      <tr><td>Visible to</td><td>Everyone, Only me, or Selected users (their emails). Only the person who saved a card can change this.</td></tr>
+      <tr><td>Export</td><td>Only new or changed cards, as an Apple Contacts file (.vcf) or a spreadsheet (.csv). Your exports are recorded for you only. Exporting your own cards also removes their saved pictures. Training Admins also have <em>Backup All</em>.</td></tr>
+    </tbody></table></div>
+    <p><strong>The camera screen.</strong> Fill the white outline with the card and hold still.</p>
+    <figure class="help-fig"><img data-help-img="camera" alt="Read Card: the camera screen with the card outline"><figcaption>Read Card: the camera screen with the card outline.</figcaption></figure>
+    <p>When the card's edges line up and the picture is still, the outline turns thick green and the text reads "Hold still…". After one second the picture is taken by itself (or press Capture).</p>
+    <figure class="help-fig"><img data-help-img="lock" alt="The green outline: the card is locked"><figcaption>The green outline: the card is locked and the picture is about to be taken.</figcaption></figure>
+    <p>To read a card from a picture you already have, press <em>Select Image</em> on the form (between Read Card and Scan Code); your photos open without the camera, and the app finds the card in the picture you pick. It is read and saved the same way as a camera picture.</p>
+    <p>If the live camera isn't available (or permission was turned down), the camera screen offers <em>Take or Choose a Picture</em> instead.</p>
+    <figure class="help-fig"><img data-help-img="picker" alt="No live camera: Take or Choose a Picture"><figcaption>No live camera: Take or Choose a Picture.</figcaption></figure>
+    <figure class="help-fig"><img data-help-img="filled" alt="A card read in"><figcaption>A card read in: <em>read</em> and <em>check this</em> beside each field.</figcaption></figure>
+    <figure class="help-fig"><img data-help-img="other" alt="Other: Use Once, then the request question"><figcaption>Other…: Use Once, then the request question.</figcaption></figure>
+    <figure class="help-fig"><img data-help-img="saved" alt="Saved, with Add Another Card"><figcaption>Saved, with Add Another Card.</figcaption></figure>
+    <figure class="help-fig"><img data-help-img="dup" alt="Possible duplicate"><figcaption>Possible duplicate: the existing card and the new details side by side.</figcaption></figure>
+    <figure class="help-fig"><img data-help-img="viewcard" alt="View Card shows the saved picture"><figcaption>View Card shows the saved picture.</figcaption></figure>
+  </div></details>
+
+  <details class="card nuc-help"><summary>Nucleus Projects Page</summary><div class="help-body">
+    <p class="nuc-help-only">Your account opens straight to this page. It starts sorted by agency name (A–Z); tap <em>Search and Sort</em> to filter or change the order for now.</p>
+    <p>Every Nucleus project for all project managers, one tile per agency and product (Nucleus QMS and Agency Operations is one product), an agency's tiles always together, from the master sheet's Nucleus Projects tab (updated every hour). Each row shows the state, the agency, status, project manager, date signed, trainer and its products (Nucleus RMS, Nucleus QM, Nucleus Agency Operations, Nucleus STING, Nucleus Animal Services, Nucleus Lost and Found). Tap a row for Trainer, Conversion and Notes. The trainer is shown with the product it trains (for example "Nucleus QM + Nucleus Agency Operations: Debbie Stevens" - the Nucleus QM trainer also trains Nucleus Agency Operations); it is blank until one is named.</p>
+    <ul>
+      <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
+      <li>Each tile, in this order: the agency and product (for example <em>Fuquay-Varina PD – Nucleus RMS</em>) with its status; the next training event with its date (one line per product); the PM; the trainer. Tap the tile for all calendar dates, the date signed, conversion, the proposal (<em>Open Proposal</em>, once the link is recorded) and the notes.</li>
+      <li>Sort (default <em>Agency A–Z</em>, an agency's tiles in product order: Nucleus RMS, QMS and Agency Operations, STING, Animal Services, Lost and Found). Or <em>Next date, then date signed</em>: agencies with an upcoming calendar date come first, soonest first - a date counts until its last day has passed (a 2-day Admin Training stays until the second day is over); then agencies with no upcoming date, by the date the proposal was signed (oldest first). All of an agency's product entries stay together, its soonest one first, so an agency's entry with no dates (or a past Go Live) shows right under its busy one. Or <em>State A–Z, then agency</em> (grouped under each state). Set the sort the page starts with in Menu, My Settings.</li>
+      <li>Under each agency's name: one date line per product (Nucleus RMS; Nucleus QM and Nucleus Agency Operations together; Nucleus Animal Services; Nucleus STING; Nucleus Lost and Found) - the next date for that product and what it is, soonest first; products with no upcoming date next; a Go Live date that has passed at the bottom. If no product has a date, the date signed shows instead. Tap the tile for the notes. Once the master sheet lists each product on its own row, each product gets its own tile (for example <em>Fuquay-Varina PD – Nucleus RMS</em>) with only its own dates and notes, and a finished product shows <em>Live</em> with its date at the bottom.</li>
+      <li>Filters: State, Status, Project Manager, Product (for example Nucleus QM or Nucleus Agency Operations) and Search (agency name, product, PM, trainer, notes). <em>Reset</em> on the bar resets them and the sort.</li>
+    </ul>
+  </div></details>
+
+  <details class="card"><summary>Active PM Projects Page</summary><div class="help-body">
+    <p>Projects from Travis Pruitt's Current Projects Status Board, copied into the master sheet. One row per project with its state, status and project manager; tap a row for deliverables, date received, account manager, IT staff, trainers, hardware and notes.</p>
+    <ul>
+      <li>Shows only active projects: anything Complete, Cancelled, Closed, Done, Not Included or On Hold is left out. The line above the list says how many were left out.</li>
+      <li>Filters: State, Status, PM and Search (agency, trainer, notes and more). <em>Reset</em> on the bar resets them.</li>
+      <li>"Board last updated" shows when the PM last changed that project on the board, so you can tell how fresh it is.</li>
+    </ul>
+  </div></details>
+
+  <details class="card"><summary>Trainers Page</summary><div class="help-body">
+    <p>Each trainer's current assignments (not finished yet), busiest first. Tap a trainer to open or close their list (email, products and assignments); <em>Expand All</em> and <em>Collapse All</em> open or close every trainer. Tick <em>Show Inactive Trainers</em> to include trainers marked inactive. A trainer with a yellow note is named on a training but missing from the master sheet's Trainers tab; tell Ronn.</p>
+  </div></details>
+
+  <details class="card"><summary>Users Page (Ronn Only)</summary><div class="help-body">
+    <p>Only the account owner sees <em>Users</em> in the Menu. Access to both apps is now managed on one Users page in the Conference Tracker: <em>Users</em> here opens a link to it. There, open the Menu, choose <em>Admin</em>, then <em>Users</em>. Tick <em>Training Status</em> to give someone this app; untick it to remove it. Unticking never deletes the account.</p>
+  </div></details>
+
+  <details class="card"><summary>Something Looks Wrong</summary><div class="help-body">
+    <ul>
+      <li><strong>A training is missing or wrong</strong>: tell Ronn. It is corrected in the tracker sheet and shows here after the next sync.</li>
+      <li><strong>"Could not load data"</strong>: check your connection and reload.</li>
+      <li><strong>Face ID did not work</strong>: sign in with your password, then open Menu, My Settings and tap <em>Set Up Face ID / Passkey</em> again.</li>
+      <li><strong>"Your account does not have access"</strong>: ask Ronn to add you.</li>
+    </ul>
+  </div></details>
+  <p class="muted small" style="text-align:center">SS Training Status</p>
+</main>
+
+<p id="fatal" class="fatal" hidden></p>
+<script src="app-preview.js?v=2026-12-13d"></script>
+</body>
+</html>
