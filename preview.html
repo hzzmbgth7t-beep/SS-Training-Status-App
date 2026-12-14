@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-13d">
+<link rel="stylesheet" href="styles.css?v=2026-12-13e">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -65,7 +65,7 @@ button.primary.is-off{opacity:.45}
 button:disabled{opacity:.45;cursor:not-allowed}
 .nuc-prods{display:flex;flex-wrap:wrap;gap:4px;flex-basis:100%;margin-top:4px}
 .nuc-pg{font-weight:500}
-.inc-box{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;padding:8px 12px;margin:6px 0;font-size:14px}.inc-box label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
+.inc-box{padding:8px 12px;margin:6px 0;font-size:14px}.inc-box summary{cursor:pointer;font-weight:600}.inc-opts{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-top:8px}.inc-box label{display:inline-flex;gap:5px;align-items:center;white-space:nowrap}
 .nuc-lines{display:grid;gap:2px;flex-basis:100%;margin:2px 0;font-size:13px}.nuc-line{display:block}
 .nt-head{margin-bottom:6px}.nt-title{font-weight:600;font-size:14px}.nt-date{font-size:13px;margin-top:2px}
 .nuc-state{margin:16px 4px 6px;font-size:13px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
@@ -341,7 +341,7 @@ details.trainer{padding:0}
       <button id="clearFilters" class="ghost" title="Go back to your default settings">Reset All</button>
     </div>
     <p id="syncInfo" class="muted small sync-line"></p>
-    <div id="incBox" class="inc-box card"><span class="muted small">Show:</span> <label><input type="checkbox" data-kind="rms"> Nucleus RMS</label> <label><input type="checkbox" data-kind="qms"> Nucleus QMS and Agency Operations</label> <label><input type="checkbox" data-kind="sting"> Nucleus STING</label> <label><input type="checkbox" data-kind="animal"> Nucleus Animal Services</label> <label><input type="checkbox" data-kind="free"> Free</label> <label><input type="checkbox" data-kind="paid"> Paid</label></div>
+    <details id="incBox" class="inc-box card"><summary>Products Shown (<span id="incCount"></span>)</summary><div class="inc-opts"> <label><input type="checkbox" data-kind="rms"> Nucleus RMS</label> <label><input type="checkbox" data-kind="qms"> Nucleus QMS and Agency Operations</label> <label><input type="checkbox" data-kind="sting"> Nucleus STING</label> <label><input type="checkbox" data-kind="animal"> Nucleus Animal Services</label> <label><input type="checkbox" data-kind="free"> Free</label> <label><input type="checkbox" data-kind="paid"> Paid</label></div></details>
     <div class="summary"><span id="tSummary"></span>
       <span class="spacer"></span>
       <button class="ghost small mine-btn">Show My Projects</button>
@@ -621,7 +621,7 @@ details.trainer{padding:0}
   <h2>User Guide</h2>
 
   <details class="card"><summary>What the App Shows</summary><div class="help-body">
-    <p>Every training and upgrade project from Ronn's trackers (Free, Paid, Nucleus RMS, Nucleus QM, STING), combined in the Training Status master sheet. The app is read-only: nothing you do here changes any sheet.</p>
+    <p>Every training and upgrade project from Ronn's trackers (Free and Paid for Classic RMS; Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services), combined in the Training Status master sheet. The app is read-only: nothing you do here changes any sheet.</p>
     <p>The Trainings page shows when the data was last copied from the master sheet ("Synced from master sheet ...") just above the list. Updates happen automatically during the day.</p>
   </div></details>
 
@@ -645,7 +645,7 @@ details.trainer{padding:0}
   </div></details>
 
   <details class="card"><summary>Trainings Page</summary><div class="help-body">
-    <p><strong>Show</strong> (the row of tick boxes above the list): choose which trainings this page includes - Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services, Free and Paid. The Nucleus boxes start ticked; Free and Paid (Classic RMS) start unticked because they have their own page, <em>Classic Free and Paid</em>. Your choice is kept on this device; <em>Reset All</em> puts it back.</p>
+    <p><strong>Products Shown</strong> (the bar above the list, closed until you tap it; it shows how many are ticked): choose which trainings this page includes - Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services, Free and Paid. The Nucleus boxes start ticked; Free and Paid (Classic RMS) start unticked because they have their own page, <em>Classic Free and Paid</em>. Your choice is kept on this device; <em>Reset All</em> puts it back.</p>
     <p>Trainings are grouped by agency and state. Tap an agency to open or close it; <em>Expand All</em> and <em>Collapse All</em> do every agency at once. The line above the list shows how many trainings and agencies match your filters.</p>
     <h3>Filters</h3>
     <ul>
@@ -662,7 +662,7 @@ details.trainer{padding:0}
     <h3>Reading a row</h3>
     <ul>
       <li><strong>Date</strong>: start and end; a <span class="chip badge-now">Now</span> tag means it is happening today.</li>
-      <li><strong>Category</strong>: colour-coded (Free, Paid, Nucleus RMS Upgrade, Nucleus QM Upgrade, STING Upgrade, Product, Other).</li>
+      <li><strong>Category</strong>: colour-coded (Free, Paid, Nucleus RMS Upgrade, Nucleus QMS and Agency Operations Upgrade, STING Upgrade, Product, Other).</li>
       <li><strong>Trainer(s)</strong>: <span class="warn">Unassigned</span> means no trainer is set yet.</li>
       <li><strong>PM</strong>: the project manager from the tracker.</li>
       <li><strong>Notes</strong>: tap a row to open its notes in a box beneath it, split by entry date (newest first unless you change it in My defaults). Text with no date shows last as <em>Undated</em>. The box also shows the tracker's agency name when it differs, the source and the last update. Tap the row again to close it.</li>
@@ -718,13 +718,13 @@ details.trainer{padding:0}
 
   <details class="card nuc-help"><summary>Nucleus Projects Page</summary><div class="help-body">
     <p class="nuc-help-only">Your account opens straight to this page. It starts sorted by agency name (A–Z); tap <em>Search and Sort</em> to filter or change the order for now.</p>
-    <p>Every Nucleus project for all project managers, one tile per agency and product (Nucleus QMS and Agency Operations is one product), an agency's tiles always together, from the master sheet's Nucleus Projects tab (updated every hour). Each row shows the state, the agency, status, project manager, date signed, trainer and its products (Nucleus RMS, Nucleus QM, Nucleus Agency Operations, Nucleus STING, Nucleus Animal Services, Nucleus Lost and Found). Tap a row for Trainer, Conversion and Notes. The trainer is shown with the product it trains (for example "Nucleus QM + Nucleus Agency Operations: Debbie Stevens" - the Nucleus QM trainer also trains Nucleus Agency Operations); it is blank until one is named.</p>
+    <p>Every Nucleus project for all project managers, one tile per agency and product (Nucleus QMS and Agency Operations is one product), an agency's tiles always together, from the master sheet's Nucleus Projects tab (updated every hour). Each row shows the state, the agency, status, project manager, date signed, trainer and its products (Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services, Nucleus Lost and Found). Tap a row for Trainer, Conversion and Notes. The trainer is shown with the product it trains (for example "Nucleus QMS and Agency Operations: Debbie Stevens" - one trainer covers the whole product); it is blank until one is named.</p>
     <ul>
       <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
       <li>Each tile, in this order: the agency and product (for example <em>Fuquay-Varina PD – Nucleus RMS</em>) with its status; the next training event with its date (one line per product); the PM; the trainer. Tap the tile for all calendar dates, the date signed, conversion, the proposal (<em>Open Proposal</em>, once the link is recorded) and the notes.</li>
       <li>Sort (default <em>Agency A–Z</em>, an agency's tiles in product order: Nucleus RMS, QMS and Agency Operations, STING, Animal Services, Lost and Found). Or <em>Next date, then date signed</em>: agencies with an upcoming calendar date come first, soonest first - a date counts until its last day has passed (a 2-day Admin Training stays until the second day is over); then agencies with no upcoming date, by the date the proposal was signed (oldest first). All of an agency's product entries stay together, its soonest one first, so an agency's entry with no dates (or a past Go Live) shows right under its busy one. Or <em>State A–Z, then agency</em> (grouped under each state). Set the sort the page starts with in Menu, My Settings.</li>
-      <li>Under each agency's name: one date line per product (Nucleus RMS; Nucleus QM and Nucleus Agency Operations together; Nucleus Animal Services; Nucleus STING; Nucleus Lost and Found) - the next date for that product and what it is, soonest first; products with no upcoming date next; a Go Live date that has passed at the bottom. If no product has a date, the date signed shows instead. Tap the tile for the notes. Once the master sheet lists each product on its own row, each product gets its own tile (for example <em>Fuquay-Varina PD – Nucleus RMS</em>) with only its own dates and notes, and a finished product shows <em>Live</em> with its date at the bottom.</li>
-      <li>Filters: State, Status, Project Manager, Product (for example Nucleus QM or Nucleus Agency Operations) and Search (agency name, product, PM, trainer, notes). <em>Reset</em> on the bar resets them and the sort.</li>
+      <li>Under each agency's name: one date line per product (Nucleus RMS; Nucleus QMS and Agency Operations; Nucleus Animal Services; Nucleus STING; Nucleus Lost and Found) - the next date for that product and what it is, soonest first; products with no upcoming date next; a Go Live date that has passed at the bottom. If no product has a date, the date signed shows instead. Tap the tile for the notes. Once the master sheet lists each product on its own row, each product gets its own tile (for example <em>Fuquay-Varina PD – Nucleus RMS</em>) with only its own dates and notes, and a finished product shows <em>Live</em> with its date at the bottom.</li>
+      <li>Filters: State, Status, Project Manager, Product (for example Nucleus QMS and Agency Operations) and Search (agency name, product, PM, trainer, notes). <em>Reset</em> on the bar resets them and the sort.</li>
     </ul>
   </div></details>
 
@@ -757,6 +757,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app-preview.js?v=2026-12-13d"></script>
+<script src="app-preview.js?v=2026-12-13e"></script>
 </body>
 </html>
