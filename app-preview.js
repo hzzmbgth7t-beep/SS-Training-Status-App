@@ -18,7 +18,8 @@
   // Nucleus QMS is one product: every 'Nucleus QM', 'Nucleus QMS', 'Nucleus Agency Operations' or 'Nucleus QM + Nucleus Agency Operations'
   // is shown as 'Nucleus QMS and Agency Operations' (00, Product names; Ronn 12/13). Display only - the data is unchanged.
   var QMS_RE = /\bNucleus\s+(?:QMS?|Agency\s+Operations)\b(?:\s*(?:\+|&|and)\s*(?:Nucleus\s+)?(?:Agency\s+Operations|QMS?)\b)?/gi;
-  function qmsName(s) { return String(s == null ? '' : s).replace(QMS_RE, 'Nucleus QMS and Agency Operations'); }
+  // A bare 'QM' (product column, notes) is shown as 'QMS' (Ronn 12/13: 'STOP USING QM'); IDs like QM-012 are left alone.
+  function qmsName(s) { return String(s == null ? '' : s).replace(QMS_RE, 'Nucleus QMS and Agency Operations').replace(/\bQM\b(?!-\d)/g, 'QMS'); }
   function escAttr(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function esc(s) {
     return qmsName(s).replace(/[&<>"']/g, function (c) {
@@ -370,13 +371,15 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         if (pp) links.push('<a href="' + esc(pp) + '" target="_blank" rel="noopener">Portal</a>');
         else if (/^y(es)?$/i.test(String(t.portal_project).trim())) links.push('<span class="muted">In portal</span>');
         else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
-        var what = [t.category, t.product].filter(Boolean).map(esc).join(' · ');
+        var what = t.category ? esc(t.category) : esc(t.product || ''); // title names the training once; the product is not repeated (Ronn 12/13)
+        var nx = trainNextEvent(t, today);
         return '<details class="agency card t-card"><summary>' +
           '<span class="agency-name">' + esc(n) + (what ? ' <span class="nuc-pg">– ' + what + '</span>' : '') + '</span>' +
-          (t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') +
           '<span class="chip">' + esc(t.status || 'No status') + '</span>' +
-          '<span class="nuc-lines"><span class="nuc-line"><strong>Dates:</strong> ' + fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</span>' +
-          '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + ' · <strong>PM:</strong> ' + esc(t.pm || 'not set') + (t.delivery ? ' · ' + esc(t.delivery) : '') + '</span>' +
+          '<span class="nuc-lines"><span class="nuc-line"><strong>Next:</strong> ' + (nx ? esc(nx.label) + ' ' + esc(fmtDate(nx.d)) + (nx.end !== nx.d ? ' to ' + esc(fmtDate(nx.end)) : '') + (nx.d <= today ? ' <span class="chip badge-now">Now</span>' : '') : '<span class="muted">No upcoming date</span>') + '</span>' +
+          '<span class="nuc-line"><strong>PM:</strong> ' + esc(t.pm || 'not set') + '</span>' +
+          '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + '</span>' +
+          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') +
           '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span></span>' +
           '</summary><div class="pm-body">' + notesBox(t) + '</div></details>';
       }).join('');
@@ -893,14 +896,16 @@ function sortKey(t) { var s = SORTS[$('fSort').value]; return s && s.f ? String(
 function sortDir() { return $('fSortDir').value === 'desc' ? -1 : 1; }
 // Default sort (Ronn 12/13): next upcoming scheduled date (Kickoff Meeting, Admin Training, User Training, Go Live or the training dates;
 // a range counts until its last day), then, with nothing scheduled, date signed. Agencies are placed by their first entry, so each agency's entries stay together.
-function trainNext(t, today) {
+// Next or current event only (Ronn 12/13): Kickoff Meeting, Admin Training, User Training, Go Live; the overall start-end span
+// is used only when a training has none of those (Free / Paid trainings).
+function trainEvents(t) {
 var c = [];
-TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) { var x = String(v).slice(0, 10); c.push({ d: x, end: x }); } });
-var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s;
-if (s || e) c.push({ d: s || e, end: e || s });
-var up = c.filter(function (x) { return x.end >= today; }).map(function (x) { return x.d; }).sort();
-return up[0] || '';
+TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) { var x = String(v).slice(0, 10); c.push({ d: x, end: x, label: m[1] }); } });
+if (!c.length) { var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s; if (s || e) c.push({ d: s || e, end: e || s, label: 'Training' }); }
+return c;
 }
+function trainNextEvent(t, today) { return trainEvents(t).filter(function (x) { return x.end >= today; }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; })[0] || null; }
+function trainNext(t, today) { var n = trainNextEvent(t, today); return n ? n.d : ''; }
 function cmpTrain(a, b) {
 if ($('fSort').value === 'next') {
 var dn = sortDir(), today = todayIso(), na = trainNext(a, today), nb = trainNext(b, today);
@@ -968,11 +973,8 @@ return '<div class="nentry"><div class="ndate">' + (e.iso ? esc(fmtDate(e.iso)) 
 // Title, then the date line (next upcoming date and what it is; else Date signed), then notes (Ronn 12/9, 4A 5A).
 var TRAIN_DATES = [['kickoff_date', 'Kickoff Meeting'], ['admin_training_date', 'Admin Training'], ['user_training_date', 'User Training'], ['go_live_date', 'Go Live']];
 function trainHead(t) {
-var today = todayIso(), c = [];
-TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) c.push({ d: String(v).slice(0, 10), label: m[1] }); });
-var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s;
-if (s || e) c.push({ d: s || e, end: e || s, label: 'Training' });
-var next = c.filter(function (x) { return (x.end || x.d) >= today; }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; })[0];
+var today = todayIso();
+var next = trainNextEvent(t, today);
 var line = next ? esc(next.label) + ' ' + esc(fmtDate(next.d)) + (next.end && next.end !== next.d ? ' to ' + esc(fmtDate(next.end)) : '')
   : t.date_signed ? 'Signed ' + esc(fmtDate(String(t.date_signed).slice(0, 10))) : '<span class="muted">No upcoming date</span>';
 var title = [t.category, t.product].filter(Boolean).map(esc).join(' \u00b7 ');
