@@ -15,8 +15,13 @@
   var FILTER_KEY = 'ssts.filters.v1';
 
   // ---------- helpers ----------
+  // Nucleus QMS is one product: every 'Nucleus QM', 'Nucleus QMS', 'Nucleus Agency Operations' or 'Nucleus QM + Nucleus Agency Operations'
+  // is shown as 'Nucleus QMS and Agency Operations' (00, Product names; Ronn 12/13). Display only - the data is unchanged.
+  var QMS_RE = /\bNucleus\s+(?:QMS?|Agency\s+Operations)\b(?:\s*(?:\+|&|and)\s*(?:Nucleus\s+)?(?:Agency\s+Operations|QMS?)\b)?/gi;
+  function qmsName(s) { return String(s == null ? '' : s).replace(QMS_RE, 'Nucleus QMS and Agency Operations'); }
+  function escAttr(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return qmsName(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
@@ -200,7 +205,7 @@ function pmList(t) { return String(t.pm || '').split(/[,;\/]| and /i).map(functi
   function fillSelect(id, label, values) {
     var el = $(id), cur = el.value;
     el.innerHTML = '<option value="">All ' + esc(label) + '</option>' +
-      values.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('');
+      values.map(function (v) { return '<option value="' + escAttr(v) + '">' + esc(v) + '</option>'; }).join('');
     if (cur && values.indexOf(cur) >= 0) el.value = cur;
   }
   function buildFilterOptions() {
@@ -280,10 +285,12 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
     var v = null; try { v = JSON.parse(localStorage.getItem(INC_KEY) || 'null'); } catch (e) { v = null; }
     return Array.isArray(v) ? v : INC_DEFAULT.slice();
   }
-  function incShow() { var v = incGet(); document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.checked = v.indexOf(i.dataset.kind) >= 0; }); }
+  function incCount() { var all = document.querySelectorAll('#incBox input[data-kind]'), on = 0; all.forEach(function (i) { if (i.checked) on++; }); $('incCount').textContent = on + ' of ' + all.length; }
+  function incShow() { var v = incGet(); document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.checked = v.indexOf(i.dataset.kind) >= 0; }); incCount(); }
   function incSave() {
     var v = []; document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { if (i.checked) v.push(i.dataset.kind); });
     try { localStorage.setItem(INC_KEY, JSON.stringify(v)); } catch (e) { /* ignore */ }
+    incCount();
   }
   document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.addEventListener('change', function () { incSave(); render(); }); });
   incShow();
@@ -310,7 +317,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
       if (v.trainer === '__none') { if ((t.trainer_list || []).length) return false; }
       else if (v.trainer && !(t.trainer_list || []).some(function (n) { return lc(n) === lc(v.trainer); })) return false;
       if (v.q) {
-        var hay = [t.training_id, t.agency, t.agency_std, t.state, t.category, t.product, t.trainers, t.status, t.notes, t.portal_project, t.source_ref, t.pm].join(' ').toLowerCase();
+        var hay = [t.training_id, t.agency, t.agency_std, t.state, t.category, t.product, t.trainers, t.status, t.notes, t.portal_project, t.source_ref, t.pm].join(' '); hay = (hay + ' ' + qmsName(hay)).toLowerCase();
         if (hay.indexOf(v.q) < 0) return false;
       }
       return true;
@@ -730,7 +737,7 @@ function renderNuc() {
     if (ss && lc(r.status || 'Not set') !== lc(ss)) return false;
     if (pm && lc(r.project_manager) !== lc(pm)) return false;
     if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
-    if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].map(function (x) { return String(x == null ? '' : x) + ' ' + qmsName(x); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
   var mode = $('nucSort').value || 'agency', today = nucToday();
@@ -966,6 +973,7 @@ lastChange = null;
 $('clearFilters').addEventListener('click', function () {
 try { localStorage.removeItem('ssts.include.v1'); } catch (e) { /* ignore */ }
 document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.checked = i.dataset.kind !== 'free' && i.dataset.kind !== 'paid'; });
+$('incCount').textContent = '4 of 6';
 $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
 lastChange = null; saveFilters(); setMine(null);
 });
