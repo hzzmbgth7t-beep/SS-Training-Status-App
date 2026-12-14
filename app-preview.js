@@ -2177,3 +2177,10 @@ sb.auth.onAuthStateChange(function (event, session) {
   if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') setTimeout(loadCards, 800);
 });
 })();
+
+// About in Help shows the version (Ronn 12/13): read from this script's ?v= in the page.
+(function () {
+  var s = document.querySelector('script[src*="app"][src*="v="]');
+  var m = s ? String(s.getAttribute('src')).match(/[?&]v=([^&]+)/) : null;
+  var el = document.getElementById('appVersion'); if (el) el.textContent = m ? m[1] : 'not known';
+})();
