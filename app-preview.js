@@ -270,7 +270,9 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
   }
   // Trainings page choice list (Ronn 12/13, 3A): which kinds of training show there. Free and Paid are Classic RMS and have their own page
   // (Classic Free and Paid, Ronn 12/13, 4); they are off the Trainings page unless ticked. Completed shows everything (5B).
-  var INC_KEY = 'ssts.include.v1', INC_DEFAULT = ['rms', 'qms', 'sting', 'animal'];
+  // Completed has its own list, every kind ticked by default (Ronn 12/13: 'Completed should have a list of all items to choose from').
+  var INC_DEFAULT = ['rms', 'qms', 'sting', 'animal'], INC_ALL = ['rms', 'qms', 'sting', 'animal', 'free', 'paid'];
+  function incKey() { return state.view === 'completed' ? 'ssts.include.completed.v1' : 'ssts.include.v1'; }
   function trainKind(t) {
     var c = String(t.category || '').toLowerCase();
     if (/^free\b/.test(c)) return 'free';
@@ -282,14 +284,14 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
     return 'other';
   }
   function incGet() {
-    var v = null; try { v = JSON.parse(localStorage.getItem(INC_KEY) || 'null'); } catch (e) { v = null; }
-    return Array.isArray(v) ? v : INC_DEFAULT.slice();
+    var v = null; try { v = JSON.parse(localStorage.getItem(incKey()) || 'null'); } catch (e) { v = null; }
+    return Array.isArray(v) ? v : (state.view === 'completed' ? INC_ALL : INC_DEFAULT).slice();
   }
   function incCount() { var all = document.querySelectorAll('#incBox input[data-kind]'), on = 0; all.forEach(function (i) { if (i.checked) on++; }); $('incCount').textContent = on + ' of ' + all.length; }
   function incShow() { var v = incGet(); document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.checked = v.indexOf(i.dataset.kind) >= 0; }); incCount(); }
   function incSave() {
     var v = []; document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { if (i.checked) v.push(i.dataset.kind); });
-    try { localStorage.setItem(INC_KEY, JSON.stringify(v)); } catch (e) { /* ignore */ }
+    try { localStorage.setItem(incKey(), JSON.stringify(v)); } catch (e) { /* ignore */ }
     incCount();
   }
   document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.addEventListener('change', function () { incSave(); render(); }); });
@@ -306,7 +308,7 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
       if ((page === 'completed') !== COMPLETE.test(String(t.status || '').trim())) return false;
       var kind = trainKind(t);
       if (state.view === 'classic' && kind !== 'free' && kind !== 'paid') return false;
-      if (state.view === 'trainings' && kind !== 'other' && inc.indexOf(kind) < 0) return false;
+      if ((state.view === 'trainings' || state.view === 'completed') && kind !== 'other' && inc.indexOf(kind) < 0) return false;
       if (!matchDate(t, page === 'completed' && v.date === 'current' ? 'all' : v.date, today)) return false;
       if (state.mine && !(t.trainer_list || []).some(function (n) { return state.mine.indexOf(lc(n)) >= 0; })) return false;
       if (v.state && lc(t.state) !== lc(v.state)) return false;
@@ -359,19 +361,25 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         ? 'No trainings match these filters.' : 'No data yet — the master sheet has not been synced.') + '</div>';
       return;
     }
-    var open = names.length <= 8;
+    // One card per training (product); an agency's cards stay together, in the page's sort order (Ronn 12/13, 2A).
     $('agencyList').innerHTML = names.map(function (n) {
-      var rows = groups[n];
-      var st = uniq(rows.map(function (t) { return t.state; })).join(', ');
-      var cats = uniq(rows.map(function (t) { return t.category; }));
-      return '<details class="agency card"' + (open ? ' open' : '') + '><summary>' +
-        '<span class="agency-name">' + esc(n) + '</span>' +
-        (st ? '<span class="chip">' + esc(st) + '</span>' : '') +
-        '<span class="muted small">' + rows.length + ' training' + (rows.length === 1 ? '' : 's') + '</span>' +
-        cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') +
-        '</summary><div class="table-wrap"><table><thead><tr>' +
-        '<th>Date</th><th>Category</th><th>Product</th><th>Trainer(s)</th><th>Status</th><th>PM</th><th>Onsite/Remote</th><th>Links / ID</th>' +
-        '</tr></thead><tbody>' + rows.map(function (t) { return trainingRow(t, today); }).join('') + '</tbody></table></div></details>';
+      return groups[n].map(function (t) {
+        var links = [];
+        var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
+        var pp = safeUrl(t.portal_project);
+        if (pp) links.push('<a href="' + esc(pp) + '" target="_blank" rel="noopener">Portal</a>');
+        else if (/^y(es)?$/i.test(String(t.portal_project).trim())) links.push('<span class="muted">In portal</span>');
+        else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
+        var what = [t.category, t.product].filter(Boolean).map(esc).join(' · ');
+        return '<details class="agency card t-card"><summary>' +
+          '<span class="agency-name">' + esc(n) + (what ? ' <span class="nuc-pg">– ' + what + '</span>' : '') + '</span>' +
+          (t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') +
+          '<span class="chip">' + esc(t.status || 'No status') + '</span>' +
+          '<span class="nuc-lines"><span class="nuc-line"><strong>Dates:</strong> ' + fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</span>' +
+          '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + ' · <strong>PM:</strong> ' + esc(t.pm || 'not set') + (t.delivery ? ' · ' + esc(t.delivery) : '') + '</span>' +
+          '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span></span>' +
+          '</summary><div class="pm-body">' + notesBox(t) + '</div></details>';
+      }).join('');
     }).join('');
   }
   $('expandAll').addEventListener('click', function () { document.querySelectorAll('details.agency').forEach(function (d) { d.open = true; }); });
@@ -429,7 +437,8 @@ esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).joi
       var on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-selected', on);
     });
     $('trainingsView').hidden = v !== 'trainings' && v !== 'completed' && v !== 'classic';
-    $('incBox').hidden = v !== 'trainings';
+    $('incBox').hidden = v !== 'trainings' && v !== 'completed';
+    incShow();
     $('trainersView').hidden = v !== 'trainers';
     if (location.hash !== '#' + v && !/access_token|type=/.test(location.hash)) history.replaceState(null, '', '#' + v);
     if (state.loaded) render();
@@ -519,7 +528,7 @@ b.addEventListener('click', function () { applyTheme(b.dataset.themeChoice); });
 });
 applyTheme();
 
-var PAGE_NAMES = { trainings: 'Trainings', classic: 'Classic Free and Paid', trainers: 'Trainers', users: 'Users', settings: 'My Settings' };
+var PAGE_NAMES = { trainings: 'Trainings', classic: 'Free and Paid Trainings', trainers: 'Trainers', users: 'Users', settings: 'My Settings' };
 function openMenu(on) {
 $('menuPanel').hidden = !on;
 $('menuBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -991,9 +1000,8 @@ else { $(lastChange).value = defaultFor(lastChange); toggleRange(); saveFilters(
 lastChange = null;
 });
 $('clearFilters').addEventListener('click', function () {
-try { localStorage.removeItem('ssts.include.v1'); } catch (e) { /* ignore */ }
-document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.checked = i.dataset.kind !== 'free' && i.dataset.kind !== 'paid'; });
-$('incCount').textContent = '4 of 6';
+try { localStorage.removeItem(incKey()); } catch (e) { /* ignore */ }
+incShow();
 $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
 lastChange = null; saveFilters(); setMine(null);
 });
