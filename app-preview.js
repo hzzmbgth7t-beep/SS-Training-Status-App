@@ -836,7 +836,7 @@ function renderNuc() {
       pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucList(r.conversion).join(', ')) +
       '<div class="pm-f"><span class="muted small">Proposal</span><div>' + (pl ? '<a href="' + esc(pl) + '" target="_blank" rel="noopener">Open Proposal</a>' : '<span class="muted">Link not recorded yet</span>') + '</div></div>' +
       '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
-      (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
+      (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + appNotesBlock('nucleus', noteKeyNuc(r)) + '</div></div>' +
       '</div></details>';
   });
   $('nucList').innerHTML = html;
@@ -902,8 +902,9 @@ function renderNuc() {
       : rows.map(function (r, i) { return links[i] ? '<div><strong>' + esc(pName(r)) + ':</strong> <a href="' + esc(links[i]) + '" target="_blank" rel="noopener">Open Proposal</a></div>' : ''; }).join('');
     var notesHtml = rows.map(function (r) {
       var ns = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
-      if (!ns.length) return '';
-      return (rows.length > 1 ? '<div class="small"><strong>' + esc(pName(r)) + '</strong></div>' : '') + ns.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('');
+      var an = appNotesBlock('nucleus', noteKeyNuc(r));
+      if (!ns.length && !an) return '';
+      return (rows.length > 1 ? '<div class="small"><strong>' + esc(pName(r)) + '</strong></div>' : '') + ns.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + an;
     }).join('');
     html += '<details class="agency card"><summary>' +
       '<span class="agency-name">' + esc(c.agency) + (title ? ' <span class="nuc-pg">– ' + esc(title) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(c.state || '') + '</span>' : '') + '</span>' +
@@ -933,6 +934,133 @@ document.querySelectorAll('.tab').forEach(function (b) {
     $('nucView').hidden = !on;
     if (on) loadNuc();
   });
+});
+
+// ---------- App notes (Add Note pilot; 00 'Data origin' App notes, Ronn 12/13) ----------
+// Notes live in their own table (ts_app_notes), never in the synced data. Who may add, edit or delete is checked by the database;
+// the screen only hides buttons a person cannot use. Plain text, at most 1,000 characters. 'Logged' once the master's notes carry the text.
+var appNotes = { list: [], admin: false, name: '', loaded: false };
+var NOTE_WARN = 'No Passwords. No Sensitive Information. Absolutely No CJIS Data.';
+function noteKeyNuc(r) { return String(r.state || '').toLowerCase() + '|' + String(r.agency || '').toLowerCase() + '|' + String(r.product_group || '').toLowerCase(); }
+function noteWhen(iso) { try { return new Date(iso).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; } catch (e) { return String(iso || ''); } }
+function noteNucOnly() { return document.body.classList.contains('nuc-only'); }
+function noteRow(page, key) {
+  if (page === 'training') return (state.trainings || []).filter(function (t) { return t.training_id === key; })[0] || null;
+  return ((typeof nucState !== 'undefined' && nucState.rows) || []).filter(function (r) { return noteKeyNuc(r) === key; })[0] || null;
+}
+function noteCanAdd(page, key) {
+  if (noteNucOnly() || !me.id) return false;
+  if (appNotes.admin) return true;
+  var nm = String(appNotes.name || '').toLowerCase(); if (!nm) return false;
+  var r = noteRow(page, key); if (!r) return false;
+  var who = page === 'training' ? [r.trainers, r.pm] : [r.trainer, r.project_manager];
+  return who.some(function (x) { return String(x || '').toLowerCase().indexOf(nm) >= 0; });
+}
+function noteCanChange(n) { return !noteNucOnly() && (appNotes.admin || (me.email && String(n.author_email || '').toLowerCase() === String(me.email).toLowerCase())); }
+function noteLogged(n) {
+  var r = noteRow(n.page, n.proj_key); if (!r) return false;
+  var squash = function (s) { return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase(); };
+  var b = squash(n.body).slice(0, 60); return !!b && squash(r.notes).indexOf(b) >= 0;
+}
+function appNotesInner(page, key) {
+  var list = appNotes.list.filter(function (n) { return n.page === page && n.proj_key === key; })
+    .sort(function (x, y) { return x.created_at < y.created_at ? 1 : -1; });
+  var html = '<div class="an-head"><strong>App Notes</strong>' + (noteCanAdd(page, key) ? ' <button type="button" class="ghost small" data-note-act="add">Add Note</button>' : '') + '</div><div class="an-form"></div>';
+  html += list.length ? list.map(function (n) {
+    return '<div class="an-note" data-note-id="' + n.id + '"><div class="an-body">' + esc(n.body) + '</div>' +
+      '<div class="muted small">Added in app by ' + esc(n.author_name || n.author_email) + ', ' + esc(noteWhen(n.created_at)) +
+      (n.edited_at ? ' · edited ' + esc(noteWhen(n.edited_at)) : '') + ' · ' + (noteLogged(n) ? '<span class="chip">Logged</span>' : 'Not logged yet') + '</div>' +
+      (noteCanChange(n) ? '<div class="an-btns"><button type="button" class="ghost small" data-note-act="edit">Edit</button> <button type="button" class="ghost small" data-note-act="del">Delete</button></div>' : '') +
+      '</div>';
+  }).join('') : '<div class="muted small">No app notes.</div>';
+  return html;
+}
+function appNotesBlock(page, key) {
+  if (!appNotes.loaded) return '';
+  return '<div class="app-notes" data-page="' + escAttr(page) + '" data-key="' + escAttr(key) + '">' + appNotesInner(page, key) + '</div>';
+}
+function refreshNoteBlocks(page, key) {
+  document.querySelectorAll('.app-notes').forEach(function (b) { if (b.dataset.page === page && b.dataset.key === key) b.innerHTML = appNotesInner(page, key); });
+}
+function loadAppNotes(then) {
+  if (!me.id) return;
+  Promise.all([
+    sb.from('ts_app_notes').select('*'),
+    sb.rpc('ts_is_app_data_admin'),
+    sb.rpc('ts_my_trainer_name')
+  ]).then(function (res) {
+    if (res[0].error) return;
+    appNotes.list = res[0].data || []; appNotes.admin = res[1].data === true; appNotes.name = res[2].data || ''; appNotes.loaded = true;
+    $('noteHistTab').hidden = !appNotes.admin || noteNucOnly();
+    if (then) then(); else { if (state.loaded) render(); if (typeof nucState !== 'undefined' && nucState.loaded) renderNuc(); }
+  });
+}
+function noteForm(box, kind, n) {
+  var f = box.querySelector('.an-form');
+  if (kind === 'del') {
+    f.innerHTML = '<div class="an-edit"><label class="small">Reason for deleting (required)<input type="text" class="an-reason" maxlength="200"></label>' +
+      '<div class="an-btns"><button type="button" data-note-act="do-del" data-id="' + n.id + '">Delete Note</button> <button type="button" class="ghost" data-note-act="cancel">Cancel</button></div><div class="an-msg small"></div></div>';
+    f.querySelector('.an-reason').focus(); return;
+  }
+  f.innerHTML = '<div class="an-edit"><div class="an-warn"><strong>' + NOTE_WARN + '</strong></div>' +
+    '<textarea class="an-text" maxlength="1000" rows="4"></textarea><div class="muted small"><span class="an-count">0</span> / 1,000 characters · plain text</div>' +
+    '<div class="an-btns"><button type="button" data-note-act="' + (kind === 'edit' ? 'do-edit' : 'do-add') + '"' + (n ? ' data-id="' + n.id + '"' : '') + '>Save</button> <button type="button" class="ghost" data-note-act="cancel">Cancel</button></div><div class="an-msg small"></div></div>';
+  var ta = f.querySelector('.an-text'); if (n) ta.value = n.body;
+  var cnt = function () { f.querySelector('.an-count').textContent = ta.value.length; }; ta.addEventListener('input', cnt); cnt(); ta.focus();
+}
+document.addEventListener('click', function (e) {
+  var btn = e.target.closest('[data-note-act]'); if (!btn) return;
+  var box = btn.closest('.app-notes'); if (!box) return;
+  e.preventDefault(); e.stopPropagation();
+  var page = box.dataset.page, key = box.dataset.key, act = btn.dataset.noteAct;
+  var noteEl = btn.closest('.an-note'), id = btn.dataset.id || (noteEl && noteEl.dataset.noteId);
+  var n = appNotes.list.filter(function (x) { return String(x.id) === String(id); })[0];
+  var msg = function (t, bad) { var m = box.querySelector('.an-msg'); if (m) { m.textContent = t; m.className = 'an-msg small ' + (bad ? 'warn' : 'ok'); } };
+  var done = function () { loadAppNotes(function () { refreshNoteBlocks(page, key); }); };
+  var fail = function (r) { msg((r && r.error && r.error.message) || 'Could not save.', true); };
+  if (act === 'add') return noteForm(box, 'add');
+  if (act === 'edit') return noteForm(box, 'edit', n);
+  if (act === 'del') return noteForm(box, 'del', n);
+  if (act === 'cancel') { box.querySelector('.an-form').innerHTML = ''; return; }
+  if (va && va.on) { msg('View As is view only - nothing is saved.', true); return; }
+  if (act === 'do-add' || act === 'do-edit') {
+    var body = box.querySelector('.an-text').value.trim();
+    if (!body) { msg('Type a note first.', true); return; }
+    if (body.length > 1000) { msg('A note can be at most 1,000 characters.', true); return; }
+    msg('Saving...');
+    var p = act === 'do-add' ? sb.rpc('ts_note_add', { p_page: page, p_key: key, p_body: body }) : sb.rpc('ts_note_edit', { p_id: Number(id), p_body: body });
+    p.then(function (r) { if (r.error) return fail(r); done(); }, fail);
+    return;
+  }
+  if (act === 'do-del') {
+    var why = box.querySelector('.an-reason').value.trim();
+    if (why.length < 3) { msg('A short reason is required to delete a note.', true); return; }
+    msg('Deleting...');
+    sb.rpc('ts_note_delete', { p_id: Number(id), p_reason: why }).then(function (r) { if (r.error) return fail(r); done(); }, fail);
+  }
+}, true);
+sb.auth.onAuthStateChange(function (event, session) {
+  if (!session) { appNotes = { list: [], admin: false, name: '', loaded: false }; $('noteHistTab').hidden = true; return; }
+  if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') setTimeout(function () { loadAppNotes(); }, 400);
+});
+// Note History (App Data Admins and the owner only; the database refuses everyone else).
+PAGE_NAMES.notehist = 'Note History';
+function loadNoteHistory() {
+  $('nhList').innerHTML = '<div class="empty">Loading...</div>';
+  sb.rpc('ts_note_history').then(function (r) {
+    if (r.error) { $('nhList').innerHTML = '<div class="empty card">' + esc(r.error.message) + '</div>'; return; }
+    var rows = r.data || [];
+    if (!rows.length) { $('nhList').innerHTML = '<div class="empty card">No app notes yet.</div>'; return; }
+    var act = { add: 'Added', edit: 'Edited', 'delete': 'Deleted' };
+    $('nhList').innerHTML = '<div class="table-wrap card"><table><thead><tr><th>When</th><th>Agency</th><th>Product</th><th>Action</th><th>By</th><th>Text</th><th>Reason</th><th>Note Now</th></tr></thead><tbody>' +
+      rows.map(function (x) {
+        var txt = x.action === 'edit' ? '<div class="muted small">Was: ' + esc(x.old_body) + '</div><div>Now: ' + esc(x.new_body) + '</div>' : esc(x.action === 'delete' ? x.old_body : x.new_body);
+        return '<tr><td class="nowrap small">' + esc(noteWhen(x.at)) + '</td><td>' + esc(x.agency) + (x.state ? ' (' + esc(x.state) + ')' : '') + '</td><td>' + esc(x.product) + '</td><td>' + esc(act[x.action] || x.action) + '</td><td>' + esc(x.by_name || x.by_email) + '</td><td>' + txt + '</td><td>' + esc(x.reason || '') + '</td><td>' + (x.hidden ? 'Deleted (hidden)' : 'Showing') + '</td></tr>';
+      }).join('') + '</tbody></table></div>';
+  });
+}
+document.querySelectorAll('.tab').forEach(function (b) {
+  b.addEventListener('click', function () { var on = b.dataset.view === 'notehist'; $('nhView').hidden = !on; if (on) loadNoteHistory(); });
 });
 
 // ---------- My Settings page (Ronn 12/9, 1A 2A 3B 4B 5A) ----------
@@ -1066,7 +1194,7 @@ var ents = noteEntries(t);
 return '<div class="nbox">' + trainHead(t) + (f.length ? '<div class="nfields">' + f.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
 (ents.length ? ents.map(function (e) {
 return '<div class="nentry"><div class="ndate">' + (e.iso ? esc(fmtDate(e.iso)) : '<span class="muted">Undated</span>') + '</div><div class="ntext">' + esc(e.text) + '</div></div>';
-}).join('') : '<div class="muted small">No notes.</div>') + '</div>';
+}).join('') : '<div class="muted small">No notes.</div>') + appNotesBlock('training', t.training_id) + '</div>';
 }
 // Title, then the date line (next upcoming date and what it is; else Date signed), then notes (Ronn 12/9, 4A 5A).
 var TRAIN_DATES = [['kickoff_date', 'Kickoff Meeting'], ['admin_training_date', 'Admin Training'], ['user_training_date', 'User Training'], ['go_live_date', 'Go Live']];
