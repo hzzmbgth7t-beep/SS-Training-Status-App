@@ -791,6 +791,7 @@ else saveTheme();
 // ---------- List order, my defaults, Reset, notes box, Completed page, My Projects (Ronn 11/15) ----------
 // Sort fields come from new master-sheet date columns (requested from the Compiler, 1A); until they exist, items without the date go last, by start date.
 var SORTS = {
+next: { label: 'Next Date, then Date Signed' },
 alpha: { label: 'Alphabetical' },
 signed: { label: 'Date Signed', f: 'date_signed' },
 assigned: { label: 'Date Assigned', f: 'date_assigned' },
@@ -800,7 +801,7 @@ user: { label: 'User Training', f: 'user_training_date' },
 golive: { label: 'Go Live', f: 'go_live_date' }
 };
 var COMPLETE = /^(completed?|closed)$/i; // Completed page = Complete or Closed (Ronn 11/15, 3A)
-var prefs = { sort_default: 'signed', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'next' };
+var prefs = { sort_default: 'next', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'next' };
 var lastChange = null;
 var me = { id: null, email: '', admin: false };
 state.mine = null;
@@ -812,7 +813,30 @@ return Object.keys(SORTS).map(function (k) { return '<option value="' + k + '">'
 $('fSort').innerHTML = sortOptions(); $('dSort').innerHTML = sortOptions();
 function sortKey(t) { var s = SORTS[$('fSort').value]; return s && s.f ? String(t[s.f] || '') : ''; }
 function sortDir() { return $('fSortDir').value === 'desc' ? -1 : 1; }
+// Default sort (Ronn 12/13): next upcoming scheduled date (Kickoff Meeting, Admin Training, User Training, Go Live or the training dates;
+// a range counts until its last day), then, with nothing scheduled, date signed. Agencies are placed by their first entry, so each agency's entries stay together.
+function trainNext(t, today) {
+var c = [];
+TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) { var x = String(v).slice(0, 10); c.push({ d: x, end: x }); } });
+var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s;
+if (s || e) c.push({ d: s || e, end: e || s });
+var up = c.filter(function (x) { return x.end >= today; }).map(function (x) { return x.d; }).sort();
+return up[0] || '';
+}
 function cmpTrain(a, b) {
+if ($('fSort').value === 'next') {
+var dn = sortDir(), today = todayIso(), na = trainNext(a, today), nb = trainNext(b, today);
+if (na && nb && na !== nb) return na < nb ? -dn : dn;
+if (na && !nb) return -1;
+if (!na && nb) return 1;
+if (!na && !nb) {
+var sa = String(a.date_signed || '').slice(0, 10), sg = String(b.date_signed || '').slice(0, 10);
+if (sa && sg && sa !== sg) return sa < sg ? -dn : dn;
+if (sa && !sg) return -1;
+if (!sa && sg) return 1;
+}
+return (a.start_date || '9999').localeCompare(b.start_date || '9999');
+}
 var d = sortDir(), ka = sortKey(a), kb = sortKey(b);
 if (ka && kb && ka !== kb) return ka < kb ? -d : d;
 if (ka && !kb) return -1;
@@ -904,6 +928,8 @@ lastChange = null; saveFilters(); setMine(null);
 (function () { // first visit on this device: start from the default order
 var saved = null; try { saved = JSON.parse(localStorage.getItem(FILTER_KEY) || 'null'); } catch (e) { saved = null; }
 if (!saved || !saved.fSort) { $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir; }
+// One time per device (Ronn 12/13): the old default 'Date signed' saved on this device moves to the new default.
+try { if (!localStorage.getItem('ts-sort-next-1')) { localStorage.setItem('ts-sort-next-1', '1'); if (saved && saved.fSort === 'signed') { $('fSort').value = 'next'; saveFilters(); } } } catch (e) { /* ignore */ }
 })();
 
 // My defaults (saved with the account)
@@ -2021,7 +2047,7 @@ function vaEnter(email) {
     me.email = lcs(p.email); me.admin = p.admin === true;
     state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
     var s = p.settings || {};
-    prefs = { sort_default: s.sort_default || 'signed', sort_dir: s.sort_dir || 'asc', notes_order: s.notes_order || 'newest', nuc_sort: s.nuc_sort || 'next' };
+    prefs = { sort_default: s.sort_default || 'next', sort_dir: s.sort_dir || 'asc', notes_order: s.notes_order || 'newest', nuc_sort: s.nuc_sort || 'next' };
     nucSortTouched = false; showPrefs();
     $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
     spTouched = {}; spApplyDefaults(p.search_open || null);
