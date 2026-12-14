@@ -741,59 +741,79 @@ function renderNuc() {
     return true;
   });
   var mode = $('nucSort').value || 'agency', today = nucToday();
-  list.forEach(function (r) { r._next = nucNext(r, today); });
-  // Default sort keeps each agency's entries together (Ronn 12/10, 1A): an agency is placed by its
-  // soonest upcoming date (or, with none, its oldest date signed); its own entries follow in the same order.
-  var nucKey = function (r) { return String(r.state || '') + '|' + String(r.agency || ''); };
-  var grp = {};
-  list.forEach(function (r) {
-    var g = grp[nucKey(r)] || (grp[nucKey(r)] = { n: '', s: '' });
-    var n = r._next ? r._next.start : '', s = r.date_signed || '';
-    if (n && (!g.n || n < g.n)) g.n = n;
-    if (s && (!g.s || s < g.s)) g.s = s;
-  });
-  var cmpOne = function (an, bn, as, bs, tie) {
-    if (an && bn) return an < bn ? -1 : an > bn ? 1 : tie;
-    if (an) return -1; if (bn) return 1;
-    if (as && bs) return as < bs ? -1 : as > bs ? 1 : tie;
-    if (as) return -1; if (bs) return 1; return tie;
+  // ONE card per agency, one line per product (00 'Nucleus Projects page shows one card per agency'; Ronn 12/13).
+  // Card order (Ronn 12/13, 1A): title, next training event (a line per product), PM, trainer; tap: all calendar dates, date signed, conversion, proposal link, notes.
+  var pName = function (r) { var g = nucGroupOf(r); return g ? g.name : (nucHubs(r).join(', ') || 'Nucleus'); };
+  var pOrd = function (r) { var i = NUC_ORDER.indexOf(pName(r)); return i < 0 ? 99 : i; };
+  var nextOf = function (r) { var n = nucNext(r, today); return n ? n.start : ''; };
+  var nextText = function (r) {
+    var g = nucGroupOf(r), n = nucNext(r, today);
+    if (n) return esc((g ? n.label.replace(g.re, '').trim() : n.label) || 'Date') + ' ' + esc(nucRange(n));
+    if (r.live_date) { var li = nucIso(r.live_date); return 'Live ' + esc(li ? fmtDate(li) : String(r.live_date)); }
+    return '<span class="muted">No upcoming date</span>';
   };
-  // Agency A-Z (the default, Ronn 12/13) and State A-Z: an agency's own tiles go in product order (Ronn 12/13, 2B).
-  var pOrd = function (r) { var g = nucGroupOf(r), n = g ? g.name : (nucHubs(r)[0] || ''); var i = NUC_ORDER.indexOf(n); return i < 0 ? 99 : i; };
-  list.sort(function (a, b) {
-    var ag = String(a.agency).localeCompare(String(b.agency));
-    if (mode === 'agency') return ag || String(a.state).localeCompare(String(b.state)) || pOrd(a) - pOrd(b);
-    if (mode === 'state') return String(a.state).localeCompare(String(b.state)) || ag || pOrd(a) - pOrd(b);
-    var ka = nucKey(a), kb = nucKey(b);
-    if (ka !== kb) { var ga = grp[ka], gb = grp[kb]; return cmpOne(ga.n, gb.n, ga.s, gb.s, ag || String(a.state).localeCompare(String(b.state))); }
-    return cmpOne(a._next ? a._next.start : '', b._next ? b._next.start : '', a.date_signed || '', b.date_signed || '', String(a.product_group || '').localeCompare(String(b.product_group || '')));
+  var cards = {}, keys = [];
+  list.forEach(function (r) {
+    var k = String(r.state || '') + '|' + String(r.agency || '');
+    if (!cards[k]) { cards[k] = { agency: r.agency, state: r.state, rows: [], n: '', s: '' }; keys.push(k); }
+    var c = cards[k], n = nextOf(r), sg = nucIso(r.date_signed) || String(r.date_signed || '');
+    c.rows.push(r);
+    if (n && (!c.n || n < c.n)) c.n = n;
+    if (sg && (!c.s || sg < c.s)) c.s = sg;
+  });
+  var byNext = function (x, y) { return x.n && y.n ? (x.n < y.n ? -1 : x.n > y.n ? 1 : 0) : x.n ? -1 : y.n ? 1 : x.s && y.s ? (x.s < y.s ? -1 : x.s > y.s ? 1 : 0) : x.s ? -1 : y.s ? 1 : 0; };
+  keys.forEach(function (k) {
+    cards[k].rows.sort(function (a, b) {
+      if (mode === 'next') return byNext({ n: nextOf(a), s: nucIso(a.date_signed) }, { n: nextOf(b), s: nucIso(b.date_signed) }) || pOrd(a) - pOrd(b);
+      return pOrd(a) - pOrd(b); // Agency A-Z / State A-Z: product order (Ronn 12/13, 2B)
+    });
+  });
+  keys.sort(function (ka, kb) {
+    var x = cards[ka], y = cards[kb], ag = String(x.agency).localeCompare(String(y.agency)), st = String(x.state).localeCompare(String(y.state));
+    if (mode === 'agency') return ag || st;
+    if (mode === 'state') return st || ag;
+    return byNext(x, y) || ag || st;
   });
   var all = nucState.rows.length;
-  $('nucSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + (list.length !== all ? ' (of ' + all + ')' : '');
-  if (!list.length) { $('nucList').innerHTML = '<div class="empty card">' + (all ? 'No projects match these filters.' : 'No Nucleus projects yet - the master sheet has not been synced.') + '</div>'; return; }
+  $('nucSummary').textContent = keys.length + ' agenc' + (keys.length === 1 ? 'y' : 'ies') + ' · ' + list.length + ' product' + (list.length === 1 ? '' : 's') + (list.length !== all ? ' (of ' + all + ')' : '');
+  if (!keys.length) { $('nucList').innerHTML = '<div class="empty card">' + (all ? 'No projects match these filters.' : 'No Nucleus projects yet - the master sheet has not been synced.') + '</div>'; return; }
+  var one = function (vals) { return uniq(vals.filter(String)); };
+  var perProd = function (rows, f) { // one line if every product has the same value, else one line per product
+    var v = one(rows.map(f));
+    if (v.length <= 1) return v.length ? esc(v[0]) : '';
+    return rows.map(function (r) { var x = f(r); return x ? '<div><strong>' + esc(pName(r)) + ':</strong> ' + esc(x) + '</div>' : ''; }).join('');
+  };
   var html = '', cur = null;
-  list.forEach(function (r) {
-    var s = r.state || 'No state';
+  keys.forEach(function (k) {
+    var c = cards[k], rows = c.rows, s = c.state || 'No state';
     if (mode === 'state' && s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
-    var notes = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
-    // Tile order (Ronn 12/13, 1A - the same order with one or several tiles per agency): title, next training event (one line per product),
-    // PM, trainer, then (tap) all calendar dates, date signed, conversion, proposal link on its own line, notes.
-    var tProds = nucHubs(r).map(function (p) { return p.replace(/^Nucleus\s+/, ''); });
-    var tTitle = tProds.length ? 'Nucleus ' + tProds.join(', ') : (r.product_group ? String(r.product_group) : '');
-    var pl = safeUrl(r.proposal_link);
-    var cal = nucDates(r).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
+    var prods = NUC_ORDER.filter(function (p) { return rows.some(function (r) { return pName(r) === p || nucHubs(r).indexOf(p) >= 0; }); });
+    rows.forEach(function (r) { var p = pName(r); if (prods.indexOf(p) < 0 && NUC_ORDER.indexOf(p) < 0) prods.push(p); });
+    var title = prods.length ? 'Nucleus ' + prods.map(function (p) { return p.replace(/^Nucleus\s+/, ''); }).join(', ') : '';
+    var trainers = rows.map(function (r) { return nucTrainer(r).replace(/^[^:]+:\s*/, ''); });
+    var trainerHtml = one(trainers).length <= 1 ? (one(trainers)[0] ? esc(one(trainers)[0]) : '<span class="muted">not named yet</span>')
+      : rows.map(function (r, i) { return trainers[i] ? '<div><strong>' + esc(pName(r)) + ':</strong> ' + esc(trainers[i]) + '</div>' : ''; }).join('');
+    var cal = [].concat.apply([], rows.map(nucDates)).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
+    var links = rows.map(function (r) { return safeUrl(r.proposal_link); });
+    var linkHtml = one(links).length === 0 ? '<span class="muted">Link not recorded yet</span>'
+      : one(links).length === 1 ? '<a href="' + esc(one(links)[0]) + '" target="_blank" rel="noopener">Open Proposal</a>'
+      : rows.map(function (r, i) { return links[i] ? '<div><strong>' + esc(pName(r)) + ':</strong> <a href="' + esc(links[i]) + '" target="_blank" rel="noopener">Open Proposal</a></div>' : ''; }).join('');
+    var notesHtml = rows.map(function (r) {
+      var ns = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
+      if (!ns.length) return '';
+      return (rows.length > 1 ? '<div class="small"><strong>' + esc(pName(r)) + '</strong></div>' : '') + ns.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('');
+    }).join('');
     html += '<details class="agency card"><summary>' +
-      '<span class="agency-name">' + esc(r.agency) + (tTitle ? ' <span class="nuc-pg">– ' + esc(tTitle) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
-      '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
-      nucDateLines(r) +
-      '<span class="nuc-lines"><span class="nuc-line"><strong>PM:</strong> ' + esc(r.project_manager || 'not set') + '</span>' +
-      '<span class="nuc-line"><strong>Trainer:</strong> ' + (nucTrainer(r) ? esc(nucTrainer(r)) : '<span class="muted">not named yet</span>') + '</span></span>' +
+      '<span class="agency-name">' + esc(c.agency) + (title ? ' <span class="nuc-pg">– ' + esc(title) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(c.state || '') + '</span>' : '') + '</span>' +
+      '<span class="nuc-lines">' + rows.map(function (r) { return '<span class="nuc-line"><strong>' + esc(pName(r)) + '</strong> <span class="chip badge-now">' + esc(r.status || 'Not set') + '</span> ' + nextText(r) + '</span>'; }).join('') + '</span>' +
+      '<span class="nuc-lines"><span class="nuc-line"><strong>PM:</strong> ' + (perProd(rows, function (r) { return r.project_manager || ''; }) || 'not set') + '</span>' +
+      '<span class="nuc-line"><strong>Trainer:</strong> ' + trainerHtml + '</span></span>' +
       '</summary><div class="pm-body">' +
       '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
-      pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucList(r.conversion).join(', ')) +
-      '<div class="pm-f"><span class="muted small">Proposal</span><div>' + (pl ? '<a href="' + esc(pl) + '" target="_blank" rel="noopener">Open Proposal</a>' : '<span class="muted">Link not recorded yet</span>') + '</div></div>' +
-      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
-      (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
+      '<div class="pm-f"><span class="muted small">Date Signed</span><div>' + (perProd(rows, function (r) { return r.date_signed ? fmtDate(r.date_signed) : ''; }) || '<span class="muted">Not set</span>') + '</div></div>' +
+      '<div class="pm-f"><span class="muted small">Conversion</span><div>' + (perProd(rows, function (r) { return nucList(r.conversion).join(', '); }) || '<span class="muted">Not set</span>') + '</div></div>' +
+      '<div class="pm-f"><span class="muted small">Proposal</span><div>' + linkHtml + '</div></div>' +
+      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + (notesHtml || '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
   });
   $('nucList').innerHTML = html;
