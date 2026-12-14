@@ -15,8 +15,14 @@
   var FILTER_KEY = 'ssts.filters.v1';
 
   // ---------- helpers ----------
+  // Nucleus QMS is one product: every 'Nucleus QM', 'Nucleus QMS', 'Nucleus Agency Operations' or 'Nucleus QM + Nucleus Agency Operations'
+  // is shown as 'Nucleus QMS and Agency Operations' (00, Product names; Ronn 12/13). Display only - the data is unchanged.
+  var QMS_RE = /\bNucleus\s+(?:QMS?|Agency\s+Operations)\b(?:\s*(?:\+|&|and)\s*(?:Nucleus\s+)?(?:Agency\s+Operations|QMS?)\b)?/gi;
+  // A bare 'QM' (product column, notes) is shown as 'QMS' (Ronn 12/13: 'STOP USING QM'); IDs like QM-012 are left alone.
+  function qmsName(s) { return String(s == null ? '' : s).replace(QMS_RE, 'Nucleus QMS and Agency Operations').replace(/\bQM\b(?!-\d)/g, 'QMS'); }
+  function escAttr(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function esc(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return qmsName(s).replace(/[&<>"']/g, function (c) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
     });
   }
@@ -200,7 +206,7 @@ function pmList(t) { return String(t.pm || '').split(/[,;\/]| and /i).map(functi
   function fillSelect(id, label, values) {
     var el = $(id), cur = el.value;
     el.innerHTML = '<option value="">All ' + esc(label) + '</option>' +
-      values.map(function (v) { return '<option>' + esc(v) + '</option>'; }).join('');
+      values.map(function (v) { return '<option value="' + escAttr(v) + '">' + esc(v) + '</option>'; }).join('');
     if (cur && values.indexOf(cur) >= 0) el.value = cur;
   }
   function buildFilterOptions() {
@@ -263,6 +269,34 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
     }
     return true;
   }
+  // Trainings page choice list (Ronn 12/13, 3A): which kinds of training show there. Free and Paid are Classic RMS and have their own page
+  // (Classic Free and Paid, Ronn 12/13, 4); they are off the Trainings page unless ticked. Completed shows everything (5B).
+  // Completed has its own list, every kind ticked by default (Ronn 12/13: 'Completed should have a list of all items to choose from').
+  var INC_DEFAULT = ['rms', 'qms', 'sting', 'animal'], INC_ALL = ['rms', 'qms', 'sting', 'animal', 'free', 'paid'];
+  function incKey() { return state.view === 'completed' ? 'ssts.include.completed.v1' : 'ssts.include.v1'; }
+  function trainKind(t) {
+    var c = String(t.category || '').toLowerCase();
+    if (/^free\b/.test(c)) return 'free';
+    if (/^paid\b/.test(c)) return 'paid';
+    if (/sting/.test(c)) return 'sting';
+    if (/animal/.test(c)) return 'animal';
+    if (/\bqms?\b|agency\s+operations/.test(c)) return 'qms';
+    if (/\brms\b|nucleus/.test(c)) return 'rms';
+    return 'other';
+  }
+  function incGet() {
+    var v = null; try { v = JSON.parse(localStorage.getItem(incKey()) || 'null'); } catch (e) { v = null; }
+    return Array.isArray(v) ? v : (state.view === 'completed' ? INC_ALL : INC_DEFAULT).slice();
+  }
+  function incCount() { var all = document.querySelectorAll('#incBox input[data-kind]'), on = 0; all.forEach(function (i) { if (i.checked) on++; }); $('incCount').textContent = on + ' of ' + all.length; }
+  function incShow() { var v = incGet(); document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.checked = v.indexOf(i.dataset.kind) >= 0; }); incCount(); }
+  function incSave() {
+    var v = []; document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { if (i.checked) v.push(i.dataset.kind); });
+    try { localStorage.setItem(incKey(), JSON.stringify(v)); } catch (e) { /* ignore */ }
+    incCount();
+  }
+  document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.addEventListener('change', function () { incSave(); render(); }); });
+  incShow();
   function filtered() {
     var today = todayIso(), v = {
       date: $('fDate').value || 'current', state: $('fState').value, trainer: $('fTrainer').value,
@@ -270,9 +304,12 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
       q: $('fSearch').value.trim().toLowerCase()
     };
     var lc = function (x) { return String(x || '').toLowerCase(); };
-    var page = state.view === 'completed' ? 'completed' : 'active';
+    var page = state.view === 'completed' ? 'completed' : 'active', inc = incGet();
     return state.trainings.filter(function (t) {
       if ((page === 'completed') !== COMPLETE.test(String(t.status || '').trim())) return false;
+      var kind = trainKind(t);
+      if (state.view === 'classic' && kind !== 'free' && kind !== 'paid') return false;
+      if ((state.view === 'trainings' || state.view === 'completed') && kind !== 'other' && inc.indexOf(kind) < 0) return false;
       if (!matchDate(t, page === 'completed' && v.date === 'current' ? 'all' : v.date, today)) return false;
       if (state.mine && !(t.trainer_list || []).some(function (n) { return state.mine.indexOf(lc(n)) >= 0; })) return false;
       if (v.state && lc(t.state) !== lc(v.state)) return false;
@@ -283,7 +320,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
       if (v.trainer === '__none') { if ((t.trainer_list || []).length) return false; }
       else if (v.trainer && !(t.trainer_list || []).some(function (n) { return lc(n) === lc(v.trainer); })) return false;
       if (v.q) {
-        var hay = [t.training_id, t.agency, t.agency_std, t.state, t.category, t.product, t.trainers, t.status, t.notes, t.portal_project, t.source_ref, t.pm].join(' ').toLowerCase();
+        var hay = [t.training_id, t.agency, t.agency_std, t.state, t.category, t.product, t.trainers, t.status, t.notes, t.portal_project, t.source_ref, t.pm].join(' '); hay = (hay + ' ' + qmsName(hay)).toLowerCase();
         if (hay.indexOf(v.q) < 0) return false;
       }
       return true;
@@ -292,7 +329,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
 
   // ---------- render ----------
   function render() {
-    if (state.view === 'trainings' || state.view === 'completed') renderTrainings(); else renderTrainers();
+    if (state.view === 'trainings' || state.view === 'completed' || state.view === 'classic') renderTrainings(); else renderTrainers();
   }
   function trainingRow(t, today) {
     var links = [];
@@ -325,6 +362,9 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         ? 'No trainings match these filters.' : 'No data yet — the master sheet has not been synced.') + '</div>';
       return;
     }
+    // Layout (Ronn 12/14, pages keep their own defaults): Trainings and Free and Paid Trainings start with one card per product;
+    // Completed keeps its earlier one card per agency (a row per training). The other layout is a choice on each page.
+    if (pageLayout() === 'agency') {
     var open = names.length <= 8;
     $('agencyList').innerHTML = names.map(function (n) {
       var rows = groups[n];
@@ -338,6 +378,30 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         '</summary><div class="table-wrap"><table><thead><tr>' +
         '<th>Date</th><th>Category</th><th>Product</th><th>Trainer(s)</th><th>Status</th><th>PM</th><th>Onsite/Remote</th><th>Links / ID</th>' +
         '</tr></thead><tbody>' + rows.map(function (t) { return trainingRow(t, today); }).join('') + '</tbody></table></div></details>';
+    }).join('');
+      return;
+    }
+    // One card per training (product); an agency's cards stay together, in the page's sort order (Ronn 12/13, 2A).
+    $('agencyList').innerHTML = names.map(function (n) {
+      return groups[n].map(function (t) {
+        var links = [];
+        var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
+        var pp = safeUrl(t.portal_project);
+        if (pp) links.push('<a href="' + esc(pp) + '" target="_blank" rel="noopener">Portal</a>');
+        else if (/^y(es)?$/i.test(String(t.portal_project).trim())) links.push('<span class="muted">In portal</span>');
+        else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
+        var what = t.category ? esc(t.category) : esc(t.product || ''); // title names the training once; the product is not repeated (Ronn 12/13)
+        var nx = trainNextEvent(t, today);
+        return '<details class="agency card t-card"><summary>' +
+          '<span class="agency-name">' + esc(n) + (what ? ' <span class="nuc-pg">– ' + what + '</span>' : '') + '</span>' +
+          '<span class="chip">' + esc(t.status || 'No status') + '</span>' +
+          '<span class="nuc-lines"><span class="nuc-line"><strong>Next:</strong> ' + (nx ? esc(nx.label) + ' ' + esc(fmtDate(nx.d)) + (nx.end !== nx.d ? ' to ' + esc(fmtDate(nx.end)) : '') + (nx.d <= today ? ' <span class="chip badge-now">Now</span>' : '') : '<span class="muted">No upcoming date</span>') + '</span>' +
+          '<span class="nuc-line"><strong>PM:</strong> ' + esc(t.pm || 'not set') + '</span>' +
+          '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + '</span>' +
+          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') +
+          '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span></span>' +
+          '</summary><div class="pm-body">' + notesBox(t) + '</div></details>';
+      }).join('');
     }).join('');
   }
   $('expandAll').addEventListener('click', function () { document.querySelectorAll('details.agency').forEach(function (d) { d.open = true; }); });
@@ -389,18 +453,30 @@ esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).joi
   $('trCollapse').addEventListener('click', function () { document.querySelectorAll('details.trainer').forEach(function (d) { d.open = false; }); });
 
   // ---------- tabs ----------
+  // Per-page defaults (Ronn 12/14): sort - Trainings and Free and Paid Trainings 'Next Date, then Date Signed', Completed 'Date Signed'
+  // (its default before 12/13); layout - Completed 'agency', the others 'product'. A saved My Settings sort still applies to every page.
+  var viewTouched = {}, layoutPick = {}, prefsSortSaved = false;
+  function pageSortDefault(v) { v = v || state.view; if (prefsSortSaved && typeof prefs !== 'undefined') return prefs.sort_default; return v === 'completed' ? 'signed' : v === 'classic' ? 'nextsa' : 'next'; }
+  function pageLayoutDefault(v) { v = v || state.view; return v === 'trainings' ? 'product' : 'agency'; } // Free and Paid Trainings: one card per agency (Ronn 12/14)
+  function pageLayout() { return layoutPick[state.view] || pageLayoutDefault(); }
   function setView(v) {
     state.view = v;
+    if (!viewTouched[v] && $('fSort')) $('fSort').value = pageSortDefault(v);
+    if ($('fLayout')) $('fLayout').value = pageLayout();
     document.querySelectorAll('.tab').forEach(function (b) {
       var on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-selected', on);
     });
-    $('trainingsView').hidden = v !== 'trainings' && v !== 'completed';
+    $('trainingsView').hidden = v !== 'trainings' && v !== 'completed' && v !== 'classic';
+    $('incBox').hidden = v !== 'trainings' && v !== 'completed';
+    incShow();
     $('trainersView').hidden = v !== 'trainers';
     if (location.hash !== '#' + v && !/access_token|type=/.test(location.hash)) history.replaceState(null, '', '#' + v);
     if (state.loaded) render();
   }
+  $('fSort').addEventListener('change', function () { viewTouched[state.view] = true; });
+  $('fLayout').addEventListener('change', function () { layoutPick[state.view] = $('fLayout').value; render(); });
   document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
-  setView({ '#trainers': 'trainers', '#completed': 'completed' }[location.hash] || 'trainings');
+  setView({ '#trainers': 'trainers', '#completed': 'completed', '#classic': 'classic' }[location.hash] || 'trainings');
 // ---------- Face ID / passkey sign-in and Help (added 2026-11-15) ----------
 var canPasskey = !!(window.PublicKeyCredential && sb.auth.signInWithPasskey && sb.auth.registerPasskey);
 if (!canPasskey) { $('passkeyBtn').hidden = true; $('passkeySetup').hidden = true; }
@@ -484,7 +560,7 @@ b.addEventListener('click', function () { applyTheme(b.dataset.themeChoice); });
 });
 applyTheme();
 
-var PAGE_NAMES = { trainings: 'Trainings', trainers: 'Trainers', users: 'Users', settings: 'My Settings' };
+var PAGE_NAMES = { trainings: 'Trainings', classic: 'Free and Paid Trainings', trainers: 'Trainers', users: 'Users', settings: 'My Settings' };
 function openMenu(on) {
 $('menuPanel').hidden = !on;
 $('menuBtn').setAttribute('aria-expanded', on ? 'true' : 'false');
@@ -584,11 +660,12 @@ if (on) loadPm();
 PAGE_NAMES.nuc = 'Nucleus Projects';
 var nucState = { rows: [], loaded: false };
 // Product names (Ronn 12/8): first letter of each word capitalized; STING all caps (acronym); RMS and QM stay as acronyms.
-var NUC_ORDER = ['Nucleus RMS', 'Nucleus QM', 'Nucleus Agency Operations', 'Nucleus STING', 'Nucleus Animal Services', 'Nucleus Lost and Found'];
+// 'Nucleus QM' is shown as 'Nucleus QMS and Agency Operations' (Ronn 12/13, 3A); order is Ronn's title order.
+var NUC_ORDER = ['Nucleus RMS', 'Nucleus QMS and Agency Operations', 'Nucleus STING', 'Nucleus Animal Services', 'Nucleus Lost and Found'];
 function nucProduct(s) {
   var k = String(s || '').trim().replace(/^nucleus\s+/i, '').toLowerCase();
   if (!k) return '';
-  var known = { 'rms': 'Nucleus RMS', 'qm': 'Nucleus QM', 'qms': 'Nucleus QM', 'agency operations': 'Nucleus Agency Operations', 'agency ops': 'Nucleus Agency Operations',
+  var known = { 'rms': 'Nucleus RMS', 'qm': 'Nucleus QMS and Agency Operations', 'qms': 'Nucleus QMS and Agency Operations', 'agency operations': 'Nucleus QMS and Agency Operations', 'agency ops': 'Nucleus QMS and Agency Operations', 'qms and agency operations': 'Nucleus QMS and Agency Operations',
     'sting': 'Nucleus STING', 'animal services': 'Nucleus Animal Services', 'animal control': 'Nucleus Animal Services',
     'lost and found': 'Nucleus Lost and Found' };
   if (known[k]) return known[k];
@@ -619,7 +696,7 @@ function nucNext(r, today) {
 // Nothing is worked out beyond the labels the trackers wrote; if no product has a date, the tile shows Date signed.
 var NUC_GROUPS = [
   { name: 'Nucleus RMS', hubs: ['Nucleus RMS'], re: /^nucleus\s+rms\b/i },
-  { name: 'Nucleus QM and Nucleus Agency Operations', hubs: ['Nucleus QM', 'Nucleus Agency Operations'], re: /^nucleus\s+(qms?|agency\s+operations)\b/i },
+  { name: 'Nucleus QMS and Agency Operations', hubs: ['Nucleus QMS and Agency Operations'], re: /^nucleus\s+(qms?|agency\s+operations)\b/i },
   { name: 'Nucleus Animal Services', hubs: ['Nucleus Animal Services'], re: /^nucleus\s+animal\s+services\b/i },
   { name: 'Nucleus STING', hubs: ['Nucleus STING'], re: /^nucleus\s+sting\b/i },
   { name: 'Nucleus Lost and Found', hubs: ['Nucleus Lost and Found'], re: /^nucleus\s+lost\s+and\s+found\b/i }
@@ -634,9 +711,11 @@ function nucIso(s) {
 function nucGroupOf(r) { var pg = String(r.product_group || '').trim(); if (!pg) return null; return NUC_GROUPS.filter(function (g) { return g.re.test(pg); })[0] || { name: pg, hubs: [], re: /^$/ }; }
 function nucDateLines(r) {
   var today = nucToday(), hubs = nucHubs(r), dates = nucDates(r), up = [], none = [], live = [], only = nucGroupOf(r);
-  (only ? [only] : NUC_GROUPS).forEach(function (g) {
-    if (!only && !g.hubs.some(function (h) { return hubs.indexOf(h) >= 0; })) return;
-    if (only && r.live_date) {
+  // Each product on the tile gets its own line (Ronn 12/13: 'each product gets its own line').
+  var gs = NUC_GROUPS.filter(function (g) { return g.hubs.some(function (h) { return hubs.indexOf(h) >= 0; }); });
+  if (!gs.length) gs = only ? [only] : [];
+  gs.forEach(function (g, gi) {
+    if (only && r.live_date && gi === 0) {
       var li = nucIso(r.live_date);
       live.push({ k: li || String(r.live_date), h: '<strong>' + esc(g.name) + ':</strong> Live ' + esc(li ? fmtDate(li) : String(r.live_date)) });
     }
@@ -644,7 +723,7 @@ function nucDateLines(r) {
     var next = mine.filter(function (d) { return d.end >= today; }).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; })[0];
     var gl = mine.filter(function (d) { return d.end < today && /go\s*live/i.test(d.label); }).sort(function (x, y) { return x.end < y.end ? 1 : -1; })[0];
     if (next) up.push({ k: next.start, h: '<strong>' + esc(g.name) + ':</strong> ' + esc(next.label || 'Date') + ' ' + esc(nucRange(next)) });
-    else if (only && r.live_date) { /* the Live line above stands in for a passed Go Live */ }
+    else if (only && r.live_date && gi === 0) { /* the Live line above stands in for a passed Go Live */ }
     else if (gl) live.push({ k: gl.end, h: '<strong>' + esc(g.name) + ':</strong> Go Live ' + esc(nucRange(gl)) });
     else none.push({ k: '', h: '<strong>' + esc(g.name) + ':</strong> <span class="muted">No upcoming date</span>' });
   });
@@ -662,6 +741,7 @@ function nucTrainer(r) {
     var m = p.match(/^([^:]+):\s*(.+)$/);
     if (!m) return p;
     var lbl = m[1].trim();
+    if (/^nucleus\s+(qms?|agency\s+operations)\b/i.test(lbl)) lbl = 'Nucleus QMS and Agency Operations';
     return (/^nucleus\b/i.test(lbl) ? lbl : nucProduct(lbl)) + ': ' + m[2].trim();
   }).filter(String).join('; ');
 }
@@ -698,10 +778,12 @@ function renderNuc() {
     if (ss && lc(r.status || 'Not set') !== lc(ss)) return false;
     if (pm && lc(r.project_manager) !== lc(pm)) return false;
     if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
-    if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].join(' ').toLowerCase().indexOf(q) < 0) return false;
+    if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].map(function (x) { return String(x == null ? '' : x) + ' ' + qmsName(x); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
-  var mode = $('nucSort').value || 'next', today = nucToday();
+  // Layout (Ronn 12/14): default one card per agency; one card per product is a choice.
+  if (($('nucLayout').value || 'agency') === 'product') {
+  var mode = $('nucSort').value || 'agency', today = nucToday();
   list.forEach(function (r) { r._next = nucNext(r, today); });
   // Default sort keeps each agency's entries together (Ronn 12/10, 1A): an agency is placed by its
   // soonest upcoming date (or, with none, its oldest date signed); its own entries follow in the same order.
@@ -719,10 +801,12 @@ function renderNuc() {
     if (as && bs) return as < bs ? -1 : as > bs ? 1 : tie;
     if (as) return -1; if (bs) return 1; return tie;
   };
+  // Agency A-Z (the default, Ronn 12/13) and State A-Z: an agency's own tiles go in product order (Ronn 12/13, 2B).
+  var pOrd = function (r) { var g = nucGroupOf(r), n = g ? g.name : (nucHubs(r)[0] || ''); var i = NUC_ORDER.indexOf(n); return i < 0 ? 99 : i; };
   list.sort(function (a, b) {
     var ag = String(a.agency).localeCompare(String(b.agency));
-    if (mode === 'agency') return ag || String(a.state).localeCompare(String(b.state));
-    if (mode === 'state') return String(a.state).localeCompare(String(b.state)) || ag;
+    if (mode === 'agency') return ag || String(a.state).localeCompare(String(b.state)) || pOrd(a) - pOrd(b);
+    if (mode === 'state') return String(a.state).localeCompare(String(b.state)) || ag || pOrd(a) - pOrd(b);
     var ka = nucKey(a), kb = nucKey(b);
     if (ka !== kb) { var ga = grp[ka], gb = grp[kb]; return cmpOne(ga.n, gb.n, ga.s, gb.s, ag || String(a.state).localeCompare(String(b.state))); }
     return cmpOne(a._next ? a._next.start : '', b._next ? b._next.start : '', a.date_signed || '', b.date_signed || '', String(a.product_group || '').localeCompare(String(b.product_group || '')));
@@ -735,26 +819,113 @@ function renderNuc() {
     var s = r.state || 'No state';
     if (mode === 'state' && s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
     var notes = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
+    // Tile order (Ronn 12/13, 1A - the same order with one or several tiles per agency): title, next training event (one line per product),
+    // PM, trainer, then (tap) all calendar dates, date signed, conversion, proposal link on its own line, notes.
+    var tProds = nucHubs(r).map(function (p) { return p.replace(/^Nucleus\s+/, ''); });
+    var tTitle = tProds.length ? 'Nucleus ' + tProds.join(', ') : (r.product_group ? String(r.product_group) : '');
+    var pl = safeUrl(r.proposal_link);
+    var cal = nucDates(r).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
     html += '<details class="agency card"><summary>' +
-      '<span class="agency-name">' + esc(r.agency) + (r.product_group ? ' <span class="nuc-pg">\u2013 ' + esc(r.product_group) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
+      '<span class="agency-name">' + esc(r.agency) + (tTitle ? ' <span class="nuc-pg">– ' + esc(tTitle) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
       '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
       nucDateLines(r) +
-      '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + (r.date_signed ? ' · Signed ' + fmtDate(r.date_signed) : '') + (nucTrainer(r) ? ' · Trainer: ' + esc(nucTrainer(r)) : '') + '</span>' +
-      '<span class="nuc-prods">' + (nucHubs(r).length ? nucHubs(r).map(function (p) { return '<span class="chip">' + esc(p) + '</span>'; }).join('') : '<span class="muted small">Products not set</span>') + '</span>' +
+      '<span class="nuc-lines"><span class="nuc-line"><strong>PM:</strong> ' + esc(r.project_manager || 'not set') + '</span>' +
+      '<span class="nuc-line"><strong>Trainer:</strong> ' + (nucTrainer(r) ? esc(nucTrainer(r)) : '<span class="muted">not named yet</span>') + '</span></span>' +
       '</summary><div class="pm-body">' +
-      pmField('Products', nucHubs(r).join(', ')) + pmField('Trainer', nucTrainer(r)) + pmField('Calendar Dates', r.calendar_dates) + pmField('Conversion', nucList(r.conversion).join(', ')) + pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') +
+      '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
+      pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucList(r.conversion).join(', ')) +
+      '<div class="pm-f"><span class="muted small">Proposal</span><div>' + (pl ? '<a href="' + esc(pl) + '" target="_blank" rel="noopener">Open Proposal</a>' : '<span class="muted">Link not recorded yet</span>') + '</div></div>' +
       '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
       (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
   });
   $('nucList').innerHTML = html;
+  return;
+  }
+  var mode = $('nucSort').value || 'agency', today = nucToday();
+  // ONE card per agency, one line per product (00 'Nucleus Projects page shows one card per agency'; Ronn 12/13).
+  // Card order (Ronn 12/13, 1A): title, next training event (a line per product), PM, trainer; tap: all calendar dates, date signed, conversion, proposal link, notes.
+  var pName = function (r) { var g = nucGroupOf(r); return g ? g.name : (nucHubs(r).join(', ') || 'Nucleus'); };
+  var pOrd = function (r) { var i = NUC_ORDER.indexOf(pName(r)); return i < 0 ? 99 : i; };
+  var nextOf = function (r) { var n = nucNext(r, today); return n ? n.start : ''; };
+  var nextText = function (r) {
+    var g = nucGroupOf(r), n = nucNext(r, today);
+    if (n) return esc((g ? n.label.replace(g.re, '').trim() : n.label) || 'Date') + ' ' + esc(nucRange(n));
+    if (r.live_date) { var li = nucIso(r.live_date); return 'Live ' + esc(li ? fmtDate(li) : String(r.live_date)); }
+    return '<span class="muted">No upcoming date</span>';
+  };
+  var cards = {}, keys = [];
+  list.forEach(function (r) {
+    var k = String(r.state || '') + '|' + String(r.agency || '');
+    if (!cards[k]) { cards[k] = { agency: r.agency, state: r.state, rows: [], n: '', s: '' }; keys.push(k); }
+    var c = cards[k], n = nextOf(r), sg = nucIso(r.date_signed) || String(r.date_signed || '');
+    c.rows.push(r);
+    if (n && (!c.n || n < c.n)) c.n = n;
+    if (sg && (!c.s || sg < c.s)) c.s = sg;
+  });
+  var byNext = function (x, y) { return x.n && y.n ? (x.n < y.n ? -1 : x.n > y.n ? 1 : 0) : x.n ? -1 : y.n ? 1 : x.s && y.s ? (x.s < y.s ? -1 : x.s > y.s ? 1 : 0) : x.s ? -1 : y.s ? 1 : 0; };
+  keys.forEach(function (k) {
+    cards[k].rows.sort(function (a, b) {
+      if (mode === 'next') return byNext({ n: nextOf(a), s: nucIso(a.date_signed) }, { n: nextOf(b), s: nucIso(b.date_signed) }) || pOrd(a) - pOrd(b);
+      return pOrd(a) - pOrd(b); // Agency A-Z / State A-Z: product order (Ronn 12/13, 2B)
+    });
+  });
+  keys.sort(function (ka, kb) {
+    var x = cards[ka], y = cards[kb], ag = String(x.agency).localeCompare(String(y.agency)), st = String(x.state).localeCompare(String(y.state));
+    if (mode === 'agency') return ag || st;
+    if (mode === 'state') return st || ag;
+    return byNext(x, y) || ag || st;
+  });
+  var all = nucState.rows.length;
+  $('nucSummary').textContent = keys.length + ' agenc' + (keys.length === 1 ? 'y' : 'ies') + ' · ' + list.length + ' product' + (list.length === 1 ? '' : 's') + (list.length !== all ? ' (of ' + all + ')' : '');
+  if (!keys.length) { $('nucList').innerHTML = '<div class="empty card">' + (all ? 'No projects match these filters.' : 'No Nucleus projects yet - the master sheet has not been synced.') + '</div>'; return; }
+  var one = function (vals) { return uniq(vals.filter(String)); };
+  var perProd = function (rows, f) { // one line if every product has the same value, else one line per product
+    var v = one(rows.map(f));
+    if (v.length <= 1) return v.length ? esc(v[0]) : '';
+    return rows.map(function (r) { var x = f(r); return x ? '<div><strong>' + esc(pName(r)) + ':</strong> ' + esc(x) + '</div>' : ''; }).join('');
+  };
+  var html = '', cur = null;
+  keys.forEach(function (k) {
+    var c = cards[k], rows = c.rows, s = c.state || 'No state';
+    if (mode === 'state' && s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
+    var prods = NUC_ORDER.filter(function (p) { return rows.some(function (r) { return pName(r) === p || nucHubs(r).indexOf(p) >= 0; }); });
+    rows.forEach(function (r) { var p = pName(r); if (prods.indexOf(p) < 0 && NUC_ORDER.indexOf(p) < 0) prods.push(p); });
+    var title = prods.length ? 'Nucleus ' + prods.map(function (p) { return p.replace(/^Nucleus\s+/, ''); }).join(', ') : '';
+    var trainers = rows.map(function (r) { return nucTrainer(r).replace(/^[^:]+:\s*/, ''); });
+    var trainerHtml = one(trainers).length <= 1 ? (one(trainers)[0] ? esc(one(trainers)[0]) : '<span class="muted">not named yet</span>')
+      : rows.map(function (r, i) { return trainers[i] ? '<div><strong>' + esc(pName(r)) + ':</strong> ' + esc(trainers[i]) + '</div>' : ''; }).join('');
+    var cal = [].concat.apply([], rows.map(nucDates)).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
+    var links = rows.map(function (r) { return safeUrl(r.proposal_link); });
+    var linkHtml = one(links).length === 0 ? '<span class="muted">Link not recorded yet</span>'
+      : one(links).length === 1 ? '<a href="' + esc(one(links)[0]) + '" target="_blank" rel="noopener">Open Proposal</a>'
+      : rows.map(function (r, i) { return links[i] ? '<div><strong>' + esc(pName(r)) + ':</strong> <a href="' + esc(links[i]) + '" target="_blank" rel="noopener">Open Proposal</a></div>' : ''; }).join('');
+    var notesHtml = rows.map(function (r) {
+      var ns = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
+      if (!ns.length) return '';
+      return (rows.length > 1 ? '<div class="small"><strong>' + esc(pName(r)) + '</strong></div>' : '') + ns.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('');
+    }).join('');
+    html += '<details class="agency card"><summary>' +
+      '<span class="agency-name">' + esc(c.agency) + (title ? ' <span class="nuc-pg">– ' + esc(title) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(c.state || '') + '</span>' : '') + '</span>' +
+      '<span class="nuc-lines">' + rows.map(function (r) { return '<span class="nuc-line"><strong>' + esc(pName(r)) + '</strong> <span class="chip badge-now">' + esc(r.status || 'Not set') + '</span> ' + nextText(r) + '</span>'; }).join('') + '</span>' +
+      '<span class="nuc-lines"><span class="nuc-line"><strong>PM:</strong> ' + (perProd(rows, function (r) { return r.project_manager || ''; }) || 'not set') + '</span>' +
+      '<span class="nuc-line"><strong>Trainer:</strong> ' + trainerHtml + '</span></span>' +
+      '</summary><div class="pm-body">' +
+      '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
+      '<div class="pm-f"><span class="muted small">Date Signed</span><div>' + (perProd(rows, function (r) { return r.date_signed ? fmtDate(r.date_signed) : ''; }) || '<span class="muted">Not set</span>') + '</div></div>' +
+      '<div class="pm-f"><span class="muted small">Conversion</span><div>' + (perProd(rows, function (r) { return nucList(r.conversion).join(', '); }) || '<span class="muted">Not set</span>') + '</div></div>' +
+      '<div class="pm-f"><span class="muted small">Proposal</span><div>' + linkHtml + '</div></div>' +
+      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + (notesHtml || '<span class="muted">None</span>') + '</div></div>' +
+      '</div></details>';
+  });
+  $('nucList').innerHTML = html;
 }
-['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSort'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
+['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSort', 'nucLayout'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
 $('nucSearch').addEventListener('input', renderNuc);
-$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucSort').value = nucSortDefault(); nucSortTouched = false; renderNuc(); });
+$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucLayout').value = 'agency'; $('nucSort').value = nucSortDefault(); nucSortTouched = false; renderNuc(); });
 // Default sort for this page is set in My Settings (Ronn 12/9, 5A); the page's Sort list changes it just for now.
 var nucSortTouched = false;
-function nucSortDefault() { var v = (typeof prefs !== 'undefined' && prefs.nuc_sort) || 'next'; return /^(next|agency|state)$/.test(v) ? v : 'next'; }
+function nucSortDefault() { var v = (typeof prefs !== 'undefined' && prefs.nuc_sort) || 'agency'; return /^(next|agency|state)$/.test(v) ? v : 'agency'; }
 $('nucSort').addEventListener('change', function () { nucSortTouched = true; });
 document.querySelectorAll('.tab').forEach(function (b) {
   b.addEventListener('click', function () {
@@ -792,6 +963,7 @@ else saveTheme();
 // Sort fields come from new master-sheet date columns (requested from the Compiler, 1A); until they exist, items without the date go last, by start date.
 var SORTS = {
 next: { label: 'Next Date, then Date Signed' },
+nextsa: { label: 'Next Date, then Date Signed, then Date Assigned' },
 alpha: { label: 'Alphabetical' },
 signed: { label: 'Date Signed', f: 'date_signed' },
 assigned: { label: 'Date Assigned', f: 'date_assigned' },
@@ -801,7 +973,7 @@ user: { label: 'User Training', f: 'user_training_date' },
 golive: { label: 'Go Live', f: 'go_live_date' }
 };
 var COMPLETE = /^(completed?|closed)$/i; // Completed page = Complete or Closed (Ronn 11/15, 3A)
-var prefs = { sort_default: 'next', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'next' };
+var prefs = { sort_default: 'next', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'agency' };
 var lastChange = null;
 var me = { id: null, email: '', admin: false };
 state.mine = null;
@@ -815,16 +987,18 @@ function sortKey(t) { var s = SORTS[$('fSort').value]; return s && s.f ? String(
 function sortDir() { return $('fSortDir').value === 'desc' ? -1 : 1; }
 // Default sort (Ronn 12/13): next upcoming scheduled date (Kickoff Meeting, Admin Training, User Training, Go Live or the training dates;
 // a range counts until its last day), then, with nothing scheduled, date signed. Agencies are placed by their first entry, so each agency's entries stay together.
-function trainNext(t, today) {
+// Next or current event only (Ronn 12/13): Kickoff Meeting, Admin Training, User Training, Go Live; the overall start-end span
+// is used only when a training has none of those (Free / Paid trainings).
+function trainEvents(t) {
 var c = [];
-TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) { var x = String(v).slice(0, 10); c.push({ d: x, end: x }); } });
-var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s;
-if (s || e) c.push({ d: s || e, end: e || s });
-var up = c.filter(function (x) { return x.end >= today; }).map(function (x) { return x.d; }).sort();
-return up[0] || '';
+TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) { var x = String(v).slice(0, 10); c.push({ d: x, end: x, label: m[1] }); } });
+if (!c.length) { var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s; if (s || e) c.push({ d: s || e, end: e || s, label: 'Training' }); }
+return c;
 }
+function trainNextEvent(t, today) { return trainEvents(t).filter(function (x) { return x.end >= today; }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; })[0] || null; }
+function trainNext(t, today) { var n = trainNextEvent(t, today); return n ? n.d : ''; }
 function cmpTrain(a, b) {
-if ($('fSort').value === 'next') {
+if ($('fSort').value === 'next' || $('fSort').value === 'nextsa') {
 var dn = sortDir(), today = todayIso(), na = trainNext(a, today), nb = trainNext(b, today);
 if (na && nb && na !== nb) return na < nb ? -dn : dn;
 if (na && !nb) return -1;
@@ -834,6 +1008,13 @@ var sa = String(a.date_signed || '').slice(0, 10), sg = String(b.date_signed || 
 if (sa && sg && sa !== sg) return sa < sg ? -dn : dn;
 if (sa && !sg) return -1;
 if (!sa && sg) return 1;
+// Free and Paid Trainings (Ronn 12/14): most Free trainings have no signed date - then the date assigned.
+if (!sa && !sg && $('fSort').value === 'nextsa') {
+var xa = String(a.date_assigned || '').slice(0, 10), xb = String(b.date_assigned || '').slice(0, 10);
+if (xa && xb && xa !== xb) return xa < xb ? -dn : dn;
+if (xa && !xb) return -1;
+if (!xa && xb) return 1;
+}
 }
 return (a.start_date || '9999').localeCompare(b.start_date || '9999');
 }
@@ -890,11 +1071,8 @@ return '<div class="nentry"><div class="ndate">' + (e.iso ? esc(fmtDate(e.iso)) 
 // Title, then the date line (next upcoming date and what it is; else Date signed), then notes (Ronn 12/9, 4A 5A).
 var TRAIN_DATES = [['kickoff_date', 'Kickoff Meeting'], ['admin_training_date', 'Admin Training'], ['user_training_date', 'User Training'], ['go_live_date', 'Go Live']];
 function trainHead(t) {
-var today = todayIso(), c = [];
-TRAIN_DATES.forEach(function (m) { var v = t[m[0]]; if (v) c.push({ d: String(v).slice(0, 10), label: m[1] }); });
-var s = t.start_date ? String(t.start_date).slice(0, 10) : '', e = t.end_date ? String(t.end_date).slice(0, 10) : s;
-if (s || e) c.push({ d: s || e, end: e || s, label: 'Training' });
-var next = c.filter(function (x) { return (x.end || x.d) >= today; }).sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; })[0];
+var today = todayIso();
+var next = trainNextEvent(t, today);
 var line = next ? esc(next.label) + ' ' + esc(fmtDate(next.d)) + (next.end && next.end !== next.d ? ' to ' + esc(fmtDate(next.end)) : '')
   : t.date_signed ? 'Signed ' + esc(fmtDate(String(t.date_signed).slice(0, 10))) : '<span class="muted">No upcoming date</span>';
 var title = [t.category, t.product].filter(Boolean).map(esc).join(' \u00b7 ');
@@ -910,7 +1088,7 @@ d.hidden = !d.hidden; tr.classList.toggle('open', !d.hidden);
 // Reset = put the last changed control back to its default; Reset all = your default settings.
 function defaultFor(id) {
 if (id === 'fDate') return 'current';
-if (id === 'fSort') return prefs.sort_default;
+if (id === 'fSort') { viewTouched[state.view] = false; return pageSortDefault(); }
 if (id === 'fSortDir') return prefs.sort_dir;
 return '';
 }
@@ -922,12 +1100,16 @@ else { $(lastChange).value = defaultFor(lastChange); toggleRange(); saveFilters(
 lastChange = null;
 });
 $('clearFilters').addEventListener('click', function () {
-$('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
+try { localStorage.removeItem(incKey()); } catch (e) { /* ignore */ }
+incShow();
+viewTouched[state.view] = false; delete layoutPick[state.view]; $('fLayout').value = pageLayout();
+$('fSort').value = pageSortDefault(); $('fSortDir').value = prefs.sort_dir;
 lastChange = null; saveFilters(); setMine(null);
 });
 (function () { // first visit on this device: start from the default order
 var saved = null; try { saved = JSON.parse(localStorage.getItem(FILTER_KEY) || 'null'); } catch (e) { saved = null; }
-if (!saved || !saved.fSort) { $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir; }
+$('fSort').value = pageSortDefault(); // each page starts with its own default sort (Ronn 12/14)
+if (!saved || !saved.fSort) { $('fSortDir').value = prefs.sort_dir; }
 // One time per device (Ronn 12/13): the old default 'Date signed' saved on this device moves to the new default.
 try { if (!localStorage.getItem('ts-sort-next-1')) { localStorage.setItem('ts-sort-next-1', '1'); if (saved && saved.fSort === 'signed') { $('fSort').value = 'next'; saveFilters(); } } } catch (e) { /* ignore */ }
 })();
@@ -935,7 +1117,7 @@ try { if (!localStorage.getItem('ts-sort-next-1')) { localStorage.setItem('ts-so
 // My defaults (saved with the account)
 function showPrefs() { $('dSort').value = prefs.sort_default; $('dSortDir').value = prefs.sort_dir; $('dNotes').value = prefs.notes_order; $('dNucSort').value = nucSortDefault(); if (!nucSortTouched) $('nucSort').value = nucSortDefault(); }
 function savePrefs() {
-prefs = { sort_default: $('dSort').value, sort_dir: $('dSortDir').value, notes_order: $('dNotes').value, nuc_sort: $('dNucSort').value };
+prefs = { sort_default: $('dSort').value, sort_dir: $('dSortDir').value, notes_order: $('dNotes').value, nuc_sort: $('dNucSort').value }; prefsSortSaved = true;
 if (!nucSortTouched) $('nucSort').value = nucSortDefault();
 var m = $('dMsg'); m.textContent = 'Saving…';
 if (!me.id) { m.textContent = 'Not saved: not signed in.'; return; }
@@ -1013,8 +1195,9 @@ sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order,nuc_sort')
 if (r.error || !r.data) return;
 var hadDefault = $('fSort').value === prefs.sort_default && $('fSortDir').value === prefs.sort_dir;
 prefs = { sort_default: r.data.sort_default || prefs.sort_default, sort_dir: r.data.sort_dir || prefs.sort_dir, notes_order: r.data.notes_order || prefs.notes_order, nuc_sort: r.data.nuc_sort || prefs.nuc_sort };
+prefsSortSaved = !!r.data.sort_default;
 showPrefs();
-if (hadDefault) { $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir; saveFilters(); }
+if (hadDefault && !viewTouched[state.view]) { $('fSort').value = pageSortDefault(); $('fSortDir').value = prefs.sort_dir; saveFilters(); }
 if (state.loaded) render();
 });
 });
@@ -2047,7 +2230,7 @@ function vaEnter(email) {
     me.email = lcs(p.email); me.admin = p.admin === true;
     state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
     var s = p.settings || {};
-    prefs = { sort_default: s.sort_default || 'next', sort_dir: s.sort_dir || 'asc', notes_order: s.notes_order || 'newest', nuc_sort: s.nuc_sort || 'next' };
+    prefs = { sort_default: s.sort_default || 'next', sort_dir: s.sort_dir || 'asc', notes_order: s.notes_order || 'newest', nuc_sort: s.nuc_sort || 'agency' };
     nucSortTouched = false; showPrefs();
     $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
     spTouched = {}; spApplyDefaults(p.search_open || null);
@@ -2096,4 +2279,11 @@ sb.auth.onAuthStateChange(function (event, session) {
   if (!session) { cards = { list: [], reasons: [], exp: {}, shares: {}, loaded: false }; $('cardCounts').innerHTML = ''; $('tileCount').hidden = true; return; }
   if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') setTimeout(loadCards, 800);
 });
+})();
+
+// About in Help shows the version (Ronn 12/13): read from this script's ?v= in the page.
+(function () {
+  var s = document.querySelector('script[src*="app"][src*="v="]');
+  var m = s ? String(s.getAttribute('src')).match(/[?&]v=([^&]+)/) : null;
+  var el = document.getElementById('appVersion'); if (el) el.textContent = m ? m[1] : 'not known';
 })();
