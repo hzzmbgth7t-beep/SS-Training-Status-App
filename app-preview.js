@@ -835,8 +835,8 @@ function renderNuc() {
       '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
       pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucList(r.conversion).join(', ')) +
       '<div class="pm-f"><span class="muted small">Proposal</span><div>' + (pl ? '<a href="' + esc(pl) + '" target="_blank" rel="noopener">Open Proposal</a>' : '<span class="muted">Link not recorded yet</span>') + '</div></div>' +
-      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
-      (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + appNotesBlock('nucleus', noteKeyNuc(r)) + '</div></div>' +
+      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + appNotesBlock('nucleus', noteKeyNuc(r)) +
+      (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
   });
   $('nucList').innerHTML = html;
@@ -904,7 +904,7 @@ function renderNuc() {
       var ns = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
       var an = appNotesBlock('nucleus', noteKeyNuc(r));
       if (!ns.length && !an) return '';
-      return (rows.length > 1 ? '<div class="small"><strong>' + esc(pName(r)) + '</strong></div>' : '') + ns.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') + an;
+      return (rows.length > 1 ? '<div class="small"><strong>' + esc(pName(r)) + '</strong></div>' : '') + an + ns.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('');
     }).join('');
     html += '<details class="agency card"><summary>' +
       '<span class="agency-name">' + esc(c.agency) + (title ? ' <span class="nuc-pg">– ' + esc(title) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(c.state || '') + '</span>' : '') + '</span>' +
@@ -1192,9 +1192,10 @@ if (t.source) f.push('Source: ' + esc(t.source) + (t.source_ref ? ' (' + esc(t.s
 if (t.last_updated) f.push('Last updated: ' + esc(fmtDate(String(t.last_updated).slice(0, 10))));
 var ents = noteEntries(t);
 return '<div class="nbox">' + trainHead(t) + (f.length ? '<div class="nfields">' + f.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
+appNotesBlock('training', t.training_id) + // App Notes at the top of the note list (Ronn 12/14)
 (ents.length ? ents.map(function (e) {
 return '<div class="nentry"><div class="ndate">' + (e.iso ? esc(fmtDate(e.iso)) : '<span class="muted">Undated</span>') + '</div><div class="ntext">' + esc(e.text) + '</div></div>';
-}).join('') : '<div class="muted small">No notes.</div>') + appNotesBlock('training', t.training_id) + '</div>';
+}).join('') : '<div class="muted small">No notes.</div>') + '</div>';
 }
 // Title, then the date line (next upcoming date and what it is; else Date signed), then notes (Ronn 12/9, 4A 5A).
 var TRAIN_DATES = [['kickoff_date', 'Kickoff Meeting'], ['admin_training_date', 'Admin Training'], ['user_training_date', 'User Training'], ['go_live_date', 'Go Live']];
