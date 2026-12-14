@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-13b">
+<link rel="stylesheet" href="styles.css?v=2026-12-13c">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -649,7 +649,7 @@ details.trainer{padding:0}
       <li><strong>PM</strong>: one project manager's items. A training with two PMs (for example "Travis Pruitt, Ronn Brigman") shows under each of them.</li>
       <li><strong>Trainer</strong>: one trainer's items, or <em>Unassigned</em> for items with no trainer yet.</li>
       <li><strong>Search</strong>: any word in the agency, notes, product, status or portal number.</li>
-      <li><strong>Sort</strong> and <strong>Order</strong>: list agencies alphabetically or by Date signed, Date assigned, Kickoff Meeting, Admin Training, User Training or Go Live. Items without that date go last, by start date. (These dates appear once they are added to the master sheet.)</li>
+      <li><strong>Sort</strong> and <strong>Order</strong>: the default is <em>Next Date, then Date Signed</em> - agencies with an upcoming scheduled date (Kickoff Meeting, Admin Training, User Training, Go Live or the training dates) come first, soonest first; a date counts until its last day has passed. Then agencies with nothing scheduled, by date signed. Each agency's trainings stay together, in the same order. You can also list agencies alphabetically or by Date signed, Date assigned, Kickoff Meeting, Admin Training, User Training or Go Live. Items without that date go last, by start date. (These dates appear once they are added to the master sheet.)</li>
       <li><strong>Reset</strong> (inside the search area): puts the last thing you changed back to its default. <strong>Reset</strong> on the <em>Search and Sort</em> bar: goes back to your default settings (all filters cleared, your default order, everyone's projects).</li>
       <li><strong>Show My Projects</strong>: only items where you are a trainer (your sign-in email must be on the master sheet's Trainers tab). Tap again for everyone. Admins see <strong>Select Trainer(s)</strong> instead: tick one or more trainers and tap <em>Show</em>. The choice applies on every page.</li>
     </ul>
@@ -747,6 +747,6 @@ details.trainer{padding:0}
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-13b"></script>
+<script src="app.js?v=2026-12-13c"></script>
 </body>
 </html>
