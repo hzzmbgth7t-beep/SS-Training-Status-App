@@ -362,6 +362,25 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         ? 'No trainings match these filters.' : 'No data yet — the master sheet has not been synced.') + '</div>';
       return;
     }
+    // Layout (Ronn 12/14, pages keep their own defaults): Trainings and Free and Paid Trainings start with one card per product;
+    // Completed keeps its earlier one card per agency (a row per training). The other layout is a choice on each page.
+    if (pageLayout() === 'agency') {
+    var open = names.length <= 8;
+    $('agencyList').innerHTML = names.map(function (n) {
+      var rows = groups[n];
+      var st = uniq(rows.map(function (t) { return t.state; })).join(', ');
+      var cats = uniq(rows.map(function (t) { return t.category; }));
+      return '<details class="agency card"' + (open ? ' open' : '') + '><summary>' +
+        '<span class="agency-name">' + esc(n) + '</span>' +
+        (st ? '<span class="chip">' + esc(st) + '</span>' : '') +
+        '<span class="muted small">' + rows.length + ' training' + (rows.length === 1 ? '' : 's') + '</span>' +
+        cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') +
+        '</summary><div class="table-wrap"><table><thead><tr>' +
+        '<th>Date</th><th>Category</th><th>Product</th><th>Trainer(s)</th><th>Status</th><th>PM</th><th>Onsite/Remote</th><th>Links / ID</th>' +
+        '</tr></thead><tbody>' + rows.map(function (t) { return trainingRow(t, today); }).join('') + '</tbody></table></div></details>';
+    }).join('');
+      return;
+    }
     // One card per training (product); an agency's cards stay together, in the page's sort order (Ronn 12/13, 2A).
     $('agencyList').innerHTML = names.map(function (n) {
       return groups[n].map(function (t) {
@@ -434,8 +453,16 @@ esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).joi
   $('trCollapse').addEventListener('click', function () { document.querySelectorAll('details.trainer').forEach(function (d) { d.open = false; }); });
 
   // ---------- tabs ----------
+  // Per-page defaults (Ronn 12/14): sort - Trainings and Free and Paid Trainings 'Next Date, then Date Signed', Completed 'Date Signed'
+  // (its default before 12/13); layout - Completed 'agency', the others 'product'. A saved My Settings sort still applies to every page.
+  var viewTouched = {}, layoutPick = {}, prefsSortSaved = false;
+  function pageSortDefault(v) { v = v || state.view; if (prefsSortSaved && typeof prefs !== 'undefined') return prefs.sort_default; return v === 'completed' ? 'signed' : 'next'; }
+  function pageLayoutDefault(v) { v = v || state.view; return v === 'completed' ? 'agency' : 'product'; }
+  function pageLayout() { return layoutPick[state.view] || pageLayoutDefault(); }
   function setView(v) {
     state.view = v;
+    if (!viewTouched[v] && $('fSort')) $('fSort').value = pageSortDefault(v);
+    if ($('fLayout')) $('fLayout').value = pageLayout();
     document.querySelectorAll('.tab').forEach(function (b) {
       var on = b.dataset.view === v; b.classList.toggle('active', on); b.setAttribute('aria-selected', on);
     });
@@ -446,6 +473,8 @@ esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).joi
     if (location.hash !== '#' + v && !/access_token|type=/.test(location.hash)) history.replaceState(null, '', '#' + v);
     if (state.loaded) render();
   }
+  $('fSort').addEventListener('change', function () { viewTouched[state.view] = true; });
+  $('fLayout').addEventListener('change', function () { layoutPick[state.view] = $('fLayout').value; render(); });
   document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { setView(b.dataset.view); }); });
   setView({ '#trainers': 'trainers', '#completed': 'completed', '#classic': 'classic' }[location.hash] || 'trainings');
 // ---------- Face ID / passkey sign-in and Help (added 2026-11-15) ----------
@@ -752,6 +781,67 @@ function renderNuc() {
     if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].map(function (x) { return String(x == null ? '' : x) + ' ' + qmsName(x); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
+  // Layout (Ronn 12/14): default one card per agency; one card per product is a choice.
+  if (($('nucLayout').value || 'agency') === 'product') {
+  var mode = $('nucSort').value || 'agency', today = nucToday();
+  list.forEach(function (r) { r._next = nucNext(r, today); });
+  // Default sort keeps each agency's entries together (Ronn 12/10, 1A): an agency is placed by its
+  // soonest upcoming date (or, with none, its oldest date signed); its own entries follow in the same order.
+  var nucKey = function (r) { return String(r.state || '') + '|' + String(r.agency || ''); };
+  var grp = {};
+  list.forEach(function (r) {
+    var g = grp[nucKey(r)] || (grp[nucKey(r)] = { n: '', s: '' });
+    var n = r._next ? r._next.start : '', s = r.date_signed || '';
+    if (n && (!g.n || n < g.n)) g.n = n;
+    if (s && (!g.s || s < g.s)) g.s = s;
+  });
+  var cmpOne = function (an, bn, as, bs, tie) {
+    if (an && bn) return an < bn ? -1 : an > bn ? 1 : tie;
+    if (an) return -1; if (bn) return 1;
+    if (as && bs) return as < bs ? -1 : as > bs ? 1 : tie;
+    if (as) return -1; if (bs) return 1; return tie;
+  };
+  // Agency A-Z (the default, Ronn 12/13) and State A-Z: an agency's own tiles go in product order (Ronn 12/13, 2B).
+  var pOrd = function (r) { var g = nucGroupOf(r), n = g ? g.name : (nucHubs(r)[0] || ''); var i = NUC_ORDER.indexOf(n); return i < 0 ? 99 : i; };
+  list.sort(function (a, b) {
+    var ag = String(a.agency).localeCompare(String(b.agency));
+    if (mode === 'agency') return ag || String(a.state).localeCompare(String(b.state)) || pOrd(a) - pOrd(b);
+    if (mode === 'state') return String(a.state).localeCompare(String(b.state)) || ag || pOrd(a) - pOrd(b);
+    var ka = nucKey(a), kb = nucKey(b);
+    if (ka !== kb) { var ga = grp[ka], gb = grp[kb]; return cmpOne(ga.n, gb.n, ga.s, gb.s, ag || String(a.state).localeCompare(String(b.state))); }
+    return cmpOne(a._next ? a._next.start : '', b._next ? b._next.start : '', a.date_signed || '', b.date_signed || '', String(a.product_group || '').localeCompare(String(b.product_group || '')));
+  });
+  var all = nucState.rows.length;
+  $('nucSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + (list.length !== all ? ' (of ' + all + ')' : '');
+  if (!list.length) { $('nucList').innerHTML = '<div class="empty card">' + (all ? 'No projects match these filters.' : 'No Nucleus projects yet - the master sheet has not been synced.') + '</div>'; return; }
+  var html = '', cur = null;
+  list.forEach(function (r) {
+    var s = r.state || 'No state';
+    if (mode === 'state' && s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
+    var notes = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
+    // Tile order (Ronn 12/13, 1A - the same order with one or several tiles per agency): title, next training event (one line per product),
+    // PM, trainer, then (tap) all calendar dates, date signed, conversion, proposal link on its own line, notes.
+    var tProds = nucHubs(r).map(function (p) { return p.replace(/^Nucleus\s+/, ''); });
+    var tTitle = tProds.length ? 'Nucleus ' + tProds.join(', ') : (r.product_group ? String(r.product_group) : '');
+    var pl = safeUrl(r.proposal_link);
+    var cal = nucDates(r).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
+    html += '<details class="agency card"><summary>' +
+      '<span class="agency-name">' + esc(r.agency) + (tTitle ? ' <span class="nuc-pg">– ' + esc(tTitle) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
+      '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
+      nucDateLines(r) +
+      '<span class="nuc-lines"><span class="nuc-line"><strong>PM:</strong> ' + esc(r.project_manager || 'not set') + '</span>' +
+      '<span class="nuc-line"><strong>Trainer:</strong> ' + (nucTrainer(r) ? esc(nucTrainer(r)) : '<span class="muted">not named yet</span>') + '</span></span>' +
+      '</summary><div class="pm-body">' +
+      '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
+      pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucList(r.conversion).join(', ')) +
+      '<div class="pm-f"><span class="muted small">Proposal</span><div>' + (pl ? '<a href="' + esc(pl) + '" target="_blank" rel="noopener">Open Proposal</a>' : '<span class="muted">Link not recorded yet</span>') + '</div></div>' +
+      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' +
+      (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
+      '</div></details>';
+  });
+  $('nucList').innerHTML = html;
+  return;
+  }
   var mode = $('nucSort').value || 'agency', today = nucToday();
   // ONE card per agency, one line per product (00 'Nucleus Projects page shows one card per agency'; Ronn 12/13).
   // Card order (Ronn 12/13, 1A): title, next training event (a line per product), PM, trainer; tap: all calendar dates, date signed, conversion, proposal link, notes.
@@ -830,9 +920,9 @@ function renderNuc() {
   });
   $('nucList').innerHTML = html;
 }
-['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSort'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
+['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSort', 'nucLayout'].forEach(function (id) { $(id).addEventListener('change', renderNuc); });
 $('nucSearch').addEventListener('input', renderNuc);
-$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucSort').value = nucSortDefault(); nucSortTouched = false; renderNuc(); });
+$('nucClear').addEventListener('click', function () { ['nucState', 'nucStatus', 'nucPM', 'nucHub', 'nucSearch'].forEach(function (id) { $(id).value = ''; }); $('nucLayout').value = 'agency'; $('nucSort').value = nucSortDefault(); nucSortTouched = false; renderNuc(); });
 // Default sort for this page is set in My Settings (Ronn 12/9, 5A); the page's Sort list changes it just for now.
 var nucSortTouched = false;
 function nucSortDefault() { var v = (typeof prefs !== 'undefined' && prefs.nuc_sort) || 'agency'; return /^(next|agency|state)$/.test(v) ? v : 'agency'; }
@@ -990,7 +1080,7 @@ d.hidden = !d.hidden; tr.classList.toggle('open', !d.hidden);
 // Reset = put the last changed control back to its default; Reset all = your default settings.
 function defaultFor(id) {
 if (id === 'fDate') return 'current';
-if (id === 'fSort') return prefs.sort_default;
+if (id === 'fSort') { viewTouched[state.view] = false; return pageSortDefault(); }
 if (id === 'fSortDir') return prefs.sort_dir;
 return '';
 }
@@ -1004,12 +1094,14 @@ lastChange = null;
 $('clearFilters').addEventListener('click', function () {
 try { localStorage.removeItem(incKey()); } catch (e) { /* ignore */ }
 incShow();
-$('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
+viewTouched[state.view] = false; delete layoutPick[state.view]; $('fLayout').value = pageLayout();
+$('fSort').value = pageSortDefault(); $('fSortDir').value = prefs.sort_dir;
 lastChange = null; saveFilters(); setMine(null);
 });
 (function () { // first visit on this device: start from the default order
 var saved = null; try { saved = JSON.parse(localStorage.getItem(FILTER_KEY) || 'null'); } catch (e) { saved = null; }
-if (!saved || !saved.fSort) { $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir; }
+$('fSort').value = pageSortDefault(); // each page starts with its own default sort (Ronn 12/14)
+if (!saved || !saved.fSort) { $('fSortDir').value = prefs.sort_dir; }
 // One time per device (Ronn 12/13): the old default 'Date signed' saved on this device moves to the new default.
 try { if (!localStorage.getItem('ts-sort-next-1')) { localStorage.setItem('ts-sort-next-1', '1'); if (saved && saved.fSort === 'signed') { $('fSort').value = 'next'; saveFilters(); } } } catch (e) { /* ignore */ }
 })();
@@ -1017,7 +1109,7 @@ try { if (!localStorage.getItem('ts-sort-next-1')) { localStorage.setItem('ts-so
 // My defaults (saved with the account)
 function showPrefs() { $('dSort').value = prefs.sort_default; $('dSortDir').value = prefs.sort_dir; $('dNotes').value = prefs.notes_order; $('dNucSort').value = nucSortDefault(); if (!nucSortTouched) $('nucSort').value = nucSortDefault(); }
 function savePrefs() {
-prefs = { sort_default: $('dSort').value, sort_dir: $('dSortDir').value, notes_order: $('dNotes').value, nuc_sort: $('dNucSort').value };
+prefs = { sort_default: $('dSort').value, sort_dir: $('dSortDir').value, notes_order: $('dNotes').value, nuc_sort: $('dNucSort').value }; prefsSortSaved = true;
 if (!nucSortTouched) $('nucSort').value = nucSortDefault();
 var m = $('dMsg'); m.textContent = 'Saving…';
 if (!me.id) { m.textContent = 'Not saved: not signed in.'; return; }
@@ -1095,8 +1187,9 @@ sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order,nuc_sort')
 if (r.error || !r.data) return;
 var hadDefault = $('fSort').value === prefs.sort_default && $('fSortDir').value === prefs.sort_dir;
 prefs = { sort_default: r.data.sort_default || prefs.sort_default, sort_dir: r.data.sort_dir || prefs.sort_dir, notes_order: r.data.notes_order || prefs.notes_order, nuc_sort: r.data.nuc_sort || prefs.nuc_sort };
+prefsSortSaved = !!r.data.sort_default;
 showPrefs();
-if (hadDefault) { $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir; saveFilters(); }
+if (hadDefault && !viewTouched[state.view]) { $('fSort').value = pageSortDefault(); $('fSortDir').value = prefs.sort_dir; saveFilters(); }
 if (state.loaded) render();
 });
 });
