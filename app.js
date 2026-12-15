@@ -936,7 +936,7 @@ document.querySelectorAll('.tab').forEach(function (b) {
   });
 });
 
-// ---------- App notes (Add Note pilot; 00 'Data origin' App notes, Ronn 12/13) ----------
+// ---------- Project notes (were 'app notes'; renamed by Ronn 12/14; Add Note pilot; 00 'Data origin' App notes, Ronn 12/13) ----------
 // Notes live in their own table (ts_app_notes), never in the synced data. Who may add, edit or delete is checked by the database;
 // the screen only hides buttons a person cannot use. Plain text, at most 1,000 characters. 'Logged' once the master's notes carry the text.
 var appNotes = { list: [], admin: false, name: '', loaded: false };
@@ -965,14 +965,14 @@ function noteLogged(n) {
 function appNotesInner(page, key) {
   var list = appNotes.list.filter(function (n) { return n.page === page && n.proj_key === key; })
     .sort(function (x, y) { return x.created_at < y.created_at ? 1 : -1; });
-  var html = '<div class="an-head"><strong>App Notes</strong>' + (noteCanAdd(page, key) ? ' <button type="button" class="ghost small" data-note-act="add">Add Note</button>' : '') + '</div><div class="an-form"></div>';
+  var html = '<div class="an-head"><strong>Project Notes</strong>' + (noteCanAdd(page, key) ? ' <button type="button" class="ghost small" data-note-act="add">Add Project Note</button>' : '') + '</div><div class="an-form"></div>';
   html += list.length ? list.map(function (n) {
     return '<div class="an-note" data-note-id="' + n.id + '"><div class="an-body">' + esc(n.body) + '</div>' +
       '<div class="muted small">Added in app by ' + esc(n.author_name || n.author_email) + ', ' + esc(noteWhen(n.created_at)) +
       (n.edited_at ? ' · edited ' + esc(noteWhen(n.edited_at)) : '') + ' · ' + (noteLogged(n) ? '<span class="chip">Logged</span>' : 'Not logged yet') + '</div>' +
       (noteCanChange(n) ? '<div class="an-btns"><button type="button" class="ghost small" data-note-act="edit">Edit</button> <button type="button" class="ghost small" data-note-act="del">Delete</button></div>' : '') +
       '</div>';
-  }).join('') : '<div class="muted small">No app notes.</div>';
+  }).join('') : '<div class="muted small">No project notes.</div>';
   return html;
 }
 function appNotesBlock(page, key) {
@@ -1050,7 +1050,7 @@ function loadNoteHistory() {
   sb.rpc('ts_note_history').then(function (r) {
     if (r.error) { $('nhList').innerHTML = '<div class="empty card">' + esc(r.error.message) + '</div>'; return; }
     var rows = r.data || [];
-    if (!rows.length) { $('nhList').innerHTML = '<div class="empty card">No app notes yet.</div>'; return; }
+    if (!rows.length) { $('nhList').innerHTML = '<div class="empty card">No project notes yet.</div>'; return; }
     var act = { add: 'Added', edit: 'Edited', 'delete': 'Deleted' };
     $('nhList').innerHTML = '<div class="table-wrap card"><table><thead><tr><th>When</th><th>Agency</th><th>Product</th><th>Action</th><th>By</th><th>Text</th><th>Reason</th><th>Note Now</th></tr></thead><tbody>' +
       rows.map(function (x) {
@@ -1192,7 +1192,7 @@ if (t.source) f.push('Source: ' + esc(t.source) + (t.source_ref ? ' (' + esc(t.s
 if (t.last_updated) f.push('Last updated: ' + esc(fmtDate(String(t.last_updated).slice(0, 10))));
 var ents = noteEntries(t);
 return '<div class="nbox">' + trainHead(t) + (f.length ? '<div class="nfields">' + f.map(function (x) { return '<span>' + x + '</span>'; }).join('') + '</div>' : '') +
-appNotesBlock('training', t.training_id) + // App Notes at the top of the note list (Ronn 12/14)
+appNotesBlock('training', t.training_id) + // Project Notes at the top of the note list (Ronn 12/14)
 (ents.length ? ents.map(function (e) {
 return '<div class="nentry"><div class="ndate">' + (e.iso ? esc(fmtDate(e.iso)) : '<span class="muted">Undated</span>') + '</div><div class="ntext">' + esc(e.text) + '</div></div>';
 }).join('') : '<div class="muted small">No notes.</div>') + '</div>';
