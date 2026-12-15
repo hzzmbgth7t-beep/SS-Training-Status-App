@@ -1319,7 +1319,7 @@ if (!session) { me = { id: null, email: '', admin: false }; setMine(null); updat
 if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
 if (va.on) return; // View As keeps the viewed person until Exit View
 me.id = session.user.id; me.email = lcs(session.user.email);
-sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; setMine(state.mine); updateSwitch(); loadStartChoice(); });
+sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; document.body.classList.toggle('ts-admin', me.admin); setMine(state.mine); updateSwitch(); loadStartChoice(); });
 sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order,nuc_sort').eq('user_id', me.id).maybeSingle().then(function (r) {
 if (r.error || !r.data) return;
 var hadDefault = $('fSort').value === prefs.sort_default && $('fSortDir').value === prefs.sort_dir;
@@ -2356,7 +2356,7 @@ function vaEnter(email) {
   sb.rpc('ts_view_as', { p_email: email }).then(function (r) {
     if (r.error) { $('vaPickMsg').textContent = 'Could not view: ' + r.error.message; return; }
     var p = r.data || {}; va.on = true; va.person = p; $('vaPick').hidden = true;
-    me.email = lcs(p.email); me.admin = p.admin === true;
+    me.email = lcs(p.email); me.admin = p.admin === true; document.body.classList.toggle('ts-admin', me.admin);
     state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
     var s = p.settings || {};
     prefs = { sort_default: s.sort_default || 'next', sort_dir: s.sort_dir || 'asc', notes_order: s.notes_order || 'newest', nuc_sort: s.nuc_sort || 'agency' };
