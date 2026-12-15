@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-15a">
+<link rel="stylesheet" href="styles.css?v=2026-12-15b">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -189,6 +189,11 @@ details.trainer{padding:0}
 .pm-f > div { margin-top: 1px; }
 .pm-notes { grid-column: 1 / -1; }
 @media (max-width: 640px) { .logo-name { display: none; } }
+
+.adm-line{display:none}.ts-admin .adm-line{display:list-item}
+.guide-top{display:block;text-align:center;margin:0 0 12px;padding:12px;border-radius:10px;background:#1d4f91;color:#fff;font-weight:600;text-decoration:none}
+a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:block;margin-top:6px;text-decoration:none}
+.whats-new li,.qref li{margin:4px 0}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
@@ -207,6 +212,7 @@ details.trainer{padding:0}
     <button type="button" id="passkeyBtn" class="ghost">Sign In with Face ID or Passkey</button>
     <button type="button" id="forgotBtn" class="link">Forgot Password?</button>
     <button type="button" id="helpLink" class="link">First Time Here? Setup Help</button>
+      <a class="link guide-link" href="guide.html" target="_blank" rel="noopener">User Guide</a>
     <p id="loginMsg" class="msg" role="status"></p>
   </form>
   <form id="resetForm" class="card login-card" hidden>
@@ -258,6 +264,7 @@ details.trainer{padding:0}
 <button class="tab" data-view="settings" role="tab">My Settings</button>
     <button type="button" id="viewAsBtn" class="menu-item" hidden>View As</button>
     <button type="button" id="helpBtn" class="menu-item">Help</button>
+      <a id="guideBtn" class="menu-item guide-link" href="guide.html" target="_blank" rel="noopener">User Guide</a>
   </nav>
   <div class="menu-btns">
     <button type="button" id="switchApp" hidden>Switch App</button>
@@ -568,35 +575,27 @@ details.trainer{padding:0}
     <h1>Help</h1>
     <button type="button" id="helpBack" class="primary">Back</button>
   </div>
-  <p class="muted">Tap a heading to open it. The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
+  <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
-  <h2>Setup Instructions</h2>
-
-  <details class="card nuc-help" id="helpNotes"><summary>Project Notes</summary><div class="help-body">
-    <p>Project notes are notes about a project (not about the app). Trainers and project managers can add a short note to a project they are assigned to (their name is on the card as trainer or PM). App Data Admins can add to any project. Open a card: <em>Project Notes</em> is at the top of the notes, with <em>Add Project Note</em> beside it.</p>
-    <ul>
-      <li>Plain text, at most 1,000 characters. <strong>No Passwords. No Sensitive Information. Absolutely No CJIS Data.</strong></li>
-      <li>The note shows at once as <em>Added in app by (name)</em> with the date and time, and <em>Logged</em> once the training records carry it.</li>
-      <li>You can edit or delete your own notes; App Data Admins can edit or delete anyone's. Deleting needs a short reason - the note is hidden, not erased.</li>
-      <li><em>Note History</em> (Menu, App Data Admins only) lists every project note added, edited or deleted, with who, when and why.</li>
-    </ul>
-    <p>Project notes added in the Training Status app show at once to everyone who can see that project. Each note is logged on the tracker sheet as a dated note. Dates or other facts written in the note are treated like an email: the tracker checks them and updates its fields, and the change reaches the app's own fields within about a day. The note itself was created in the app and stays there.</p>
+  <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-15 17:30 ET</p>
+    <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
+    <p><strong>What changed:</strong> User Guide with pictures (Menu, sign-in screen and top of Help); Help shortened to a quick reference; Card Reader pictures remade with made-up names.</p>
+    <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
   </div></details>
 
-  <details class="card nuc-help" open><summary>1. Open the App and Sign In</summary><div class="help-body">
-    <p>Open <strong>https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/</strong> in Safari (iPhone/iPad) or Chrome (Android or computer).</p>
-    <p>Sign in with your @southernsoftware.com email and your password. No account yet? Ask Ronn Brigman.</p>
-    <p>Forgot your password? Type your email, tap <em>Forgot Password?</em>, and use the link in the email to set a new one.</p>
-    <p>This address always opens Training Status, even if your account also has the Conference Tracker. Administrators who have both apps see <em>Switch App</em> in the Menu; it opens the Conference Tracker directly.</p>
+  <details class="card nuc-help" id="helpFace" open><summary>Getting Started</summary><div class="help-body">
+    <ol>
+      <li><strong>Sign in.</strong> Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Safari (iPhone/iPad) or Chrome (Android or computer) and sign in with your @southernsoftware.com email and password. No account yet? Ask Ronn Brigman. Forgot it? Tap <em>Forgot Password?</em>.</li>
+      <li><strong>Set up Face ID.</strong> Menu, <em>My Settings</em>, <em>Set Up Face ID / Passkey</em> - once on each phone or computer. Then <em>Sign In with Face ID or Passkey</em> needs no password.</li>
+      <li><strong>Add to Home Screen / install with Chrome.</strong> Gives the app its own icon (steps below).</li>
+      <li><strong>Use the newest version.</strong> Changes appear the next time you open or reload the app. If something looks out of date, close the app and open it again.</li>
+    </ol>
   </div></details>
 
-  <details class="card nuc-help" id="helpFace"><summary>2. Set Up Face ID (or Fingerprint / Passkey)</summary><div class="help-body">
-    <p><strong>Face ID / fingerprint.</strong> After signing in once, open the Menu, tap <em>My Settings</em> and press <em>Set Up Face ID / Passkey</em>. From then on <em>Sign In with Face ID or Passkey</em> on the sign-in screen needs no password.</p>
-    <p>It registers this device so you can sign in with Face ID, Touch ID or Windows Hello instead of a password. Once per device: set it up separately on each phone or computer you use. After you sign in, the setup tip offers <em>Set Up Face ID Now</em> until it is done on this device.</p>
-  </div></details>
+  <details class="card nuc-help" id="helpHome"><summary>Add to Your Home Screen (Phone or Tablet)</summary><div class="help-body">
 
-  <details class="card nuc-help" id="helpHome"><summary>3. Add the App to Your Home Screen or Computer</summary><div class="help-body">
-    <p>Adding SS Training to your Home Screen gives it its own icon and opens it full screen, without the browser's address bar. On a computer, Chrome installs it as an app with its own window. After you sign in, a tip on each phone, tablet or computer points here until the app is added (or you tick <em>Don't show this again</em>).</p>
+    <p>Adding SS Training to your Home Screen gives it its own icon and opens it full screen, without the browser's address bar. After you sign in, a tip on each phone, tablet or computer points here until the app is added (or you tick <em>Don't show this again</em>).</p>
     <p><strong>iPhone or iPad (Safari).</strong></p>
     <ol>
       <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Safari.</li>
@@ -626,166 +625,65 @@ details.trainer{padding:0}
       <li>Tap the three-dot menu, then <em>Add to Home screen</em>.</li>
       <li>Keep the name <em>SS Training</em> (or type your own), tap <em>Add</em>, then <em>Add</em> again to confirm.</li>
     </ol>
-    <p><strong>Install with Chrome (computer).</strong> On Windows or a Mac:</p>
+    <p><strong>The first time you open the icon,</strong> you may be asked to sign in. On an iPhone or iPad this always happens, because the Home Screen app keeps its own sign-in, separate from Safari. Sign in once, and set up Face ID or fingerprint sign-in from Menu, My Settings if you like.</p>
+    </div></details>
+
+  <details class="card nuc-help" id="helpInstall"><summary>Install with Chrome (Computer)</summary><div class="help-body">
+<p><strong>Install with Chrome (computer).</strong> On Windows or a Mac:</p>
     <ol>
       <li>Open https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/ in Chrome.</li>
       <li>Click the install button at the right end of the address bar (a small screen with a down arrow). If you do not see it, click the three-dot menu at the top right, then <em>Cast, save, and share</em>, then <em>Install page as app</em>.</li>
       <li>Keep the name <em>SS Training</em> (or type your own), then click <em>Install</em>. The app opens in its own window and is added to your apps (Start menu on Windows, Applications on a Mac); you can pin it to the taskbar or Dock.</li>
     </ol>
-    <p><strong>The first time you open the icon,</strong> you may be asked to sign in. On an iPhone or iPad this always happens, because the Home Screen app keeps its own sign-in, separate from Safari. Sign in once, and set up Face ID or fingerprint sign-in from Menu, My Settings if you like.</p>
-  </div></details>
+      </div></details>
 
-  <details class="card nuc-help"><summary>4. Getting the Newest Version</summary><div class="help-body">
-    <p>Changes to the app appear the next time you open or reload it. If something looks out of date, close the app and open it again (or pull down to refresh in the browser). You never need to add the icon again.</p>
-  </div></details>
-
-  <h2>User Guide</h2>
-
-  <details class="card"><summary>What the App Shows</summary><div class="help-body">
-    <p>Every training and upgrade project from Ronn's trackers (Free and Paid for Classic RMS; Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services), combined in the Training Status master sheet. The app is read-only: nothing you do here changes any sheet.</p>
-    <p>The Trainings page shows when the data was last copied from the master sheet ("Synced from master sheet ...") just above the list. Updates happen automatically during the day.</p>
-  </div></details>
-
-  <details class="card"><summary>Top Bar and Menu</summary><div class="help-body">
-    <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo.</p>
-    <ul>
-      <li><strong>Menu, Pages</strong>: Trainings, Free and Paid Trainings, Completed, Trainers, Active PM Projects, Nucleus Projects, Card Reader, Users (only you, the owner), My Settings and Help. Below them: Switch App (administrators with both apps only; goes straight to the Conference Tracker) and Sign Out.</li>
-      <li><strong>View As</strong> (administrators only - the owner, Training Admins and Conference Tracker admins): pick a person to see the app as they do - their menu items, Show My Projects, saved sorts and search areas, and every business card they can see. An orange bar reads <em>Viewing: (name)</em>; nothing can be saved or changed while viewing. <em>Exit View</em> returns to your own view. Day / Night stays yours.</li>
-      <li><strong>My Settings</strong> (a page in the Menu): your email, Set Up Face ID / Passkey, Change Password, your default sorts, Start Screen and Day / Night.</li>
-      <li><strong>Day / Night</strong> (My Settings): Day (light), Night (very dark grey with soft white text) or Automatic (follows your phone or computer). The sun / moon button switches between Day and Night. Your choice is saved with your account, so it follows you to every phone and computer, and is remembered on each device so even the sign-in screen opens that way.</li>
+  <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
+    <ul class="whats-new">
+      <li><strong>2026-12-15b</strong> &middot; 2026-12-15 17:30 ET &mdash; User Guide with pictures (Menu, sign-in screen and top of Help); Help shortened to a quick reference; Card Reader pictures remade with made-up names.</li>
+      <li><strong>2026-12-15a</strong> &middot; 2026-12-14 22:34 ET &mdash; "App notes" renamed Project Notes everywhere.</li>
+      <li><strong>2026-12-14f</strong> &middot; 2026-12-14 15:44 ET &mdash; Project Notes help wording updated.</li>
+      <li><strong>2026-12-14e</strong> &middot; 2026-12-14 15:35 ET &mdash; Project Notes: add, edit and delete a note on a project; Note History for admins.</li>
+      <li><strong>2026-12-14c</strong> &middot; 2026-12-14 14:12 ET &mdash; Free and Paid Trainings page, Products Shown lists, Layout choice; each page keeps its own default sort and layout.</li>
     </ul>
   </div></details>
 
-  <details class="card nuc-help-only"><summary>Top Bar and Menu</summary><div class="help-body">
-    <p>The dark bar at the top holds the <strong>Menu</strong> button, the <strong>sun / moon</strong> (Day / Night) button, the app name with the page you are on, and the logo. Your account opens straight to the Nucleus Projects page.</p>
-    <ul>
-      <li><strong>Menu, Help</strong>: these setup instructions and this guide.</li>
-      <li><strong>Menu, Set Up Face ID / Passkey</strong>: sign in with Face ID, fingerprint or Windows Hello on this device. <strong>Change Password</strong>: set a new password.</li>
-      <li><strong>Menu, Sign Out</strong>.</li>
+  <details class="card"><summary>Quick Reference</summary><div class="help-body">
+    <ul class="qref">
+      <li><strong>Trainings:</strong> one card per product; tap a card for its notes. Products Shown picks which products appear.</li>
+      <li><strong>Search and Sort:</strong> tap the bar for filters, Layout and Sort; Reset returns to your defaults.</li>
+      <li><strong>Show My Projects:</strong> only projects where you are the trainer; Show All Projects to see everyone.</li>
+      <li><strong>Project Notes:</strong> at the top of a card's notes; Add Project Note if you are its trainer or PM. Plain text, 1,000 characters. No Passwords. No Sensitive Information. Absolutely No CJIS Data.</li>
+      <li><strong>Free and Paid Trainings:</strong> Classic Free and Paid trainings, one card per agency.</li>
+      <li><strong>Completed:</strong> trainings marked Complete or Closed.</li>
+      <li><strong>Nucleus Projects:</strong> every Nucleus project, one card per agency with a line per product.</li>
+      <li><strong>Active PM Projects:</strong> open projects by project manager.</li>
+      <li><strong>Trainers:</strong> each trainer's current assignments.</li>
+      <li><strong>Card Reader:</strong> save business cards (Read Card, Select Image, Fill In, Scan Code); Export New.</li>
+      <li><strong>My Settings:</strong> Face ID, password, default sorts, search areas, Start Screen, Day / Night.</li>
+      <li class="adm-line"><strong>Select Trainer(s)</strong> (admins): show one or more trainers' projects on every page.</li>
+      <li class="adm-line"><strong>View As</strong> (admins): see the app as another person; nothing can be saved.</li>
+      <li class="adm-line"><strong>Note History</strong> (App Data Admins): every project note added, edited or deleted.</li>
+      <li class="adm-line"><strong>Users / Switch App</strong> (admins): access is managed on the Conference Tracker's Users page.</li>
+      <li><strong>Something wrong?</strong> Tell Ronn; it is fixed in the tracker sheets and shows here after the next hourly sync.</li>
     </ul>
+    <p>For pictures and every detail, <a class="guide-link" href="guide.html" target="_blank" rel="noopener">open the User Guide</a>.</p>
   </div></details>
 
-  <details class="card"><summary>Trainings Page</summary><div class="help-body">
-    <p><strong>Products Shown</strong> (the bar above the list, closed until you tap it; it shows how many are ticked): choose which trainings this page includes - Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services, Free and Paid. The Nucleus boxes start ticked; Free and Paid (Classic RMS) start unticked because they have their own page, <em>Free and Paid Trainings</em>. The Completed page has its own list with every product ticked to start. Your choice is kept on this device; <em>Reset All</em> puts it back.</p>
-    <p><strong>Layout</strong> (in Search and Sort): this page starts with one card per product (an agency with several products has several cards, always kept together); <em>One Card per Agency</em> shows each agency as one card with a row per training. Each page keeps its own starting layout and sort: Trainings starts with one card per product sorted by next date; Free and Paid Trainings starts with one card per agency sorted by next date, then date signed, then date assigned (most Free trainings have no signed date); Completed starts with one card per agency sorted by date signed.</p>
-    <p>Each training is its own card (an agency with several products has several cards, always kept together). Tap a card to open or close its notes; <em>Expand All</em> and <em>Collapse All</em> do every card at once. The line above the list shows how many trainings and agencies match your filters.</p>
-    <h3>Filters</h3>
-    <ul>
-      <li><strong>Date</strong>: <em>In progress &amp; upcoming</em> (the default) hides finished items. Also: All dates, Past, This month, Next 30 days, Custom range (pick From and To), and No date set.</li>
-      <li><strong>State, Category, Product, Status</strong>: pick one to narrow the list.</li>
-      <li><strong>PM</strong>: one project manager's items. A training with two PMs (for example "Travis Pruitt, Ronn Brigman") shows under each of them.</li>
-      <li><strong>Trainer</strong>: one trainer's items, or <em>Unassigned</em> for items with no trainer yet.</li>
-      <li><strong>Search</strong>: any word in the agency, notes, product, status or portal number.</li>
-      <li><strong>Sort</strong> and <strong>Order</strong>: the default is <em>Next Date, then Date Signed</em> - agencies with an upcoming scheduled date (Kickoff Meeting, Admin Training, User Training, Go Live or the training dates) come first, soonest first; a date counts until its last day has passed. Then agencies with nothing scheduled, by date signed. Each agency's trainings stay together, in the same order. You can also list agencies alphabetically or by Date signed, Date assigned, Kickoff Meeting, Admin Training, User Training or Go Live. Items without that date go last, by start date. (These dates appear once they are added to the master sheet.)</li>
-      <li><strong>Reset</strong> (inside the search area): puts the last thing you changed back to its default. <strong>Reset</strong> on the <em>Search and Sort</em> bar: goes back to your default settings (all filters cleared, your default order, everyone's projects).</li>
-      <li><strong>Show My Projects</strong>: only items where you are a trainer (your sign-in email must be on the master sheet's Trainers tab). Tap again for everyone. Admins see <strong>Select Trainer(s)</strong> instead: tick one or more trainers and tap <em>Show</em>. The choice applies on every page.</li>
+  <details class="card nuc-help-only"><summary>Quick Reference</summary><div class="help-body">
+    <ul class="qref">
+      <li><strong>Nucleus Projects:</strong> every Nucleus project, one card per agency with a line per product; tap a card for dates, the proposal link and notes.</li>
+      <li><strong>Search and Sort:</strong> tap the bar for filters and Sort; Reset returns to your defaults.</li>
+      <li><strong>Project Notes:</strong> you can read them; adding notes is for assigned trainers and PMs.</li>
+      <li><strong>Menu:</strong> Help, User Guide, Set Up Face ID / Passkey, Change Password, Sign Out.</li>
     </ul>
-    <p>Your filters are remembered on this device, so the app opens the way you left it.</p>
-    <h3>Reading a row</h3>
-    <ul>
-      <li><strong>Date</strong>: start and end; a <span class="chip badge-now">Now</span> tag means it is happening today.</li>
-      <li><strong>Category</strong>: colour-coded (Free, Paid, Nucleus RMS Upgrade, Nucleus QMS and Agency Operations Upgrade, STING Upgrade, Product, Other).</li>
-      <li><strong>Trainer(s)</strong>: <span class="warn">Unassigned</span> means no trainer is set yet.</li>
-      <li><strong>PM</strong>: the project manager from the tracker.</li>
-      <li><strong>Notes</strong>: tap a row to open its notes in a box beneath it, split by entry date (newest first unless you change it in My defaults). Text with no date shows last as <em>Undated</em>. The box also shows the tracker's agency name when it differs, the source and the last update. Tap the row again to close it.</li>
-      <li><strong>Links / ID</strong>: Drive folder and portal project when the tracker has them.</li>
-    </ul>
-  </div></details>
-
-  <details class="card"><summary>Free and Paid Trainings Page</summary><div class="help-body">
-    <p>Free and Paid trainings are for Classic products (Classic RMS, JMS and QMS) - no Nucleus items are listed here. This page lists them on their own, laid out and sorted like the Trainings page, with the same filters, Sort, Reset and Show My Projects. Finished ones move to the Completed page.</p>
-  </div></details>
-
-  <details class="card"><summary>Completed Page</summary><div class="help-body">
-    <p>Trainings marked Complete or Closed (Closed = the agency never followed through). They no longer show on the Trainings page. The filters, Sort, Reset and Show My Projects work the same way; the default date choice shows all dates here.</p>
-  </div></details>
-
-  <details class="card"><summary>My Settings: Defaults</summary><div class="help-body">
-    <p><strong>Search areas</strong>: the filters, search and sort at the top of Trainings / Completed, Active PM Projects, Nucleus Projects and Card Reader sit under a bar (for example <em>Search and Sort (2 in use)</em>). Tap the bar to open or close it; it stays that way while you use the app, and goes back to your default the next time the app opens. <em>Reset</em> on the bar puts the search, filters and sort back to your defaults. Menu, <em>My Settings</em>, <em>Search Areas</em>: Collapsed (the default) or Open for each page. Admins can set it for other people in the Conference Tracker's Admin section; the person can still change it here.</p>
-    <p><strong>Start Screen</strong> (Menu, My Settings): <em>Off</em> (the default) opens the Training App straight after sign-in; <em>On</em> shows the choice between Card Reader and Training App when the app opens (once per browser session). Admins set it for other users in the Conference Tracker's Admin section (Start Screen); the person can still change it here. Works the same as the Conference Tracker's Start Screen.</p>
-    <p>Menu, <em>My Settings</em>, <em>Default Sorts</em>: for Trainings and Completed, your default list order and direction, and whether notes show the newest or oldest entry first (<em>Reset</em> on the page's bar returns to these); for Nucleus Projects, the sort the page starts with (<em>Reset</em> on its bar returns to it). To change the order just for now, use the Sort list on the page itself. Saved with your account, so they follow you to any device.</p>
-  </div></details>
-
-  <details class="card"><summary>Card Reader</summary><div class="help-body">
-    <p>Menu → <strong>Card Reader</strong> (or the <em>Card Reader</em> tile when the app opens) holds the business cards of people you meet. Everyone with Training Status can add cards. Beside <em>Card Reader</em> in the Menu, <em>N mine</em> counts the cards you saved that you have not exported yet and <em>N all</em> every card you can see that you have not exported; each shows only when it is above zero.</p>
-    <figure class="help-fig"><img data-help-img="tiles" alt="The choice after sign-in: Card Reader or Training App"><figcaption>After sign-in: Card Reader or Training App.</figcaption></figure>
-    <figure class="help-fig"><img data-help-img="page" alt="The Card Reader page"><figcaption>The Card Reader page: search, Show, Add Card and Export.</figcaption></figure>
-    <div class="table-wrap"><table class="help-table"><thead><tr><th>Item</th><th>How it works</th></tr></thead><tbody>
-      <tr><td>Read Card</td><td>The camera opens with a card-shaped outline. Fill it with the card and hold still: it turns green and takes the picture after one second (or press <em>Capture</em>). To use a picture you already have, press <em>Select Image</em> (next to Read Card) and pick it from your photos; the camera does not open. The card is read on your device. Check every field: <em>check this</em> means guessed, <em>read</em> means it came straight from the card. <em>Show All Fields</em> shows the blanks. You can also paste card text and press <em>Fill In</em>, or press <em>Scan Code</em> and take a picture of a QR code or badge.</td></tr>
-      <tr><td>No camera</td><td><em>Take or Choose a Picture</em> on the camera screen, or <em>Select Image</em> on the form; the app finds the card in the picture.</td></tr>
-      <tr><td>Card picture</td><td>After Read Card, a smaller copy of the card picture is saved with the card. Open the card and press <em>View Card</em> to see it. The picture is removed when the person who saved the card exports it.</td></tr>
-      <tr><td>Agency</td><td>The agency the person works for (the list suggests agencies from Trainings).</td></tr>
-      <tr><td>Date met</td><td>Starts on today; change it if needed.</td></tr>
-      <tr><td>Reason</td><td>Required: POC, User, Admin, IT, or any reason a Training Admin has added. <em>Other…</em> lets you type a new one and press <em>Use Once</em> (this card only). The app then asks whether to send a request to add it to the list for everyone: <em>Send Request</em> or <em>No Thanks</em>. Training Admins can also press <em>Add to the List</em>; requests are handled in the Conference Tracker's Admin page.</td></tr>
-      <tr><td>Saving</td><td>Needs a Reason and a last name or agency.</td></tr>
-      <tr><td>Leaving the form</td><td><em>Back to Previous Page</em> returns to the list. With unsaved entries it reads <em>Cancel</em> and warns first.</td></tr>
-      <tr><td>After Save</td><td>The form shows Saved; press <em>Add Another Card</em> for the next card.</td></tr>
-      <tr><td>Possible duplicate</td><td>The app shows the existing card and the new details side by side: <em>Use the Existing Card</em>, <em>Accept All</em>, <em>Update Ticked Fields</em> (fields empty on the existing card start ticked) or <em>Save as a New Card</em>.</td></tr>
-      <tr><td>Visible to</td><td>Everyone, Only me, or Selected users (their emails). Only the person who saved a card can change this.</td></tr>
-      <tr><td>Export</td><td>Only new or changed cards, as an Apple Contacts file (.vcf) or a spreadsheet (.csv). Your exports are recorded for you only. Exporting your own cards also removes their saved pictures. Training Admins also have <em>Backup All</em>.</td></tr>
-    </tbody></table></div>
-    <p><strong>The camera screen.</strong> Fill the white outline with the card and hold still.</p>
-    <figure class="help-fig"><img data-help-img="camera" alt="Read Card: the camera screen with the card outline"><figcaption>Read Card: the camera screen with the card outline.</figcaption></figure>
-    <p>When the card's edges line up and the picture is still, the outline turns thick green and the text reads "Hold still…". After one second the picture is taken by itself (or press Capture).</p>
-    <figure class="help-fig"><img data-help-img="lock" alt="The green outline: the card is locked"><figcaption>The green outline: the card is locked and the picture is about to be taken.</figcaption></figure>
-    <p>To read a card from a picture you already have, press <em>Select Image</em> on the form (between Read Card and Scan Code); your photos open without the camera, and the app finds the card in the picture you pick. It is read and saved the same way as a camera picture.</p>
-    <p>If the live camera isn't available (or permission was turned down), the camera screen offers <em>Take or Choose a Picture</em> instead.</p>
-    <figure class="help-fig"><img data-help-img="picker" alt="No live camera: Take or Choose a Picture"><figcaption>No live camera: Take or Choose a Picture.</figcaption></figure>
-    <figure class="help-fig"><img data-help-img="filled" alt="A card read in"><figcaption>A card read in: <em>read</em> and <em>check this</em> beside each field.</figcaption></figure>
-    <figure class="help-fig"><img data-help-img="other" alt="Other: Use Once, then the request question"><figcaption>Other…: Use Once, then the request question.</figcaption></figure>
-    <figure class="help-fig"><img data-help-img="saved" alt="Saved, with Add Another Card"><figcaption>Saved, with Add Another Card.</figcaption></figure>
-    <figure class="help-fig"><img data-help-img="dup" alt="Possible duplicate"><figcaption>Possible duplicate: the existing card and the new details side by side.</figcaption></figure>
-    <figure class="help-fig"><img data-help-img="viewcard" alt="View Card shows the saved picture"><figcaption>View Card shows the saved picture.</figcaption></figure>
-  </div></details>
-
-  <details class="card nuc-help"><summary>Nucleus Projects Page</summary><div class="help-body">
-    <p class="nuc-help-only">Your account opens straight to this page. It starts sorted by agency name (A–Z); tap <em>Search and Sort</em> to filter or change the order for now.</p>
-    <p>Every Nucleus project for all project managers, one card per agency with a line for each of its products (Nucleus QMS and Agency Operations is one product), from the master sheet's Nucleus Projects tab (updated every hour). Each row shows the state, the agency, status, project manager, date signed, trainer and its products (Nucleus RMS, Nucleus QMS and Agency Operations, Nucleus STING, Nucleus Animal Services, Nucleus Lost and Found). Tap a row for Trainer, Conversion and Notes. The trainer is shown with the product it trains (for example "Nucleus QMS and Agency Operations: Debbie Stevens" - one trainer covers the whole product); it is blank until one is named.</p>
-    <ul>
-      <li>Shows every status (Signed, Scheduled, In Progress, Live), so you can see all Nucleus work in one place.</li>
-      <li>Each card, in this order: the agency and its products (for example <em>Fuquay-Varina PD – Nucleus RMS, QMS and Agency Operations</em>); one line per product with its status and next training event; the PM; the trainer (one line, or one per product when they differ). Tap the card for all calendar dates, the date signed, conversion, the proposal (<em>Open Proposal</em>, once the link is recorded) and the notes (grouped by product).</li>
-      <li>Sort (default <em>Agency A–Z</em>, each card's product lines in product order: Nucleus RMS, QMS and Agency Operations, STING, Animal Services, Lost and Found). Or <em>Next date, then date signed</em>: agencies with an upcoming calendar date come first, soonest first - a date counts until its last day has passed (a 2-day Admin Training stays until the second day is over); then agencies with no upcoming date, by the date the proposal was signed (oldest first). All of an agency's product entries stay together, its soonest one first, so an agency's entry with no dates (or a past Go Live) shows right under its busy one. Or <em>State A–Z, then agency</em> (grouped under each state). Set the sort the page starts with in Menu, My Settings.</li>
-      <li>Under each agency's name: one date line per product (Nucleus RMS; Nucleus QMS and Agency Operations; Nucleus Animal Services; Nucleus STING; Nucleus Lost and Found) - the next date for that product and what it is, soonest first; products with no upcoming date next; a Go Live date that has passed at the bottom. If no product has a date, the date signed shows instead. Tap the tile for the notes. Once the master sheet lists each product on its own row, each product gets its own tile (for example <em>Fuquay-Varina PD – Nucleus RMS</em>) with only its own dates and notes, and a finished product shows <em>Live</em> with its date at the bottom.</li>
-      <li>Filters: State, Status, Project Manager, Product (for example Nucleus QMS and Agency Operations) and Search (agency name, product, PM, trainer, notes). <em>Reset</em> on the bar resets them and the sort.</li>
-    </ul>
-  </div></details>
-
-  <details class="card"><summary>Active PM Projects Page</summary><div class="help-body">
-    <p>Projects from Travis Pruitt's Current Projects Status Board, copied into the master sheet. One row per project with its state, status and project manager; tap a row for deliverables, date received, account manager, IT staff, trainers, hardware and notes.</p>
-    <ul>
-      <li>Shows only active projects: anything Complete, Cancelled, Closed, Done, Not Included or On Hold is left out. The line above the list says how many were left out.</li>
-      <li>Filters: State, Status, PM and Search (agency, trainer, notes and more). <em>Reset</em> on the bar resets them.</li>
-      <li>"Board last updated" shows when the PM last changed that project on the board, so you can tell how fresh it is.</li>
-    </ul>
-  </div></details>
-
-  <details class="card"><summary>Trainers Page</summary><div class="help-body">
-    <p>Each trainer's current assignments (not finished yet), busiest first. Tap a trainer to open or close their list (email, products and assignments); <em>Expand All</em> and <em>Collapse All</em> open or close every trainer. Tick <em>Show Inactive Trainers</em> to include trainers marked inactive. A trainer with a yellow note is named on a training but missing from the master sheet's Trainers tab; tell Ronn.</p>
-  </div></details>
-
-  <details class="card"><summary>Users Page (Ronn Only)</summary><div class="help-body">
-    <p>Only the account owner sees <em>Users</em> in the Menu. Access to both apps is now managed on one Users page in the Conference Tracker: <em>Users</em> here opens a link to it. There, open the Menu, choose <em>Admin</em>, then <em>Users</em>. Tick <em>Training Status</em> to give someone this app; untick it to remove it. Unticking never deletes the account.</p>
-  </div></details>
-
-  <details class="card"><summary>Something Looks Wrong</summary><div class="help-body">
-    <ul>
-      <li><strong>A training is missing or wrong</strong>: tell Ronn. It is corrected in the tracker sheet and shows here after the next sync.</li>
-      <li><strong>"Could not load data"</strong>: check your connection and reload.</li>
-      <li><strong>Face ID did not work</strong>: sign in with your password, then open Menu, My Settings and tap <em>Set Up Face ID / Passkey</em> again.</li>
-      <li><strong>"Your account does not have access"</strong>: ask Ronn to add you.</li>
-    </ul>
-  </div></details>
-
-  
-
-  <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span></p>
-    <p>The version changes with every update. If it is older than what you were told, close the app and open it again (see <em>Getting the Newest Version</em>).</p>
+    <p>For pictures and every detail, <a class="guide-link" href="guide.html" target="_blank" rel="noopener">open the User Guide</a>.</p>
   </div></details>
   <p class="muted small" style="text-align:center">SS Training Status</p>
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app-preview.js?v=2026-12-15a"></script>
+<script src="app-preview.js?v=2026-12-15b"></script>
+
+<script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
 </html>
