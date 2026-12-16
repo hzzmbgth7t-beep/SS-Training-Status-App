@@ -310,7 +310,9 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
       var kind = trainKind(t);
       if (state.view === 'classic' && kind !== 'free' && kind !== 'paid') return false;
       if ((state.view === 'trainings' || state.view === 'completed') && kind !== 'other' && inc.indexOf(kind) < 0) return false;
-      if (!matchDate(t, page === 'completed' && v.date === 'current' ? 'all' : v.date, today)) return false;
+      // Trainings page (Ronn 12/16, 2A): an unfinished training stays until it is marked Complete or Cancelled, even after its last date.
+      var keep = state.view === 'trainings' && v.date === 'current' && !isDone(t);
+      if (!keep && !matchDate(t, page === 'completed' && v.date === 'current' ? 'all' : v.date, today)) return false;
       if (state.mine && !(t.trainer_list || []).some(function (n) { return state.mine.indexOf(lc(n)) >= 0; })) return false;
       if (v.state && lc(t.state) !== lc(v.state)) return false;
       if (v.cat && lc(t.category) !== lc(v.cat)) return false;
