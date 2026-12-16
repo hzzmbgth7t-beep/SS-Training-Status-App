@@ -306,7 +306,7 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
     var lc = function (x) { return String(x || '').toLowerCase(); };
     var page = state.view === 'completed' ? 'completed' : 'active', inc = incGet();
     return state.trainings.filter(function (t) {
-      if ((page === 'completed') !== COMPLETE.test(String(t.status || '').trim())) return false;
+      if ((page === 'completed') !== isDone(t)) return false; // Ronn 12/16, 1A: Cancelled (and Done, Not Included) show on Completed with their status
       var kind = trainKind(t);
       if (state.view === 'classic' && kind !== 'free' && kind !== 'paid') return false;
       if ((state.view === 'trainings' || state.view === 'completed') && kind !== 'other' && inc.indexOf(kind) < 0) return false;
@@ -1102,7 +1102,6 @@ admin: { label: 'Admin Training', f: 'admin_training_date' },
 user: { label: 'User Training', f: 'user_training_date' },
 golive: { label: 'Go Live', f: 'go_live_date' }
 };
-var COMPLETE = /^(completed?|closed)$/i; // Completed page = Complete or Closed (Ronn 11/15, 3A)
 var prefs = { sort_default: 'next', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'agency' };
 var lastChange = null;
 var me = { id: null, email: '', admin: false };
