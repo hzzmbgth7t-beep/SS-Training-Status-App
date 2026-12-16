@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-16a">
+<link rel="stylesheet" href="styles.css?v=2026-12-16b">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -577,7 +577,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-16 16:48 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-16 16:56 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
     <p><strong>What changed:</strong> User Guide with pictures (Menu, sign-in screen and top of Help); Help shortened to a quick reference; Card Reader pictures remade with made-up names.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
@@ -638,6 +638,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2026-12-16b</strong> &middot; 2026-12-16 16:56 ET &mdash; Trainers and Free and Paid Trainings pages: unfinished trainings also stay listed after their last date.</li>
       <li><strong>2026-12-16a</strong> &middot; 2026-12-16 16:48 ET &mdash; Trainings page: unfinished trainings now stay listed after their last date, until marked Complete or Cancelled.</li>
       <li><strong>2026-12-15b</strong> &middot; 2026-12-15 17:30 ET &mdash; User Guide with pictures (Menu, sign-in screen and top of Help); Help shortened to a quick reference; Card Reader pictures remade with made-up names.</li>
       <li><strong>2026-12-15a</strong> &middot; 2026-12-14 22:34 ET &mdash; "App notes" renamed Project Notes everywhere.</li>
@@ -657,7 +658,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
       <li><strong>Completed:</strong> trainings marked Complete or Closed.</li>
       <li><strong>Nucleus Projects:</strong> every Nucleus project, one card per agency with a line per product.</li>
       <li><strong>Active PM Projects:</strong> open projects by project manager.</li>
-      <li><strong>Trainers:</strong> each trainer's current assignments.</li>
+      <li><strong>Trainers:</strong> each trainer's unfinished assignments.</li>
       <li><strong>Card Reader:</strong> save business cards (Read Card, Select Image, Fill In, Scan Code); Export New.</li>
       <li><strong>My Settings:</strong> Face ID, password, default sorts, search areas, Start Screen, Day / Night.</li>
       <li class="adm-line"><strong>Select Trainer(s)</strong> (admins): show one or more trainers' projects on every page.</li>
@@ -682,7 +683,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-16a"></script>
+<script src="app.js?v=2026-12-16b"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
