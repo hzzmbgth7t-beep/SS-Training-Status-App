@@ -186,9 +186,10 @@
     }).then(function (res) {
       if (!res) return;
       state.trainings = res[0];
-    // Trainers tab Role column (Ronn 12/13, 4A): PMs are listed there for app notes, but only trainers show as trainers.
+    // Trainers tab Role column (Ronn 12/17): a person counts as a trainer when their Role includes RMS, JMS, QMS or Hub.
+    // Blank Role or the older word "Trainer" still counts, so nobody drops off before the master's Role values change.
     state.people = res[1];
-    state.trainers = res[1].filter(function (r) { var ro = String(r.role || '').trim().toLowerCase(); return !ro || ro.indexOf('trainer') >= 0; });
+    state.trainers = res[1].filter(function (r) { var ro = String(r.role || '').trim().toLowerCase(); return !ro || /rms|jms|qms|hub|trainer/.test(ro); });
       var last = res[2].data && res[2].data[0];
       $('syncInfo').textContent = last
         ? 'Synced from master sheet ' + new Date(last.synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
