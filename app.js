@@ -413,10 +413,11 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
 // Trainers page: one collapsible card per trainer (Ronn 11/15).
 function renderTrainers() {
 var today = todayIso(), showInactive = $('showInactive').checked;
-var byName = {};
+var byName = {}, unassigned = [];
 state.trainers.forEach(function (r) { byName[r.name.toLowerCase()] = { info: r, items: [] }; });
 state.trainings.forEach(function (t) {
 if (isDone(t)) return; // Ronn 12/16: a past date never hides an unfinished training
+if (!(t.trainer_list || []).length) { unassigned.push(t); return; } // Ronn 12/18: no trainer yet -> the Unassigned card
 (t.trainer_list || []).forEach(function (n) {
 var k = n.toLowerCase();
 if (!byName[k]) byName[k] = { info: { name: n, active: true, missing: true }, items: [] };
@@ -428,7 +429,9 @@ var people = Object.keys(byName).map(function (k) { return byName[k]; })
 .filter(function (p) { return !state.mine || state.mine.indexOf(p.info.name.toLowerCase()) >= 0; })
 .sort(function (a, b) { return b.items.length - a.items.length || a.info.name.localeCompare(b.info.name); });
 var busy = people.filter(function (p) { return p.items.length; }).length;
-$('rSummary').textContent = people.length + ' trainers · ' + busy + ' with current assignments';
+// Unassigned card (Ronn 12/18): every unfinished training with no trainer, listed last; not shown with Show My Projects / Select Trainer(s).
+if (unassigned.length && !state.mine) people.push({ info: { name: 'Unassigned', unassigned: true }, items: unassigned });
+$('rSummary').textContent = (people.length - (unassigned.length && !state.mine ? 1 : 0)) + ' trainers · ' + busy + ' with current assignments' + (unassigned.length && !state.mine ? ' · ' + unassigned.length + ' unassigned' : '');
 if (!people.length) { $('trainerList').innerHTML = '<div class="empty card">No trainers yet — the master sheet has not been synced.</div>'; return; }
 $('trainerList').innerHTML = people.map(function (p) {
 var r = p.info;
@@ -436,18 +439,19 @@ var items = p.items.sort(function (a, b) { return (a.start_date || '9999').local
 var now = items.filter(function (t) { return inProgress(t, today); }).length;
 return '<details class="agency card trainer"><summary>' +
 '<span class="agency-name">' + esc(r.name) + '</span>' +
-'<span class="chip">' + items.length + ' current</span>' +
+'<span class="chip">' + items.length + (r.unassigned ? ' with no trainer' : ' current') + '</span>' +
 (now ? '<span class="chip badge-now">' + now + ' now</span>' : '') +
 (r.active === false ? '<span class="chip">Inactive</span>' : '') +
 (r.missing ? '<span class="warn">Not on the Trainers tab</span>' : '') +
 '</summary><div class="trainer-body">' +
-'<div class="meta">' + [r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '', esc(r.products)].filter(String).join(' · ') +
+'<div class="meta">' + (r.unassigned ? 'Unfinished trainings with no trainer on the master sheet yet.' : [r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '', esc(r.products)].filter(String).join(' · ')) +
 (r.missing ? '<div class="warn">Named on a training but not on the Trainers tab of the master sheet</div>' : '') + '</div>' +
 (items.length ? '<ul>' + items.map(function (t) {
 return '<li><div class="line1"><strong>' + esc(t.agency_std || t.agency) + '</strong><span class="small">' + fmtRange(t) +
 (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</span></div>' +
 '<div class="line2">' + [t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '',
-esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).join(' · ') + '</div></li>';
+esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).join(' · ') + '</div>' +
+(r.unassigned && t.pm ? '<div class="line2 small">PM: ' + esc(t.pm) + '</div>' : '') + '</li>';
 }).join('') + '</ul>' : '<div class="muted small">No current assignments.</div>') + '</div></details>';
 }).join('');
 }
