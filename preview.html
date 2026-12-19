@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-18p3">
+<link rel="stylesheet" href="styles.css?v=2026-12-18p4">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -197,6 +197,13 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.min.js"></script>
 <script src="config.js"></script>
+
+<style>/* practice p4 (Ronn 12/18 2A): pages use the available width */
+.page,.help,.set-page,.sheet,.nbox{max-width:none}td.notes{max-width:none}
+.set-page .card,.page>.card[style*="max-width"]{max-width:none!important}
+/* Add Project Note more prominent (Ronn 12/18) */
+.an-head{justify-content:space-between;flex-wrap:wrap}.an-add{font-weight:700;padding:8px 14px;font-size:15px}
+</style>
 </head>
 <body>
 <div style="background:#c2410c;color:#fff;text-align:center;font:600 13px system-ui;padding:4px">PRACTICE VIEW - not the live app</div>
@@ -578,9 +585,9 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-18 08:49 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-18 22:10 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
-    <p><strong>What changed:</strong> Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</p>
+    <p><strong>What changed:</strong> Active PM Projects is now PM Projects, with a Completed section (starts closed) and an Active section (starts open); an opened project's details use the full width.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
   </div></details>
 
@@ -639,6 +646,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2026-12-18b</strong> &middot; 2026-12-18 22:10 ET &mdash; Active PM Projects is now PM Projects, with a Completed section (starts closed) and an Active section (starts open); an opened project's details use the full width.</li>
       <li><strong>2026-12-18a</strong> &middot; 2026-12-18 08:49 ET &mdash; Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</li>
       <li><strong>2026-12-17a</strong> &middot; 2026-12-17 09:16 ET &mdash; Trainers page: a person shows as a trainer when their Role on the master includes RMS, JMS, QMS or Hub.</li>
       <li><strong>2026-12-16e</strong> &middot; 2026-12-16 22:42 ET &mdash; User Guide: smaller Back to App bar in the guide's background color.</li>
@@ -689,7 +697,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app-preview.js?v=2026-12-18p3"></script>
+<script src="app-preview.js?v=2026-12-18p4"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
