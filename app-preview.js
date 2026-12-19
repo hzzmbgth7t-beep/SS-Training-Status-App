@@ -367,8 +367,8 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
     }
     // Layout (Ronn 12/14, pages keep their own defaults): Trainings and Free and Paid Trainings start with one card per product;
     // Completed keeps its earlier one card per agency (a row per training). The other layout is a choice on each page.
-    if (pageLayout() === 'agency' && state.view === 'classic') {
-    // Free and Paid Trainings (Ronn 12/18): inside an opened agency each training's items are stacked as rows (label: value), not table columns; its Notes section (with Add Project Note) is always shown below them.
+    if (pageLayout() === 'agency') {
+    // One Card per Agency layout on Trainings, Free and Paid Trainings and Completed (Ronn 12/18, 1A 2A): inside an opened agency each training's items are stacked as rows (label: value), not table columns; its Notes section (with Add Project Note) is always shown below them.
     var openC = names.length <= 8;
     $('agencyList').innerHTML = names.map(function (n) {
       var rows = groups[n];
@@ -398,23 +398,6 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
             '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
             '</span></div><div class="t-item-notes"><div class="t-item-h">Notes</div>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
-    }).join('');
-      return;
-    }
-    if (pageLayout() === 'agency') {
-    var open = names.length <= 8;
-    $('agencyList').innerHTML = names.map(function (n) {
-      var rows = groups[n];
-      var st = uniq(rows.map(function (t) { return t.state; })).join(', ');
-      var cats = uniq(rows.map(function (t) { return t.category; }));
-      return '<details class="agency card"' + (open ? ' open' : '') + '><summary>' +
-        '<span class="agency-name">' + esc(n) + '</span>' +
-        (st ? '<span class="chip">' + esc(st) + '</span>' : '') +
-        '<span class="muted small">' + rows.length + ' training' + (rows.length === 1 ? '' : 's') + '</span>' +
-        cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') +
-        '</summary><div class="table-wrap"><table><thead><tr>' +
-        '<th>Date</th><th>Category</th><th>Product</th><th>Trainer(s)</th><th>Status</th><th>PM</th><th>Onsite/Remote</th><th>Links / ID</th>' +
-        '</tr></thead><tbody>' + rows.map(function (t) { return trainingRow(t, today); }).join('') + '</tbody></table></div></details>';
     }).join('');
       return;
     }

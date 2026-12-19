@@ -368,19 +368,36 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
     // Layout (Ronn 12/14, pages keep their own defaults): Trainings and Free and Paid Trainings start with one card per product;
     // Completed keeps its earlier one card per agency (a row per training). The other layout is a choice on each page.
     if (pageLayout() === 'agency') {
-    var open = names.length <= 8;
+    // One Card per Agency layout on Trainings, Free and Paid Trainings and Completed (Ronn 12/18, 1A 2A): inside an opened agency each training's items are stacked as rows (label: value), not table columns; its Notes section (with Add Project Note) is always shown below them.
+    var openC = names.length <= 8;
     $('agencyList').innerHTML = names.map(function (n) {
       var rows = groups[n];
       var st = uniq(rows.map(function (t) { return t.state; })).join(', ');
       var cats = uniq(rows.map(function (t) { return t.category; }));
-      return '<details class="agency card"' + (open ? ' open' : '') + '><summary>' +
+      return '<details class="agency card"' + (openC ? ' open' : '') + '><summary>' +
         '<span class="agency-name">' + esc(n) + '</span>' +
         (st ? '<span class="chip">' + esc(st) + '</span>' : '') +
         '<span class="muted small">' + rows.length + ' training' + (rows.length === 1 ? '' : 's') + '</span>' +
         cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') +
-        '</summary><div class="table-wrap"><table><thead><tr>' +
-        '<th>Date</th><th>Category</th><th>Product</th><th>Trainer(s)</th><th>Status</th><th>PM</th><th>Onsite/Remote</th><th>Links / ID</th>' +
-        '</tr></thead><tbody>' + rows.map(function (t) { return trainingRow(t, today); }).join('') + '</tbody></table></div></details>';
+        '</summary>' + rows.map(function (t) {
+          var links = [];
+          var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
+          var pp = safeUrl(t.portal_project);
+          if (pp) links.push('<a href="' + esc(pp) + '" target="_blank" rel="noopener">Portal</a>');
+          else if (/^y(es)?$/i.test(String(t.portal_project).trim())) links.push('<span class="muted">In portal</span>');
+          else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
+          var line = function (label, v) { return v ? '<span class="nuc-line"><strong>' + label + ':</strong> ' + v + '</span>' : ''; };
+          return '<div class="t-item"><div class="t-item-rows"><span class="nuc-lines">' +
+            line('Date', fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '')) +
+            line('Category', t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') +
+            line('Product', esc(t.product)) +
+            line('Trainer', t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') +
+            line('Status', esc(t.status)) +
+            line('PM', esc(t.pm)) +
+            line('Delivery', esc(t.delivery)) +
+            '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
+            '</span></div><div class="t-item-notes"><div class="t-item-h">Notes</div>' + notesBox(t) + '</div></div>';
+        }).join('') + '</details>';
     }).join('');
       return;
     }
