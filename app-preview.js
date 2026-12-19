@@ -368,7 +368,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
     // Layout (Ronn 12/14, pages keep their own defaults): Trainings and Free and Paid Trainings start with one card per product;
     // Completed keeps its earlier one card per agency (a row per training). The other layout is a choice on each page.
     if (pageLayout() === 'agency' && state.view === 'classic') {
-    // Free and Paid Trainings (Ronn 12/18): inside an opened agency each training's items are stacked as rows (label: value), not table columns.
+    // Free and Paid Trainings (Ronn 12/18): inside an opened agency each training's items are stacked as rows (label: value), not table columns; its Notes section (with Add Project Note) is always shown below them.
     var openC = names.length <= 8;
     $('agencyList').innerHTML = names.map(function (n) {
       var rows = groups[n];
@@ -387,7 +387,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
           else if (/^y(es)?$/i.test(String(t.portal_project).trim())) links.push('<span class="muted">In portal</span>');
           else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
           var line = function (label, v) { return v ? '<span class="nuc-line"><strong>' + label + ':</strong> ' + v + '</span>' : ''; };
-          return '<details class="t-item"><summary title="Tap to show notes"><span class="nuc-lines">' +
+          return '<div class="t-item"><div class="t-item-rows"><span class="nuc-lines">' +
             line('Date', fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '')) +
             line('Category', t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') +
             line('Product', esc(t.product)) +
@@ -396,7 +396,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
             line('PM', esc(t.pm)) +
             line('Delivery', esc(t.delivery)) +
             '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
-            '</span></summary><div class="t-item-notes">' + notesBox(t) + '</div></details>';
+            '</span></div><div class="t-item-notes"><div class="t-item-h">Notes</div>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
     }).join('');
       return;
