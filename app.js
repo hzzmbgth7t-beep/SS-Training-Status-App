@@ -982,7 +982,7 @@ function noteLogged(n) {
 function appNotesInner(page, key) {
   var list = appNotes.list.filter(function (n) { return n.page === page && n.proj_key === key; })
     .sort(function (x, y) { return x.created_at < y.created_at ? 1 : -1; });
-  var html = '<div class="an-head"><strong>Project Notes</strong>' + (noteCanAdd(page, key) ? ' <button type="button" class="ghost small" data-note-act="add">Add Project Note</button>' : '') + '</div><div class="an-form"></div>';
+  var html = '<div class="an-head"><strong>Project Notes</strong>' + (noteCanAdd(page, key) ? ' <button type="button" class="primary an-add" data-note-act="add">+ Add Project Note</button>' : '') + '</div><div class="an-form"></div>';
   html += list.length ? list.map(function (n) {
     return '<div class="an-note" data-note-id="' + n.id + '"><div class="an-body">' + esc(n.body) + '</div>' +
       '<div class="muted small">Added in app by ' + esc(n.author_name || n.author_email) + ', ' + esc(noteWhen(n.created_at)) +

@@ -94,3 +94,9 @@ td.notes { max-width: 320px; color: var(--muted); font-size: 13px; }
 .pm-sec{margin:10px 0}
 .pm-sec>summary{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 4px;font-weight:700;font-size:16px}
 .pm-sec>.card{margin-top:8px}
+
+/* Pages use the available width (Ronn 12/18, 2A) */
+.page,.help,.set-page,.sheet,.nbox{max-width:none}td.notes{max-width:none}
+.set-page .card,.page>.card[style*="max-width"]{max-width:none!important}
+/* Add Project Note more prominent (Ronn 12/18) */
+.an-head{justify-content:space-between;flex-wrap:wrap}.an-add{font-weight:700;padding:8px 14px;font-size:15px}
