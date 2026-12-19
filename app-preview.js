@@ -186,9 +186,10 @@
     }).then(function (res) {
       if (!res) return;
       state.trainings = res[0];
-    // Trainers tab Role column (Ronn 12/13, 4A): PMs are listed there for app notes, but only trainers show as trainers.
+    // Trainers tab Role column (Ronn 12/17): a person counts as a trainer when their Role includes RMS, JMS, QMS or Hub.
+    // Blank Role or the older word "Trainer" still counts, so nobody drops off before the master's Role values change.
     state.people = res[1];
-    state.trainers = res[1].filter(function (r) { var ro = String(r.role || '').trim().toLowerCase(); return !ro || ro.indexOf('trainer') >= 0; });
+    state.trainers = res[1].filter(function (r) { var ro = String(r.role || '').trim().toLowerCase(); return !ro || /rms|jms|qms|hub|trainer/.test(ro); });
       var last = res[2].data && res[2].data[0];
       $('syncInfo').textContent = last
         ? 'Synced from master sheet ' + new Date(last.synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
@@ -306,11 +307,13 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
     var lc = function (x) { return String(x || '').toLowerCase(); };
     var page = state.view === 'completed' ? 'completed' : 'active', inc = incGet();
     return state.trainings.filter(function (t) {
-      if ((page === 'completed') !== COMPLETE.test(String(t.status || '').trim())) return false;
+      if ((page === 'completed') !== isDone(t)) return false; // Ronn 12/16, 1A: Cancelled (and Done, Not Included) show on Completed with their status
       var kind = trainKind(t);
       if (state.view === 'classic' && kind !== 'free' && kind !== 'paid') return false;
       if ((state.view === 'trainings' || state.view === 'completed') && kind !== 'other' && inc.indexOf(kind) < 0) return false;
-      if (!matchDate(t, page === 'completed' && v.date === 'current' ? 'all' : v.date, today)) return false;
+      // Trainings and Free and Paid pages (Ronn 12/16, 2A): an unfinished training stays until it is marked Complete or Cancelled, even after its last date.
+      var keep = (state.view === 'trainings' || state.view === 'classic') && v.date === 'current' && !isDone(t);
+      if (!keep && !matchDate(t, page === 'completed' && v.date === 'current' ? 'all' : v.date, today)) return false;
       if (state.mine && !(t.trainer_list || []).some(function (n) { return state.mine.indexOf(lc(n)) >= 0; })) return false;
       if (v.state && lc(t.state) !== lc(v.state)) return false;
       if (v.cat && lc(t.category) !== lc(v.cat)) return false;
@@ -410,10 +413,11 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
 // Trainers page: one collapsible card per trainer (Ronn 11/15).
 function renderTrainers() {
 var today = todayIso(), showInactive = $('showInactive').checked;
-var byName = {};
+var byName = {}, unassigned = [];
 state.trainers.forEach(function (r) { byName[r.name.toLowerCase()] = { info: r, items: [] }; });
 state.trainings.forEach(function (t) {
-if (!isCurrent(t, today)) return;
+if (isDone(t)) return; // Ronn 12/16: a past date never hides an unfinished training
+if (!(t.trainer_list || []).length) { unassigned.push(t); return; } // Ronn 12/18: no trainer yet -> the Unassigned card
 (t.trainer_list || []).forEach(function (n) {
 var k = n.toLowerCase();
 if (!byName[k]) byName[k] = { info: { name: n, active: true, missing: true }, items: [] };
@@ -425,7 +429,9 @@ var people = Object.keys(byName).map(function (k) { return byName[k]; })
 .filter(function (p) { return !state.mine || state.mine.indexOf(p.info.name.toLowerCase()) >= 0; })
 .sort(function (a, b) { return b.items.length - a.items.length || a.info.name.localeCompare(b.info.name); });
 var busy = people.filter(function (p) { return p.items.length; }).length;
-$('rSummary').textContent = people.length + ' trainers · ' + busy + ' with current assignments';
+// Unassigned card (Ronn 12/18): every unfinished training with no trainer, listed last; not shown with Show My Projects / Select Trainer(s).
+if (unassigned.length && !state.mine) people.push({ info: { name: 'Unassigned', unassigned: true }, items: unassigned });
+$('rSummary').textContent = (people.length - (unassigned.length && !state.mine ? 1 : 0)) + ' trainers · ' + busy + ' with current assignments' + (unassigned.length && !state.mine ? ' · ' + unassigned.length + ' unassigned' : '');
 if (!people.length) { $('trainerList').innerHTML = '<div class="empty card">No trainers yet — the master sheet has not been synced.</div>'; return; }
 $('trainerList').innerHTML = people.map(function (p) {
 var r = p.info;
@@ -433,18 +439,19 @@ var items = p.items.sort(function (a, b) { return (a.start_date || '9999').local
 var now = items.filter(function (t) { return inProgress(t, today); }).length;
 return '<details class="agency card trainer"><summary>' +
 '<span class="agency-name">' + esc(r.name) + '</span>' +
-'<span class="chip">' + items.length + ' current</span>' +
+'<span class="chip">' + items.length + (r.unassigned ? ' with no trainer' : ' current') + '</span>' +
 (now ? '<span class="chip badge-now">' + now + ' now</span>' : '') +
 (r.active === false ? '<span class="chip">Inactive</span>' : '') +
 (r.missing ? '<span class="warn">Not on the Trainers tab</span>' : '') +
 '</summary><div class="trainer-body">' +
-'<div class="meta">' + [r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '', esc(r.products)].filter(String).join(' · ') +
+'<div class="meta">' + (r.unassigned ? 'Unfinished trainings with no trainer on the master sheet yet.' : [r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '', esc(r.products)].filter(String).join(' · ')) +
 (r.missing ? '<div class="warn">Named on a training but not on the Trainers tab of the master sheet</div>' : '') + '</div>' +
 (items.length ? '<ul>' + items.map(function (t) {
 return '<li><div class="line1"><strong>' + esc(t.agency_std || t.agency) + '</strong><span class="small">' + fmtRange(t) +
 (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</span></div>' +
 '<div class="line2">' + [t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '',
-esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).join(' · ') + '</div></li>';
+esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).join(' · ') + '</div>' +
+(r.unassigned && t.pm ? '<div class="line2 small">PM: ' + esc(t.pm) + '</div>' : '') + '</li>';
 }).join('') + '</ul>' : '<div class="muted small">No current assignments.</div>') + '</div></details>';
 }).join('');
 }
@@ -587,18 +594,21 @@ if (r.error) { m.textContent = 'Not changed: ' + r.error.message; return; }
 m.className = 'msg ok'; m.textContent = 'Password changed.'; $('pwNew').value = '';
 });
 });
-// ---------- Active PM Projects page (added 2026-11-15) ----------
-// Active = status not Complete/Completed/Cancelled/Closed/Done/Not Included and not On Hold (Ronn 11/9, 1B). Dates ignored.
-PAGE_NAMES.pm = 'Active PM Projects';
-var pmState = { rows: [], loaded: false };
-var PM_HIDE = /^(completed?|cancell?ed|closed|done|not included)$|hold/i;
-function pmActive(r) { return !PM_HIDE.test(String(r.project_status || '').trim()); }
+// ---------- PM Projects page (added 2026-11-15; renamed from Active PM Projects, Ronn 12/18) ----------
+// Two collapsible sections (Ronn 12/18): Completed first (starts closed), then Active (starts open).
+// Completed = Complete/Completed/Project Completed/Cancelled/Closed/Done/Not Included. On Hold stays hidden (Ronn 11/9 1B, 12/18 B). Dates ignored.
+PAGE_NAMES.pm = 'PM Projects';
+var pmState = { rows: [], loaded: false, open: { done: false, act: true } };
+var PM_DONE = /^(project\s+)?(completed?|cancell?ed|closed|done|not included)$/i, PM_HOLD = /hold/i;
+function pmHold(r) { return PM_HOLD.test(String(r.project_status || '')); }
+function pmDone(r) { return !pmHold(r) && PM_DONE.test(String(r.project_status || '').trim()); }
+function pmShown(r) { return !pmHold(r); }
 function loadPm() {
 $('pmList').innerHTML = '<div class="empty">Loading…</div>';
 sb.from('ts_pm_projects').select('*').order('project').then(function (r) {
 if (r.error) throw r.error;
 pmState.rows = r.data || []; pmState.loaded = true;
-var act = pmState.rows.filter(pmActive);
+var act = pmState.rows.filter(pmShown);
 fillSelect('pmState', 'states', uniq(act.map(function (x) { return x.state; })));
 fillSelect('pmStatus', 'statuses', uniq(act.map(function (x) { return x.project_status; })));
 fillSelect('pmPM', 'PMs', uniq(act.map(function (x) { return x.project_manager; })));
@@ -615,7 +625,7 @@ return '<div class="pm-f"><span class="muted small">' + esc(label) + '</span><di
 function renderPm() {
 var lc = function (x) { return String(x || '').toLowerCase(); };
 var st = $('pmState').value, ss = $('pmStatus').value, pm = $('pmPM').value, q = $('pmSearch').value.trim().toLowerCase();
-var act = pmState.rows.filter(pmActive);
+var act = pmState.rows.filter(pmShown);
 var list = act.filter(function (r) {
 if (st && lc(r.state) !== lc(st)) return false;
 if (ss && lc(r.project_status) !== lc(ss)) return false;
@@ -625,14 +635,15 @@ if (q && [r.project, r.state, r.deliverables, r.project_status, r.project_manage
 return true;
 }).sort(function (a, b) { return String(a.project).localeCompare(String(b.project)); });
 var hidden = pmState.rows.length - act.length;
-$('pmSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + ' (of ' + act.length + ' active' +
-(hidden ? '; ' + hidden + ' on hold or finished not shown' : '') + ')';
-if (!list.length) { $('pmList').innerHTML = '<div class="empty card">' + (pmState.rows.length ? 'No projects match these filters.' : 'No projects yet - the master sheet has not been synced.') + '</div>'; return; }
-$('pmList').innerHTML = list.map(function (r) {
+var done = list.filter(pmDone), open = list.filter(function (r) { return !pmDone(r); });
+$('pmSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + ': ' + done.length + ' completed, ' + open.length + ' active' +
+(list.length < act.length ? ' (of ' + act.length + ')' : '') + (hidden ? ' · ' + hidden + ' on hold not shown' : '');
+if (!pmState.rows.length) { $('pmList').innerHTML = '<div class="empty card">No projects yet - the master sheet has not been synced.</div>'; return; }
+var card = function (r) {
 return '<details class="agency card"><summary>' +
 '<span class="agency-name">' + esc(r.project) + '</span>' +
 (r.state ? '<span class="chip">' + esc(r.state) + '</span>' : '') +
-(r.project_status ? '<span class="chip badge-now">' + esc(r.project_status) + '</span>' : '') +
+(r.project_status ? '<span class="chip' + (pmDone(r) ? '' : ' badge-now') + '">' + esc(r.project_status) + '</span>' : '') +
 '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + '</span>' +
 '</summary><div class="pm-body">' +
 pmField('Deliverables', r.deliverables) + pmField('Date Received', r.date_received ? fmtDate(r.date_received) : '') +
@@ -642,7 +653,13 @@ pmField('MDIS Trainer', r.mdis_trainer) + pmField('Hardware', r.hardware) +
 '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + (esc(r.notes) || '<span class="muted">None</span>') + '</div></div>' +
 '<div class="pm-f pm-notes muted small">Board last updated: ' + esc(r.last_updated_report || 'not shown') + '</div>' +
 '</div></details>';
-}).join('');
+};
+var sec = function (key, title, rows) {
+return '<details class="pm-sec" data-sec="' + key + '"' + (pmState.open[key] ? ' open' : '') + '><summary><span class="pm-sec-t">' + title + '</span><span class="chip">' + rows.length + '</span></summary>' +
+(rows.length ? rows.map(card).join('') : '<div class="empty card">' + (list.length < act.length ? 'None match these filters.' : 'None.') + '</div>') + '</details>';
+};
+$('pmList').innerHTML = sec('done', 'Completed', done) + sec('act', 'Active', open);
+document.querySelectorAll('#pmList details.pm-sec').forEach(function (d) { d.addEventListener('toggle', function () { pmState.open[d.dataset.sec] = d.open; }); });
 }
 ['pmState', 'pmStatus', 'pmPM'].forEach(function (id) { $(id).addEventListener('change', renderPm); });
 $('pmSearch').addEventListener('input', renderPm);
@@ -1100,7 +1117,6 @@ admin: { label: 'Admin Training', f: 'admin_training_date' },
 user: { label: 'User Training', f: 'user_training_date' },
 golive: { label: 'Go Live', f: 'go_live_date' }
 };
-var COMPLETE = /^(completed?|closed)$/i; // Completed page = Complete or Closed (Ronn 11/15, 3A)
 var prefs = { sort_default: 'next', sort_dir: 'asc', notes_order: 'newest', nuc_sort: 'agency' };
 var lastChange = null;
 var me = { id: null, email: '', admin: false };
@@ -2300,7 +2316,7 @@ function spApplyDefaults(row) {
 }
 function spSettings() {
   var box = $('dSearch'); if (!box) return;
-  box.innerHTML = [['trainings', 'Trainings and Completed'], ['pm', 'Active PM Projects'], ['nuc', 'Nucleus Projects'], ['cards', 'Card Reader']].map(function (r) {
+  box.innerHTML = [['trainings', 'Trainings and Completed'], ['pm', 'PM Projects'], ['nuc', 'Nucleus Projects'], ['cards', 'Card Reader']].map(function (r) {
     var on = spDefault[r[0]];
     return '<div class="onoff-row"><span>' + r[1] + '</span><span class="onoff" data-page="' + r[0] + '">' +
       '<button type="button" class="small ' + (on ? 'ghost' : 'primary') + '" data-v="closed">Collapsed</button>' +

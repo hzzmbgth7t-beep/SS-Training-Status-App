@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-15b">
+<link rel="stylesheet" href="styles.css?v=2026-12-18p1">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -256,7 +256,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 <button class="tab" data-view="classic" role="tab">Free and Paid Trainings</button>
     <button class="tab" data-view="completed" role="tab">Completed</button>
     <button class="tab" data-view="trainers" role="tab">Trainers</button>
-    <button class="tab" data-view="pm" role="tab">Active PM Projects</button>
+    <button class="tab" data-view="pm" role="tab">PM Projects</button>
     <button class="tab" data-view="nuc" role="tab">Nucleus Projects</button>
     <button class="tab" data-view="cards" role="tab">Card Reader <span id="cardCounts"></span></button>
     <button class="tab" data-view="users" role="tab" id="usersTab" hidden>Users</button>
@@ -578,9 +578,9 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-15 17:30 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-18 08:49 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
-    <p><strong>What changed:</strong> User Guide with pictures (Menu, sign-in screen and top of Help); Help shortened to a quick reference; Card Reader pictures remade with made-up names.</p>
+    <p><strong>What changed:</strong> Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
   </div></details>
 
@@ -639,6 +639,13 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2026-12-18a</strong> &middot; 2026-12-18 08:49 ET &mdash; Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</li>
+      <li><strong>2026-12-17a</strong> &middot; 2026-12-17 09:16 ET &mdash; Trainers page: a person shows as a trainer when their Role on the master includes RMS, JMS, QMS or Hub.</li>
+      <li><strong>2026-12-16e</strong> &middot; 2026-12-16 22:42 ET &mdash; User Guide: smaller Back to App bar in the guide's background color.</li>
+      <li><strong>2026-12-16d</strong> &middot; 2026-12-16 22:29 ET &mdash; User Guide: a Back to App button stays at the top of the screen.</li>
+      <li><strong>2026-12-16c</strong> &middot; 2026-12-16 16:59 ET &mdash; Completed page: Cancelled trainings now show there, marked Cancelled.</li>
+      <li><strong>2026-12-16b</strong> &middot; 2026-12-16 16:56 ET &mdash; Trainers and Free and Paid Trainings pages: unfinished trainings also stay listed after their last date.</li>
+      <li><strong>2026-12-16a</strong> &middot; 2026-12-16 16:48 ET &mdash; Trainings page: unfinished trainings now stay listed after their last date, until marked Complete or Cancelled.</li>
       <li><strong>2026-12-15b</strong> &middot; 2026-12-15 17:30 ET &mdash; User Guide with pictures (Menu, sign-in screen and top of Help); Help shortened to a quick reference; Card Reader pictures remade with made-up names.</li>
       <li><strong>2026-12-15a</strong> &middot; 2026-12-14 22:34 ET &mdash; "App notes" renamed Project Notes everywhere.</li>
       <li><strong>2026-12-14f</strong> &middot; 2026-12-14 15:44 ET &mdash; Project Notes help wording updated.</li>
@@ -654,10 +661,10 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
       <li><strong>Show My Projects:</strong> only projects where you are the trainer; Show All Projects to see everyone.</li>
       <li><strong>Project Notes:</strong> at the top of a card's notes; Add Project Note if you are its trainer or PM. Plain text, 1,000 characters. No Passwords. No Sensitive Information. Absolutely No CJIS Data.</li>
       <li><strong>Free and Paid Trainings:</strong> Classic Free and Paid trainings, one card per agency.</li>
-      <li><strong>Completed:</strong> trainings marked Complete or Closed.</li>
+      <li><strong>Completed:</strong> trainings marked Complete, Closed or Cancelled.</li>
       <li><strong>Nucleus Projects:</strong> every Nucleus project, one card per agency with a line per product.</li>
-      <li><strong>Active PM Projects:</strong> open projects by project manager.</li>
-      <li><strong>Trainers:</strong> each trainer's current assignments.</li>
+      <li><strong>PM Projects:</strong> projects by project manager, in two sections: Completed and Active.</li>
+      <li><strong>Trainers:</strong> each trainer's unfinished assignments.</li>
       <li><strong>Card Reader:</strong> save business cards (Read Card, Select Image, Fill In, Scan Code); Export New.</li>
       <li><strong>My Settings:</strong> Face ID, password, default sorts, search areas, Start Screen, Day / Night.</li>
       <li class="adm-line"><strong>Select Trainer(s)</strong> (admins): show one or more trainers' projects on every page.</li>
@@ -682,7 +689,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app-preview.js?v=2026-12-15b"></script>
+<script src="app-preview.js?v=2026-12-18p1"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
