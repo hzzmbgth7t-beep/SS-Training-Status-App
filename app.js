@@ -396,7 +396,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
             line('PM', esc(t.pm)) +
             line('Delivery', esc(t.delivery)) +
             '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
-            '</span></div><div class="t-item-notes t-notes-closed"><button type="button" class="ghost small t-notes-toggle" data-n="' + noteCount(t) + '">\u25B8 Show Notes (' + noteCount(t) + ')</button>' + notesBox(t) + '</div></div>';
+            '</span></div><div class="t-item-notes t-notes-closed"><button type="button" class="ghost small t-notes-toggle" data-n="' + noteCount(t) + '">\u25B8 Project Notes (' + noteCount(t) + ')</button>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
     }).join('');
       return;
@@ -999,7 +999,7 @@ function noteLogged(n) {
 function appNotesInner(page, key) {
   var list = appNotes.list.filter(function (n) { return n.page === page && n.proj_key === key; })
     .sort(function (x, y) { return x.created_at < y.created_at ? 1 : -1; });
-  var html = '<div class="an-head"><strong>Project Notes</strong>' + (noteCanAdd(page, key) ? ' <button type="button" class="primary an-add" data-note-act="add">+ Add Project Note</button>' : '') + '</div><div class="an-form"></div>';
+  var html = '<div class="an-head"><strong>Project Notes</strong>' + (noteCanAdd(page, key) ? ' <button type="button" class="primary an-add" data-note-act="add">Add Notes</button>' : '') + '</div><div class="an-form"></div>';
   html += list.length ? list.map(function (n) {
     return '<div class="an-note" data-note-id="' + n.id + '"><div class="an-body">' + esc(n.body) + '</div>' +
       '<div class="muted small">Added in app by ' + esc(n.author_name || n.author_email) + ', ' + esc(noteWhen(n.created_at)) +
@@ -1243,7 +1243,7 @@ return '<div class="nt-head"><div class="nt-title">' + (title || esc(t.training_
 function noteCount(t) { return noteEntries(t).length + (appNotes.loaded ? appNotes.list.filter(function (n) { return n.page === 'training' && n.proj_key === t.training_id; }).length : 0); }
 function setNotesOpen(box, open) {
 box.classList.toggle('t-notes-closed', !open);
-var b = box.querySelector('.t-notes-toggle'); if (b) b.textContent = open ? '\u25BE Hide Notes' : '\u25B8 Show Notes (' + b.dataset.n + ')';
+var b = box.querySelector('.t-notes-toggle'); if (b) b.textContent = (open ? '\u25BE' : '\u25B8') + ' Project Notes (' + b.dataset.n + ')';
 }
 $('agencyList').addEventListener('click', function (e) {
 var tg = e.target.closest('.t-notes-toggle');
@@ -2457,4 +2457,36 @@ sb.auth.onAuthStateChange(function (event, session) {
   var s = document.querySelector('script[src*="app"][src*="v="]');
   var m = s ? String(s.getAttribute('src')).match(/[?&]v=([^&]+)/) : null;
   var el = document.getElementById('appVersion'); if (el) el.textContent = m ? m[1] : 'not known';
+})();
+
+// ---------- New-version check (Ronn 12/19: his phone kept showing an old copy) ----------
+// Reads the live index.html (never from cache) when the app opens and whenever it comes back to the front.
+// A newer version: reload at once when the app has just opened, otherwise show an Update Now bar (so typing is never lost).
+(function () {
+  var s = document.querySelector('script[src*="app"][src*="v="]');
+  var m = s ? String(s.getAttribute('src')).match(/[?&]v=([^&]+)/) : null;
+  if (!m || /preview/.test(String(s.getAttribute('src')))) return;
+  var mine = m[1], opened = Date.now(), busy = false;
+  function go(v) { location.replace(location.pathname + '?v=' + encodeURIComponent(v)); }
+  function bar(v) {
+    if (document.getElementById('newVerBar')) return;
+    var d = document.createElement('div'); d.id = 'newVerBar';
+    d.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#1d4f91;color:#fff;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));display:flex;gap:10px;align-items:center;justify-content:center;font-weight:600';
+    d.innerHTML = '<span>A newer version of the app is ready.</span><button type="button" style="background:#fff;color:#1d4f91;border:0;border-radius:8px;padding:7px 14px;font-weight:700">Update Now</button>';
+    d.querySelector('button').addEventListener('click', function () { go(v); });
+    document.body.appendChild(d);
+  }
+  function check() {
+    if (busy) return; busy = true;
+    fetch('index.html?nc=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      busy = false;
+      var n = t.match(/app\.js\?v=([^"'&]+)/); if (!n || n[1] === mine) return;
+      var tried = ''; try { tried = sessionStorage.getItem('ts-upd') || ''; } catch (e) {}
+      if (Date.now() - opened < 15000 && tried !== n[1]) { try { sessionStorage.setItem('ts-upd', n[1]); } catch (e) {} go(n[1]); }
+      else bar(n[1]);
+    }).catch(function () { busy = false; });
+  }
+  check();
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  setInterval(function () { if (!document.hidden) check(); }, 15 * 60 * 1000);
 })();
