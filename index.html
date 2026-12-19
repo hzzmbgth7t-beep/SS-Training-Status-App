@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-18a">
+<link rel="stylesheet" href="styles.css?v=2026-12-18b">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -185,7 +185,7 @@ details.trainer{padding:0}
 .menu-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .menu-btns button { font-size: 13px; }
 .pw-form { display: grid; gap: 6px; margin-top: 8px; }
-.pm-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.pm-body { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px 16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .pm-f > div { margin-top: 1px; }
 .pm-notes { grid-column: 1 / -1; }
 @media (max-width: 640px) { .logo-name { display: none; } }
@@ -255,7 +255,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 <button class="tab" data-view="classic" role="tab">Free and Paid Trainings</button>
     <button class="tab" data-view="completed" role="tab">Completed</button>
     <button class="tab" data-view="trainers" role="tab">Trainers</button>
-    <button class="tab" data-view="pm" role="tab">Active PM Projects</button>
+    <button class="tab" data-view="pm" role="tab">PM Projects</button>
     <button class="tab" data-view="nuc" role="tab">Nucleus Projects</button>
     <button class="tab" data-view="cards" role="tab">Card Reader <span id="cardCounts"></span></button>
     <button class="tab" data-view="users" role="tab" id="usersTab" hidden>Users</button>
@@ -577,9 +577,9 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-18 08:49 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-18 22:10 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
-    <p><strong>What changed:</strong> Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</p>
+    <p><strong>What changed:</strong> Active PM Projects is now PM Projects, with a Completed section (starts closed) and an Active section (starts open); an opened project's details use the full width.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
   </div></details>
 
@@ -638,6 +638,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2026-12-18b</strong> &middot; 2026-12-18 22:10 ET &mdash; Active PM Projects is now PM Projects, with a Completed section (starts closed) and an Active section (starts open); an opened project's details use the full width.</li>
       <li><strong>2026-12-18a</strong> &middot; 2026-12-18 08:49 ET &mdash; Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</li>
       <li><strong>2026-12-17a</strong> &middot; 2026-12-17 09:16 ET &mdash; Trainers page: a person shows as a trainer when their Role on the master includes RMS, JMS, QMS or Hub.</li>
       <li><strong>2026-12-16e</strong> &middot; 2026-12-16 22:42 ET &mdash; User Guide: smaller Back to App bar in the guide's background color.</li>
@@ -662,7 +663,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
       <li><strong>Free and Paid Trainings:</strong> Classic Free and Paid trainings, one card per agency.</li>
       <li><strong>Completed:</strong> trainings marked Complete, Closed or Cancelled.</li>
       <li><strong>Nucleus Projects:</strong> every Nucleus project, one card per agency with a line per product.</li>
-      <li><strong>Active PM Projects:</strong> open projects by project manager.</li>
+      <li><strong>PM Projects:</strong> projects by project manager, in two sections: Completed and Active.</li>
       <li><strong>Trainers:</strong> each trainer's unfinished assignments.</li>
       <li><strong>Card Reader:</strong> save business cards (Read Card, Select Image, Fill In, Scan Code); Export New.</li>
       <li><strong>My Settings:</strong> Face ID, password, default sorts, search areas, Start Screen, Day / Night.</li>
@@ -688,7 +689,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-18a"></script>
+<script src="app.js?v=2026-12-18b"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>

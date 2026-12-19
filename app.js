@@ -594,18 +594,21 @@ if (r.error) { m.textContent = 'Not changed: ' + r.error.message; return; }
 m.className = 'msg ok'; m.textContent = 'Password changed.'; $('pwNew').value = '';
 });
 });
-// ---------- Active PM Projects page (added 2026-11-15) ----------
-// Active = status not Complete/Completed/Cancelled/Closed/Done/Not Included and not On Hold (Ronn 11/9, 1B). Dates ignored.
-PAGE_NAMES.pm = 'Active PM Projects';
-var pmState = { rows: [], loaded: false };
-var PM_HIDE = /^(completed?|cancell?ed|closed|done|not included)$|hold/i;
-function pmActive(r) { return !PM_HIDE.test(String(r.project_status || '').trim()); }
+// ---------- PM Projects page (added 2026-11-15; renamed from Active PM Projects, Ronn 12/18) ----------
+// Two collapsible sections (Ronn 12/18): Completed first (starts closed), then Active (starts open).
+// Completed = Complete/Completed/Project Completed/Cancelled/Closed/Done/Not Included. On Hold stays hidden (Ronn 11/9 1B, 12/18 B). Dates ignored.
+PAGE_NAMES.pm = 'PM Projects';
+var pmState = { rows: [], loaded: false, open: { done: false, act: true } };
+var PM_DONE = /^(project\s+)?(completed?|cancell?ed|closed|done|not included)$/i, PM_HOLD = /hold/i;
+function pmHold(r) { return PM_HOLD.test(String(r.project_status || '')); }
+function pmDone(r) { return !pmHold(r) && PM_DONE.test(String(r.project_status || '').trim()); }
+function pmShown(r) { return !pmHold(r); }
 function loadPm() {
 $('pmList').innerHTML = '<div class="empty">Loading…</div>';
 sb.from('ts_pm_projects').select('*').order('project').then(function (r) {
 if (r.error) throw r.error;
 pmState.rows = r.data || []; pmState.loaded = true;
-var act = pmState.rows.filter(pmActive);
+var act = pmState.rows.filter(pmShown);
 fillSelect('pmState', 'states', uniq(act.map(function (x) { return x.state; })));
 fillSelect('pmStatus', 'statuses', uniq(act.map(function (x) { return x.project_status; })));
 fillSelect('pmPM', 'PMs', uniq(act.map(function (x) { return x.project_manager; })));
@@ -622,7 +625,7 @@ return '<div class="pm-f"><span class="muted small">' + esc(label) + '</span><di
 function renderPm() {
 var lc = function (x) { return String(x || '').toLowerCase(); };
 var st = $('pmState').value, ss = $('pmStatus').value, pm = $('pmPM').value, q = $('pmSearch').value.trim().toLowerCase();
-var act = pmState.rows.filter(pmActive);
+var act = pmState.rows.filter(pmShown);
 var list = act.filter(function (r) {
 if (st && lc(r.state) !== lc(st)) return false;
 if (ss && lc(r.project_status) !== lc(ss)) return false;
@@ -632,14 +635,15 @@ if (q && [r.project, r.state, r.deliverables, r.project_status, r.project_manage
 return true;
 }).sort(function (a, b) { return String(a.project).localeCompare(String(b.project)); });
 var hidden = pmState.rows.length - act.length;
-$('pmSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + ' (of ' + act.length + ' active' +
-(hidden ? '; ' + hidden + ' on hold or finished not shown' : '') + ')';
-if (!list.length) { $('pmList').innerHTML = '<div class="empty card">' + (pmState.rows.length ? 'No projects match these filters.' : 'No projects yet - the master sheet has not been synced.') + '</div>'; return; }
-$('pmList').innerHTML = list.map(function (r) {
+var done = list.filter(pmDone), open = list.filter(function (r) { return !pmDone(r); });
+$('pmSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + ': ' + done.length + ' completed, ' + open.length + ' active' +
+(list.length < act.length ? ' (of ' + act.length + ')' : '') + (hidden ? ' · ' + hidden + ' on hold not shown' : '');
+if (!pmState.rows.length) { $('pmList').innerHTML = '<div class="empty card">No projects yet - the master sheet has not been synced.</div>'; return; }
+var card = function (r) {
 return '<details class="agency card"><summary>' +
 '<span class="agency-name">' + esc(r.project) + '</span>' +
 (r.state ? '<span class="chip">' + esc(r.state) + '</span>' : '') +
-(r.project_status ? '<span class="chip badge-now">' + esc(r.project_status) + '</span>' : '') +
+(r.project_status ? '<span class="chip' + (pmDone(r) ? '' : ' badge-now') + '">' + esc(r.project_status) + '</span>' : '') +
 '<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + '</span>' +
 '</summary><div class="pm-body">' +
 pmField('Deliverables', r.deliverables) + pmField('Date Received', r.date_received ? fmtDate(r.date_received) : '') +
@@ -649,7 +653,13 @@ pmField('MDIS Trainer', r.mdis_trainer) + pmField('Hardware', r.hardware) +
 '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + (esc(r.notes) || '<span class="muted">None</span>') + '</div></div>' +
 '<div class="pm-f pm-notes muted small">Board last updated: ' + esc(r.last_updated_report || 'not shown') + '</div>' +
 '</div></details>';
-}).join('');
+};
+var sec = function (key, title, rows) {
+return '<details class="pm-sec" data-sec="' + key + '"' + (pmState.open[key] ? ' open' : '') + '><summary><span class="pm-sec-t">' + title + '</span><span class="chip">' + rows.length + '</span></summary>' +
+(rows.length ? rows.map(card).join('') : '<div class="empty card">' + (list.length < act.length ? 'None match these filters.' : 'None.') + '</div>') + '</details>';
+};
+$('pmList').innerHTML = sec('done', 'Completed', done) + sec('act', 'Active', open);
+document.querySelectorAll('#pmList details.pm-sec').forEach(function (d) { d.addEventListener('toggle', function () { pmState.open[d.dataset.sec] = d.open; }); });
 }
 ['pmState', 'pmStatus', 'pmPM'].forEach(function (id) { $(id).addEventListener('change', renderPm); });
 $('pmSearch').addEventListener('input', renderPm);
@@ -2306,7 +2316,7 @@ function spApplyDefaults(row) {
 }
 function spSettings() {
   var box = $('dSearch'); if (!box) return;
-  box.innerHTML = [['trainings', 'Trainings and Completed'], ['pm', 'Active PM Projects'], ['nuc', 'Nucleus Projects'], ['cards', 'Card Reader']].map(function (r) {
+  box.innerHTML = [['trainings', 'Trainings and Completed'], ['pm', 'PM Projects'], ['nuc', 'Nucleus Projects'], ['cards', 'Card Reader']].map(function (r) {
     var on = spDefault[r[0]];
     return '<div class="onoff-row"><span>' + r[1] + '</span><span class="onoff" data-page="' + r[0] + '">' +
       '<button type="button" class="small ' + (on ? 'ghost' : 'primary') + '" data-v="closed">Collapsed</button>' +
