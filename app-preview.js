@@ -368,7 +368,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
     // Layout (Ronn 12/14, pages keep their own defaults): Trainings and Free and Paid Trainings start with one card per product;
     // Completed keeps its earlier one card per agency (a row per training). The other layout is a choice on each page.
     if (pageLayout() === 'agency') {
-    // One Card per Agency layout on Trainings, Free and Paid Trainings and Completed (Ronn 12/18, 1A 2A): inside an opened agency each training's items are stacked as rows (label: value), not table columns; its Notes section (with Add Project Note) is always shown below them.
+    // One Card per Agency layout on Trainings, Free and Paid Trainings and Completed (Ronn 12/18, 1A 2A): inside an opened agency each training's items are stacked as rows (label: value), not table columns; its Notes section (with Add Project Note) is sits below them: the notes start collapsed behind Show Notes (n), while + Add Project Note stays visible (Ronn 12/19).
     var openC = names.length <= 8;
     $('agencyList').innerHTML = names.map(function (n) {
       var rows = groups[n];
@@ -396,7 +396,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
             line('PM', esc(t.pm)) +
             line('Delivery', esc(t.delivery)) +
             '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
-            '</span></div><div class="t-item-notes"><div class="t-item-h">Notes</div>' + notesBox(t) + '</div></div>';
+            '</span></div><div class="t-item-notes t-notes-closed"><button type="button" class="ghost small t-notes-toggle" data-n="' + noteCount(t) + '">\u25B8 Show Notes (' + noteCount(t) + ')</button>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
     }).join('');
       return;
@@ -1240,7 +1240,16 @@ var line = next ? esc(next.label) + ' ' + esc(fmtDate(next.d)) + (next.end && ne
 var title = [t.category, t.product].filter(Boolean).map(esc).join(' \u00b7 ');
 return '<div class="nt-head"><div class="nt-title">' + (title || esc(t.training_id || '')) + '</div><div class="nt-date">' + line + '</div></div>';
 }
+function noteCount(t) { return noteEntries(t).length + (appNotes.loaded ? appNotes.list.filter(function (n) { return n.page === 'training' && n.proj_key === t.training_id; }).length : 0); }
+function setNotesOpen(box, open) {
+box.classList.toggle('t-notes-closed', !open);
+var b = box.querySelector('.t-notes-toggle'); if (b) b.textContent = open ? '\u25BE Hide Notes' : '\u25B8 Show Notes (' + b.dataset.n + ')';
+}
 $('agencyList').addEventListener('click', function (e) {
+var tg = e.target.closest('.t-notes-toggle');
+if (tg) { var bx = tg.closest('.t-item-notes'); setNotesOpen(bx, bx.classList.contains('t-notes-closed')); return; }
+var ad = e.target.closest('[data-note-act="add"]');
+if (ad) { var bx2 = ad.closest('.t-item-notes'); if (bx2 && bx2.classList.contains('t-notes-closed')) setNotesOpen(bx2, true); }
 if (e.target.closest('a')) return;
 var tr = e.target.closest('tr.t-row'); if (!tr) return;
 var d = tr.nextElementSibling; if (!d || !d.classList.contains('t-detail')) return;
