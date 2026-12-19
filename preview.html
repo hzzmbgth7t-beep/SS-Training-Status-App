@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-18p1">
+<link rel="stylesheet" href="styles.css?v=2026-12-18p2">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -185,7 +185,7 @@ details.trainer{padding:0}
 .menu-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px; }
 .menu-btns button { font-size: 13px; }
 .pw-form { display: grid; gap: 6px; margin-top: 8px; }
-.pm-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px 16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
+.pm-body { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px 16px; padding: 12px 16px 14px; border-top: 1px solid var(--line); }
 .pm-f > div { margin-top: 1px; }
 .pm-notes { grid-column: 1 / -1; }
 @media (max-width: 640px) { .logo-name { display: none; } }
@@ -689,7 +689,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app-preview.js?v=2026-12-18p1"></script>
+<script src="app-preview.js?v=2026-12-18p2"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
