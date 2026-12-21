@@ -1488,10 +1488,20 @@ function cfMissing() {
   var m = [];
   if (!$('cf_reason').value || $('cf_reason').value === '__other') m.push('reason');
   if (!$('cf_last_name').value.trim() && !$('cf_agency').value.trim()) m.push('name');
+  if (cfBadShares().length) m.push('share');
   return m;
 }
+// Selected Users must be company addresses (the shared Card Reader storage accepts nothing else). Only the saver can change the list.
+function cfBadShares() {
+  if ($('cf_vis').value !== 'selected' || $('cf_share').disabled) return [];
+  return $('cf_share').value.split(/[,;\s]+/).map(function (s) { return s.trim().toLowerCase(); })
+    .filter(function (s) { return s && !/^[^@\s]+@southernsoftware\.com$/.test(s); });
+}
 function cfNeedsText(m) {
-  return m.length === 2 ? 'To save, choose a Reason and add a last name or agency.' : m[0] === 'reason' ? 'To save, choose a Reason.' : 'To save, add a last name or agency.';
+  var core = m.filter(function (x) { return x !== 'share'; });
+  var t = core.length === 2 ? 'To save, choose a Reason and add a last name or agency.' : core[0] === 'reason' ? 'To save, choose a Reason.' : core.length ? 'To save, add a last name or agency.' : '';
+  if (m.indexOf('share') < 0) return t;
+  return (t ? t + ' ' : 'To save, fix Selected Users. ') + 'Selected Users must be southernsoftware.com email addresses. Not accepted: ' + cfBadShares().join(', ');
 }
 function cfButtons() {
   // Save always responds to a tap; when something is missing it looks dimmed and says what is missing.
@@ -1621,7 +1631,7 @@ $('cfSave').addEventListener('click', function () {
   var m = cfMissing();
   if (m.length) {
     $('cfNeeds').textContent = cfNeedsText(m); $('cfNeeds').hidden = false; $('cfNeeds').classList.add('alert');
-    var f = m[0] === 'reason' ? $('cf_reason') : ($('cf_last_name').closest('[data-f]') && $('cf_last_name').closest('[data-f]').hidden ? $('cf_agency') : $('cf_last_name'));
+    var f = m[0] === 'share' ? $('cf_share') : m[0] === 'reason' ? $('cf_reason') : ($('cf_last_name').closest('[data-f]') && $('cf_last_name').closest('[data-f]').hidden ? $('cf_agency') : $('cf_last_name'));
     f.scrollIntoView({ block: 'center', behavior: 'smooth' }); setTimeout(function () { try { f.focus(); } catch (e) { } }, 350);
     return;
   }
@@ -2187,7 +2197,13 @@ function exportNew(kind) {
   if (kind === 'vcf') download('Training_Cards_' + stamp + '.vcf', toVcf(list), 'text/vcard');
   else download('Training_Cards_' + stamp + '.csv', toCsv(list), 'text/csv');
   var now = new Date().toISOString();
-  sb.from('ts_contact_exports').upsert(list.map(function (c) { return { user_id: me.id, contact_id: c.id, exported_at: now }; })).then(function (r) {
+  // Records the export. Uses the shared Card Reader function when the database has it (after the shared-storage switch);
+  // until then that function does not exist, and the export is recorded the way it always was.
+  sb.rpc('cr_card_exported', { p_ids: list.map(function (c) { return c.id; }) }).then(function (r) {
+    var missing = r.error && (r.error.code === 'PGRST202' || r.error.code === '42883' || /could not find the function/i.test(r.error.message || ''));
+    if (!missing) return r;
+    return sb.from('ts_contact_exports').upsert(list.map(function (c) { return { user_id: me.id, contact_id: c.id, exported_at: now }; }));
+  }).then(function (r) {
     if (r.error) { $('cSummary').textContent = 'File made, but the export was not recorded: ' + r.error.message; return; }
     loadCards();
   });

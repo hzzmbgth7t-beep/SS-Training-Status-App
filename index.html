@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-19b">
+<link rel="stylesheet" href="styles.css?v=2026-12-21a">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -500,7 +500,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
         <label>Tags (Comma Separated) <input id="cf_tags"></label>
         <label class="wide"><span class="cf-lab">Notes <span class="mark" data-mark="notes"></span></span><textarea id="cf_notes" rows="3" maxlength="4000"></textarea></label>
         <label class="wide">Visible to <select id="cf_vis"><option value="everyone">Everyone</option><option value="only_me">Only me</option><option value="selected">Selected users</option></select></label>
-        <label id="cfShareRow" class="wide" hidden>Selected Users (emails, comma between) <input id="cf_share"></label>
+        <label id="cfShareRow" class="wide" hidden>Selected Users (southernsoftware.com emails, comma between) <input id="cf_share"></label>
       </div>
       <datalist id="cfAgencies"></datalist>
       <p id="cfMsg" class="msg" role="status"></p>
@@ -648,6 +648,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2026-12-21a</strong> &middot; 2026-12-21 07:04 ET &mdash; Card Reader: Selected Users must be southernsoftware.com email addresses, and Save says which address is not accepted. Export New is ready for the shared Card Reader storage.</li>
       <li><strong>2026-12-19b</strong> &middot; 2026-12-19 07:18 ET &mdash; The add button now reads Add Notes; the collapsed notes heading is Project Notes; the app now checks for a newer version each time it opens and updates itself.</li>
       <li><strong>2026-12-19a</strong> &middot; 2026-12-19 07:13 ET &mdash; One Card per Agency layout: each training's notes start collapsed behind Show Notes; Add Project Note stays visible.</li>
       <li><strong>2026-12-18d</strong> &middot; 2026-12-18 22:54 ET &mdash; One Card per Agency layout (Free and Paid Trainings, Completed, and Trainings when chosen): each training's details are listed as rows instead of a wide table, with a Notes section and Add Project Note always shown.</li>
@@ -703,7 +704,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-19b"></script>
+<script src="app.js?v=2026-12-21a"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
