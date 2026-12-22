@@ -186,6 +186,7 @@
     }).then(function (res) {
       if (!res) return;
       state.trainings = res[0];
+      if (window.S2) state.trainings = state.trainings.concat(window.S2.records()); // Stage 2 practice: made-up records held in the page
     // Trainers tab Role column (Ronn 12/17): a person counts as a trainer when their Role includes RMS, JMS, QMS or Hub.
     // Blank Role or the older word "Trainer" still counts, so nobody drops off before the master's Role values change.
     state.people = res[1];
@@ -334,6 +335,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
   function render() {
     if (state.view === 'trainings' || state.view === 'completed' || state.view === 'classic') renderTrainings(); else renderTrainers();
   }
+  window.S2app = { render: function () { render(); }, state: state, todayIso: todayIso }; // Stage 2 practice hook (practice view only)
   function trainingRow(t, today) {
     var links = [];
     var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
@@ -388,13 +390,13 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
           else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
           var line = function (label, v) { return v ? '<span class="nuc-line"><strong>' + label + ':</strong> ' + v + '</span>' : ''; };
           return '<div class="t-item"><div class="t-item-rows"><span class="nuc-lines">' +
-            line('Date', fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '')) +
+            line('Date', (window.S2 && S2.dateHtml(t)) || (fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : ''))) +
             line('Category', t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') +
             line('Product', esc(t.product)) +
             line('Trainer', t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') +
-            line('Status', esc(t.status)) +
+            line('Status', (window.S2 && S2.statusHtml(t)) || esc(t.status)) +
             line('PM', esc(t.pm)) +
-            line('Delivery', esc(t.delivery)) +
+            line('Delivery', esc(t.delivery)) + (window.S2 ? S2.extras(t, 'agency') : '') +
             '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
             '</span></div><div class="t-item-notes t-notes-closed"><button type="button" class="ghost small t-notes-toggle" data-n="' + noteCount(t) + '">\u25B8 Project Notes (' + noteCount(t) + ')</button>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
@@ -418,7 +420,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
           '<span class="nuc-lines"><span class="nuc-line"><strong>Next:</strong> ' + (nx ? esc(nx.label) + ' ' + esc(fmtDate(nx.d)) + (nx.end !== nx.d ? ' to ' + esc(fmtDate(nx.end)) : '') + (nx.d <= today ? ' <span class="chip badge-now">Now</span>' : '') : '<span class="muted">No upcoming date</span>') + '</span>' +
           '<span class="nuc-line"><strong>PM:</strong> ' + esc(t.pm || 'not set') + '</span>' +
           '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + '</span>' +
-          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') +
+          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') + (window.S2 ? S2.extras(t, 'product') : '') +
           '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span></span>' +
           '</summary><div class="pm-body">' + notesBox(t) + '</div></details>';
       }).join('');
