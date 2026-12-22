@@ -380,7 +380,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         '<span class="agency-name">' + esc(n) + '</span>' +
         (st ? '<span class="chip">' + esc(st) + '</span>' : '') +
         '<span class="muted small">' + rows.length + ' training' + (rows.length === 1 ? '' : 's') + '</span>' +
-        cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') +
+        cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') + (window.S2 ? S2.summaryChips(rows) : '') +
         '</summary>' + rows.map(function (t) {
           var links = [];
           var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');

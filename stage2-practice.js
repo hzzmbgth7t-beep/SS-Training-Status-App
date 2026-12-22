@@ -110,6 +110,11 @@
     } else out = esc(w[0]) + (w[1] ? ' <span class="muted">' + esc(w[1]) + '</span>' : '');
     return out;
   }
+  // Shown on the CLOSED card, so a waiting change is seen without opening it (Ronn 12/22).
+  function summaryChips(rows) {
+    var n = 0; rows.forEach(function (t) { if (t.s2 && t.pending) n += Object.keys(t.pending).length; });
+    return n ? chip('Pending Approval' + (n > 1 ? ' (' + n + ')' : ''), 's2-pend') : '';
+  }
   function extras(t, layout) {
     if (!isFreePaid(t)) return '';
     if (!t.s2 || t.record_owner !== 'app') return '<span class="nuc-line">' + chip('Not Editable Yet', 's2-lock') + ' <span class="muted small">Still kept on its sheet</span></span>';
@@ -336,6 +341,6 @@
     if (!recs) build();
     bar();
   }
-  window.S2 = { records: function () { return recs || build(); }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, waiting: waiting, setRole: function (r) { role = r; rerender(); } };
+  window.S2 = { records: function () { return recs || build(); }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, summaryChips: summaryChips, waiting: waiting, setRole: function (r) { role = r; rerender(); } };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
