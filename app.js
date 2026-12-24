@@ -1398,6 +1398,10 @@ function cMsg(t, ok) { var m = $('cfMsg'); m.className = 'msg' + (ok ? ' ok' : '
 function loadCards() {
   if (!me.id || nucOnly) return Promise.resolve();
   if (va.on) return vaLoadCards();
+  if (expPending()) return expFlush().then(function (r) { return loadCardsNow().then(function () { if (!r.ok && $('cSummary')) $('cSummary').textContent = 'Your last export made its file, but it is still not recorded: ' + r.why + '. It will be tried again.'; }); });
+  return loadCardsNow();
+}
+function loadCardsNow() {
   return Promise.all([
     sb.from('ts_contacts').select('*').order('updated_at', { ascending: false }),
     sb.from('ts_card_reasons').select('reason,active').order('reason'),
@@ -2190,21 +2194,40 @@ function download(name, text, type) {
   var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type: type })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
+// ---- recording an export (fix 12/24/2026: on a phone the download could interrupt the page before the export was recorded, with no message) ----
+// The cards being exported are noted on this device first, then the file is made, then the export is recorded.
+// If the record does not get through, it is sent again the next time the cards load, and the person is told.
+var EXP_KEY = 'ssts.pendingExport';
+function expPending() { try { var p = JSON.parse(localStorage.getItem(EXP_KEY) || 'null'); return p && p.user === me.id && Array.isArray(p.ids) && p.ids.length ? p : null; } catch (e) { return null; } }
+function expRecord(ids) {
+  var now = new Date().toISOString();
+  // Uses the shared Card Reader function when the database has it; otherwise the export is recorded the way it always was.
+  return sb.rpc('cr_card_exported', { p_ids: ids }).then(function (r) {
+    var missing = r.error && (r.error.code === 'PGRST202' || r.error.code === '42883' || /could not find the function/i.test(r.error.message || ''));
+    if (!missing) return r;
+    return sb.from('ts_contact_exports').upsert(ids.map(function (id) { return { user_id: me.id, contact_id: id, exported_at: now }; }));
+  }).then(function (r) {
+    if (r.error) { var w = String(r.error.message || ''); return { ok: false, why: !w || /fetch|network|load failed/i.test(w) ? 'no answer from the database' : w }; }
+    try { localStorage.removeItem(EXP_KEY); } catch (e) { }
+    return { ok: true };
+  }).catch(function (e) { var w = String((e && e.message) || ''); return { ok: false, why: !w || /fetch|network|load failed/i.test(w) ? 'no answer from the database' : w }; });
+}
+// Called when the cards load: finishes an export record that did not get through earlier.
+var expBusy = null;
+function expFlush() {
+  var p = expPending(); if (!p) return Promise.resolve({ ok: true });
+  if (!expBusy) expBusy = expRecord(p.ids).then(function (r) { expBusy = null; return r; });
+  return expBusy;
+}
 function exportNew(kind) {
   var list = cards.list.filter(cIsNew);
   if (!list.length) { $('cSummary').textContent = 'Nothing new to export.'; return; }
-  var stamp = todayIso();
+  var stamp = todayIso(), ids = list.map(function (c) { return c.id; });
+  try { localStorage.setItem(EXP_KEY, JSON.stringify({ user: me.id, ids: ids, at: new Date().toISOString() })); } catch (e) { }
   if (kind === 'vcf') download('Training_Cards_' + stamp + '.vcf', toVcf(list), 'text/vcard');
   else download('Training_Cards_' + stamp + '.csv', toCsv(list), 'text/csv');
-  var now = new Date().toISOString();
-  // Records the export. Uses the shared Card Reader function when the database has it (after the shared-storage switch);
-  // until then that function does not exist, and the export is recorded the way it always was.
-  sb.rpc('cr_card_exported', { p_ids: list.map(function (c) { return c.id; }) }).then(function (r) {
-    var missing = r.error && (r.error.code === 'PGRST202' || r.error.code === '42883' || /could not find the function/i.test(r.error.message || ''));
-    if (!missing) return r;
-    return sb.from('ts_contact_exports').upsert(list.map(function (c) { return { user_id: me.id, contact_id: c.id, exported_at: now }; }));
-  }).then(function (r) {
-    if (r.error) { $('cSummary').textContent = 'File made, but the export was not recorded: ' + r.error.message; return; }
+  expRecord(ids).then(function (r) {
+    if (!r.ok) { $('cSummary').textContent = 'File made, but the export was not recorded: ' + r.why + '. It will be tried again when the cards next load.'; return; }
     loadCards();
   });
 }
