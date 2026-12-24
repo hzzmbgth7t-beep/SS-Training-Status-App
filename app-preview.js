@@ -186,7 +186,7 @@
     }).then(function (res) {
       if (!res) return;
       state.trainings = res[0];
-      if (window.S2) state.trainings = state.trainings.concat(window.S2.records()); // Stage 2 practice: made-up records held in the page
+      if (window.S2) { state.trainings = state.trainings.concat(window.S2.records()); window.S2.start(); } // Stage 2 practice: made-up records read from the practice area
     // Trainers tab Role column (Ronn 12/17): a person counts as a trainer when their Role includes RMS, JMS, QMS or Hub.
     // Blank Role or the older word "Trainer" still counts, so nobody drops off before the master's Role values change.
     state.people = res[1];
@@ -335,7 +335,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
   function render() {
     if (state.view === 'trainings' || state.view === 'completed' || state.view === 'classic') renderTrainings(); else renderTrainers();
   }
-  window.S2app = { render: function () { render(); }, state: state, todayIso: todayIso }; // Stage 2 practice hook (practice view only)
+  window.S2app = { render: function () { render(); }, state: state, todayIso: todayIso, sb: sb, viewAs: function () { return (typeof va !== 'undefined' && va && va.on && va.person) ? (va.person.name || va.person.email || 'View As') : null; } }; // Stage 2 practice hook (practice view only)
   function trainingRow(t, today) {
     var links = [];
     var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
@@ -2438,7 +2438,7 @@ function vaLoadCards() {
 function vaEnter(email) {
   sb.rpc('ts_view_as', { p_email: email }).then(function (r) {
     if (r.error) { $('vaPickMsg').textContent = 'Could not view: ' + r.error.message; return; }
-    var p = r.data || {}; va.on = true; va.person = p; $('vaPick').hidden = true;
+    var p = r.data || {}; va.on = true; va.person = p; $('vaPick').hidden = true; if (window.S2) window.S2.refreshBar();
     me.email = lcs(p.email); me.admin = p.admin === true; document.body.classList.toggle('ts-admin', me.admin);
     state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
     var s = p.settings || {};
