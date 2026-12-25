@@ -335,7 +335,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
   function render() {
     if (state.view === 'trainings' || state.view === 'completed' || state.view === 'classic') renderTrainings(); else renderTrainers();
   }
-  window.S2app = { render: function () { render(); }, state: state, todayIso: todayIso, sb: sb, viewAs: function () { return (typeof va !== 'undefined' && va && va.on && va.person) ? (va.person.name || va.person.email || 'View As') : null; } }; // Stage 2 practice hook (practice view only)
+  window.S2app = { render: function () { render(); }, state: state, todayIso: todayIso, sb: sb, viewAs: function () { return (typeof va !== 'undefined' && va && va.on && va.person) ? (va.person.name || va.person.email || 'Impersonate') : null; } }; // Stage 2 practice hook (practice view only)
   function trainingRow(t, today) {
     var links = [];
     var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
@@ -1058,7 +1058,7 @@ document.addEventListener('click', function (e) {
   if (act === 'edit') return noteForm(box, 'edit', n);
   if (act === 'del') return noteForm(box, 'del', n);
   if (act === 'cancel') { box.querySelector('.an-form').innerHTML = ''; return; }
-  if (va && va.on) { msg('View As is view only - nothing is saved.', true); return; }
+  if (va && va.on) { msg('Impersonate is view only - nothing is saved.', true); return; }
   if (act === 'do-add' || act === 'do-edit') {
     var body = box.querySelector('.an-text').value.trim();
     if (!body) { msg('Type a note first.', true); return; }
@@ -2416,7 +2416,7 @@ setTimeout(spShowAll, 2000);
 // (incl. their 'Only me' cards). View only: nothing can be saved or changed. Exit View reloads the app as yourself. Day / Night stays yours.
 var va = { on: false, person: null };
 var VA_BLOCK = '#cAdd,#cExpVcf,#cExpCsv,#cBackup,#cfSave,#cfDelete,#cfAddList,#cfUseOnce,#cfAskYes,#cfDupUse,#cfDupAll,#cfDupUpdate,#cfDupNew,#cfAnother,#passkeySetup,#changePwBtn,#pwForm button,#dStart button,#dSearch button,#setupFace';
-function vaMsg() { var m = $('vaNote'); if (m) { m.textContent = 'View only - nothing can be changed while viewing.'; clearTimeout(vaMsg.t); vaMsg.t = setTimeout(function () { m.textContent = ''; }, 3000); } }
+function vaMsg() { var m = $('vaNote'); if (m) { m.textContent = 'View only - nothing can be changed while impersonating.'; clearTimeout(vaMsg.t); vaMsg.t = setTimeout(function () { m.textContent = ''; }, 3000); } }
 document.addEventListener('click', function (e) { if (!va.on) return; var t = e.target.closest(VA_BLOCK); if (t) { e.preventDefault(); e.stopPropagation(); vaMsg(); } }, true);
 document.addEventListener('submit', function (e) { if (va.on && e.target.closest('#pwForm, #cardForm')) { e.preventDefault(); e.stopPropagation(); vaMsg(); } }, true);
 document.addEventListener('change', function (e) { if (va.on && e.target.closest('#setView select')) { e.stopPropagation(); showPrefs(); vaMsg(); } }, true);

@@ -172,7 +172,7 @@
     if (t.sset) stt += btn('clear', t.training_id, 'Clear ' + t.sset.status); else stt += btn('hold', t.training_id, 'Set On Hold') + btn('cancel', t.training_id, 'Set Cancelled');
     stt += '</div><div class="muted small">Complete and Closed are never set by hand. They come from the Completion Date and Closed by Agency.</div></div>';
     open(head('Edit ' + t.agency + ' (' + t.state + ') - ' + t.category + ' ' + t.product) +
-      '<p class="muted small">You are editing as ' + esc(me()) + ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').' + (viewAs() ? ' View As is on: nothing can be saved.' : '') + '</p>' +
+      '<p class="muted small">You are editing as ' + esc(me()) + ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').' + (viewAs() ? ' Impersonate is on: nothing can be saved.' : '') + '</p>' +
       '<div class="s2-form" data-id="' + esc(t.training_id) + '">' + rows + '</div>' + stt +
       '<div class="s2-row"><label>Notes</label><div class="s2-ro">' + (esc(t.notes) || '<span class="muted">blank</span>') + '<div class="muted small">Notes are not edited here. Add a project note on the card instead.</div></div></div>' +
       '<p class="msg" id="s2Msg"></p>' +
@@ -265,7 +265,7 @@
     var n = waiting(), mi = document.getElementById('s2Menu');
     if (!st.ok) { el.innerHTML = '<span><strong>Stage 2 practice</strong> - ' + esc(st.msg || '') + '</span>' + btn('reload', '', 'Reload'); if (mi) mi.hidden = true; return; }
     el.innerHTML = '<span><strong>Stage 2 practice</strong> - made-up records kept in the practice area of the database. Nothing here touches a real training. Signed in as ' + esc(me()) +
-      ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').' + (viewAs() ? ' <strong>View As is on: nothing can be saved.</strong>' : '') + '</span>' +
+      ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').' + (viewAs() ? ' <strong>Impersonate is on: nothing can be saved.</strong>' : '') + '</span>' +
       btn('approvals', '', 'Approvals (' + n + ')', n ? 'primary' : 'ghost') + btn('create-open', '', 'Add Training') + btn('reload', '', 'Reload');
     if (mi) { mi.hidden = false; mi.textContent = 'Approvals (' + n + ')'; }
   }
