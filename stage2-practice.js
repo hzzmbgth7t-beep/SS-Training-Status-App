@@ -1,6 +1,9 @@
 /* SS Training Status - STAGE 2 PRACTICE (database move, batch B). PRACTICE VIEW ONLY: loaded by preview.html, never by the live app.
    Made-up records kept in the PRACTICE AREA of the database, reached only through the one pass-through (ts_practice_call), which the database
-   opens to App Data Admins' own sign-ins only. Nothing here reads or writes a real training. No act-as path (decision 48). */
+   opens to App Data Admins' own sign-ins only. Nothing here reads or writes a real training.
+   IMPERSONATE (decisions 52 to 54): in this practice view only, an App Data Admin can save AS a made-up practice person. The database decides
+   everything: it refuses any person who is not on the practice list, any approval or admin-only action, and records each such save with the
+   admin's own sign-in. Impersonate of a REAL person (the app's own Impersonate, formerly View As) is still view only: the database refuses it. */
 (function () {
   'use strict';
   var A = function () { return window.S2app || {}; };
@@ -8,17 +11,25 @@
   var fmt = function (iso) { if (!iso) return ''; var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
 
   // ---- who is signed in, and the one door to the practice area ----
-  var st = { recs: [], people: [], waitRows: [], me: { email: '', name: '', approver: false }, ok: false, msg: 'Loading the practice area\u2026', loading: false };
+  var st = { recs: [], people: [], waitRows: [], me: { email: '', name: '', approver: false }, ok: false, msg: 'Loading the practice area\u2026', loading: false, setting: 'everyone', imp: null };
   var SAVES = { create: 1, edit: 1, attempt_add: 1, status_set: 1, status_clear: 1, approve: 1, reject: 1, settle: 1, withdraw: 1 };
-  var viewAs = function () { return A().viewAs ? A().viewAs() : null; };
-  // Every read and every save goes through the one pass-through. Under View As a save carries the View As name, and the database refuses it.
+  // The app's own Impersonate (a real person; view only). When it is on, Impersonate of a practice person is switched off: the two are never on together.
+  var viewAs = function () { var v = A().viewAs ? A().viewAs() : null; if (v && st.imp) st.imp = null; return v; };
+  // Every read and every save goes through the one pass-through. Under Impersonate of a real person a save carries that person's name, and the
+  // database refuses it. Under Impersonate of a practice person EVERY save carries that person's address, and the database decides what it allows.
   function call(fn, args) {
     args = args || {};
     if (SAVES[fn] && viewAs()) args.view_as = viewAs();
+    if (SAVES[fn] && st.imp) args.impersonate = st.imp.email;
     return A().sb.rpc('ts_practice_call', { p_fn: fn, p_args: args }).then(function (r) { if (r.error) throw new Error(r.error.message || 'no answer from the database'); return r.data; });
   }
   var PEOPLE = [];
   var me = function () { return st.me.name || st.me.email; };
+  // Who the screen is being used as: the practice person under Impersonate, otherwise the signed-in App Data Admin.
+  function actor() { viewAs(); return st.imp ? { email: st.imp.email, name: st.imp.name, admin: false, approver: false } : { email: st.me.email, name: me(), admin: true, approver: st.me.approver }; }
+  function mayEdit() { return st.setting !== 'approver' || actor().approver; } // the "who may edit" setting (decision 51)
+  function practicePeople() { return (st.people || []).filter(function (p) { return /@example\.invalid$/i.test(String(p.email || '')); }); }
+  function has(list, email) { return (list || []).some(function (x) { return String(x || '').trim().toLowerCase() === email; }); }
   var fmtTs = function (ts) { if (!ts) return ''; return new Date(ts).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; };
 
   // ---- fields ----
@@ -53,7 +64,7 @@
     Object.keys(newest).forEach(function (f) {
       var d = newest[f]; if (d.status !== 'rejected' || d.kind === 'conflict' || t.pending[f]) return;
       var later = hist.some(function (h) { return h.field === f && new Date(h.at) >= new Date(d.decided_at); });
-      if (!later) t.notApproved[f] = { reason: d.reason || '', by: d.decided_by_name || '', at: fmtTs(d.decided_at), editor: d.by_name || d.by_email, tried: d.pending_value };
+      if (!later) t.notApproved[f] = { reason: d.reason || '', by: d.decided_by_name || '', at: fmtTs(d.decided_at), editor: d.by_name || d.by_email, by_email: String(d.by_email || '').toLowerCase(), tried: d.pending_value };
     });
     return t;
   }
@@ -65,8 +76,9 @@
       var ses = g && g.data && g.data.session;
       if (!ses) { st.ok = false; st.msg = 'Sign in to use the practice area.'; recs = []; return; }
       st.me.email = String(ses.user.email || '').toLowerCase();
-      return Promise.all([call('trainings'), call('people'), call('waiting'), A().sb.rpc('is_owner_user'), A().sb.rpc('ts_my_trainer_name')]).then(function (res) {
-        st.people = res[1] || []; PEOPLE = st.people; st.waitRows = res[2] || [];
+      return Promise.all([call('trainings'), call('people'), call('waiting'), A().sb.rpc('is_owner_user'), A().sb.rpc('ts_my_trainer_name'), call('setting')]).then(function (res) {
+        st.people = res[1] || []; PEOPLE = st.people; st.waitRows = res[2] || []; st.setting = res[5] === 'everyone' ? 'everyone' : 'approver';
+        if (st.imp && !practicePeople().some(function (p) { return p.email === st.imp.email; })) st.imp = null;
         st.me.approver = !res[3].error && res[3].data === true; st.me.name = (!res[4].error && res[4].data) || st.me.email;
         var rows = res[0] || [], mine = rows.filter(function (r) { return r.record_owner === 'app'; });
         return Promise.all(mine.map(function (r) { return Promise.all([call('decided', { training_id: r.training_id }), call('history', { training_id: r.training_id })]); })).then(function (ex) {
@@ -79,9 +91,17 @@
   }
   function worked(t) { return [t.status_worked_out || '', t.status_detail || '']; }
   function finished(t) { return !!t.finished; }
-  // Edit level on this record, or null. Only App Data Admins reach the practice area (decision 48), so the level is admin or nothing.
-  function level(t) { return (t.s2 && t.record_owner === 'app' && st.ok) ? 'admin' : null; }
-  function fieldsFor(l) { return l === 'admin' ? F_ADMIN : []; }
+  // Edit level on this record, or null. The signed-in person is always an App Data Admin here. Under Impersonate the level is the practice
+  // person's own: PM or trainer on the record by sign-in address, nothing on a finished record, nothing on a record they are not on.
+  // When the "who may edit" setting is on the approver only, nobody but Ronn has a level. The screen only mirrors the rules; the database decides.
+  function level(t) {
+    if (!(t.s2 && t.record_owner === 'app' && st.ok) || !mayEdit()) return null;
+    if (!st.imp) return 'admin';
+    if (finished(t)) return null;
+    return has(t.pm_emails, st.imp.email) ? 'pm' : has(t.trainer_emails, st.imp.email) ? 'trainer' : null;
+  }
+  function fieldsFor(l) { return l === 'admin' ? F_ADMIN : l === 'pm' ? F_PM : l === 'trainer' ? F_TRAINER : []; }
+  var LEVEL_NAME = { admin: 'App Data Admin', pm: 'PM on this record', trainer: 'trainer on this record' };
   function isFreePaid(t) { return /free|paid/i.test(String(t.category || '')); }
   function show(v, f) { if (f === 'closed_by_agency') return (v === true || v === 'true') ? 'Yes' : 'No'; if (DATES.indexOf(f) >= 0) return v ? fmt(v) : ''; return v == null ? '' : String(v); }
   function waiting() { return (st.waitRows || []).length; }
@@ -119,17 +139,19 @@
     Object.keys(t.pending).forEach(function (f) {
       var p = t.pending[f];
       out += '<span class="nuc-line s2-box">' + chip('Pending Approval', 's2-pend') + ' ' + esc(LABEL[f] || f) + ' ' + (p.value ? esc(fmt(p.value)) : 'blank') + ', entered by ' + esc(p.by) + ', ' + esc(p.at) +
-        '. Last approved: ' + (p.approved ? esc(fmt(p.approved)) : 'none') + '.' + (p.by_email === st.me.email ? ' ' + btn('withdraw', p.id, 'Withdraw') : '') + '</span>';
+        '. Last approved: ' + (p.approved ? esc(fmt(p.approved)) : 'none') + '.' + (p.by_email === actor().email && mayEdit() ? ' ' + btn('withdraw', p.id, 'Withdraw') : '') + '</span>';
     });
     Object.keys(t.notApproved).forEach(function (f) {
-      var r = t.notApproved[f]; // shown to the person who made the change and to App Data Admins (Q9); only App Data Admins reach the practice area
+      var r = t.notApproved[f]; // shown to the person who made the change and to App Data Admins (Q9)
+      if (!actor().admin && r.by_email !== actor().email) return;
       out += '<span class="nuc-line s2-box s2-no">' + chip('Not Approved', 's2-rej') + ' ' + esc(LABEL[f] || f) + ' ' + (r.tried ? esc(fmt(r.tried)) : 'blank') + ' entered by ' + esc(r.editor) + '. Reason: ' + esc(r.reason) +
         ' <span class="muted">(' + esc(r.by) + ', ' + esc(r.at) + ')</span></span>';
     });
     out += line('Agency Contact', esc([t.contact_name, t.contact_phone, t.contact_email].filter(Boolean).join(' \u00b7 ')) || '<span class="muted">none</span>');
     out += line('Attempts', t.attemptCount + (t.last_attempt ? ' <span class="muted">Last Attempt ' + esc(fmt(t.last_attempt)) + '</span>' : ''));
     var b = '';
-    if (l) b += btn('edit', t.training_id, 'Edit', 'primary') + btn('attempt', t.training_id, 'Add Attempt') + btn('hist', t.training_id, 'History');
+    if (l) b += btn('edit', t.training_id, 'Edit', 'primary') + btn('attempt', t.training_id, 'Add Attempt');
+    if (actor().admin && st.ok) b += btn('hist', t.training_id, 'History'); // History is for App Data Admins only (Q11)
     if (b) out += '<span class="nuc-line s2-actions">' + b + '</span>';
     return out;
   }
@@ -163,16 +185,18 @@
     var l = level(t), can = fieldsFor(l);
     var rows = ORDER.map(function (f) {
       var note = '';
-      if (NEEDS_APPROVAL.indexOf(f) >= 0 && can.indexOf(f) >= 0) note = st.me.approver ? 'Your own change counts as approved.' : 'A change here shows as Pending Approval until Ronn approves it.';
+      if (NEEDS_APPROVAL.indexOf(f) >= 0 && can.indexOf(f) >= 0) note = actor().approver ? 'Your own change counts as approved.' : 'A change here shows as Pending Approval until Ronn approves it.';
       if (t.pending[f]) note = 'Pending Approval. Last approved: ' + (t.pending[f].approved ? fmt(t.pending[f].approved) : 'none') + '.';
-      if (f === 'trainers' || f === 'pm') { var p = PEOPLE.filter(function (x) { return x.name === t[f]; })[0]; note = 'Sign-in email: ' + (p && p.email ? p.email : 'none') + ' (shown to App Data Admins only)'; }
+      if ((f === 'trainers' || f === 'pm') && l === 'admin') { var p = PEOPLE.filter(function (x) { return x.name === t[f]; })[0]; note = 'Sign-in email: ' + (p && p.email ? p.email : 'none') + ' (shown to App Data Admins only)'; }
       return '<div class="s2-row"><label>' + LABEL[f] + '</label><div>' + input(t, f, can.indexOf(f) >= 0) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>';
     }).join('');
     var stt = '<div class="s2-status"><strong>Status:</strong> ' + statusHtml(t) + '<div class="s2-actions">';
-    if (t.sset) stt += btn('clear', t.training_id, 'Clear ' + t.sset.status); else stt += btn('hold', t.training_id, 'Set On Hold') + btn('cancel', t.training_id, 'Set Cancelled');
+    if (l === 'trainer') stt += '<span class="muted small">Only the PM or an App Data Admin can change the status.</span>';
+    else if (t.sset) stt += btn('clear', t.training_id, 'Clear ' + t.sset.status); else stt += btn('hold', t.training_id, 'Set On Hold') + btn('cancel', t.training_id, 'Set Cancelled');
     stt += '</div><div class="muted small">Complete and Closed are never set by hand. They come from the Completion Date and Closed by Agency.</div></div>';
     open(head('Edit ' + t.agency + ' (' + t.state + ') - ' + t.category + ' ' + t.product) +
-      '<p class="muted small">You are editing as ' + esc(me()) + ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').' + (viewAs() ? ' Impersonate is on: nothing can be saved.' : '') + '</p>' +
+      '<p class="muted small">' + (st.imp ? '<strong>Impersonating ' + esc(st.imp.name) + '</strong> (' + LEVEL_NAME[l] + '). The save is made as this practice person and recorded with your sign-in, ' + esc(me()) + '.'
+        : 'You are editing as ' + esc(me()) + ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').') + (viewAs() ? ' Impersonate is on: nothing can be saved.' : '') + '</p>' +
       '<div class="s2-form" data-id="' + esc(t.training_id) + '">' + rows + '</div>' + stt +
       '<div class="s2-row"><label>Notes</label><div class="s2-ro">' + (esc(t.notes) || '<span class="muted">blank</span>') + '<div class="muted small">Notes are not edited here. Add a project note on the card instead.</div></div></div>' +
       '<p class="msg" id="s2Msg"></p>' +
@@ -202,7 +226,7 @@
     open(head('Add Attempt - ' + t.agency) + '<div class="s2-form">' +
       '<div class="s2-row"><label>Date</label><div><input type="date" id="s2aDate" value="' + (A().todayIso ? A().todayIso() : '') + '"></div></div>' +
       '<div class="s2-row"><label>Method</label><div><select id="s2aMethod"><option>Email</option><option>Phone</option><option>Voicemail</option><option>In Person</option></select></div></div>' +
-      '<div class="s2-row"><label>Who</label><div class="s2-ro">' + esc(me()) + '</div></div>' +
+      '<div class="s2-row"><label>Who</label><div class="s2-ro">' + esc(actor().name) + '</div></div>' +
       '<div class="s2-row"><label>Outcome</label><div><input type="text" id="s2aOut" maxlength="200" placeholder="What happened"></div></div></div>' +
       '<p class="muted small">An attempt cannot be edited or removed once added.</p><p class="msg" id="s2Msg"></p>' +
       '<div class="sheet-foot s2-actions">' + btn('attempt-save', t.training_id, 'Add Attempt', 'primary') + '<button type="button" class="ghost small" data-s2="close">Cancel</button></div>');
@@ -220,7 +244,7 @@
     }).catch(function (e) { say(String(e.message || e)); });
   }
   function approvals(note) {
-    var items = st.waitRows || [], canDecide = st.me.approver;
+    var items = st.waitRows || [], canDecide = actor().approver;
     open(head('Approvals (' + items.length + ')') +
       (canDecide ? '' : '<p class="muted small">You can see what is waiting. Only Ronn can approve or reject.</p>') +
       (items.length ? '' : '<p class="muted">Nothing is waiting.</p>') + '<p class="msg' + (note ? ' ok' : '') + '" id="s2Msg">' + esc(note || '') + '</p>' +
@@ -264,17 +288,40 @@
     var el = document.getElementById('s2Bar'); if (!el) return;
     var n = waiting(), mi = document.getElementById('s2Menu');
     if (!st.ok) { el.innerHTML = '<span><strong>Stage 2 practice</strong> - ' + esc(st.msg || '') + '</span>' + btn('reload', '', 'Reload'); if (mi) mi.hidden = true; return; }
+    var a = actor(), pp = practicePeople();
+    var pick = viewAs() ? '' : '<label class="s2-imp">Impersonate a practice person: <select data-s2c="imp"><option value="">Off</option>' +
+      pp.map(function (p) { return '<option value="' + esc(p.email) + '"' + (st.imp && st.imp.email === p.email ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></label>';
+    el.className = st.imp ? 's2-imp-on' : '';
     el.innerHTML = '<span><strong>Stage 2 practice</strong> - made-up records kept in the practice area of the database. Nothing here touches a real training. Signed in as ' + esc(me()) +
-      ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').' + (viewAs() ? ' <strong>Impersonate is on: nothing can be saved.</strong>' : '') + '</span>' +
-      btn('approvals', '', 'Approvals (' + n + ')', n ? 'primary' : 'ghost') + btn('create-open', '', 'Add Training') + btn('reload', '', 'Reload');
-    if (mi) { mi.hidden = false; mi.textContent = 'Approvals (' + n + ')'; }
+      ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').' + (viewAs() ? ' <strong>Impersonate is on: nothing can be saved.</strong>' : '') +
+      (st.imp ? ' <strong class="s2-imp-name">IMPERSONATING ' + esc(st.imp.name) + ', a made-up practice person. What you save is saved as this person and recorded with your sign-in.</strong>' : '') +
+      (st.setting === 'approver' ? ' <strong>Editing is limited to Ronn for now.</strong>' : '') + '</span>' + pick +
+      (st.imp ? btn('imp-off', '', 'Stop Impersonating', 'primary') : '') +
+      (a.admin ? btn('approvals', '', 'Approvals (' + n + ')', n ? 'primary' : 'ghost') : '') + (a.admin && mayEdit() ? btn('create-open', '', 'Add Training') : '') + btn('reload', '', 'Reload');
+    if (mi) { mi.hidden = !a.admin; mi.textContent = 'Approvals (' + n + ')'; }
+    strip();
+  }
+  // While Impersonate of a practice person is on, a strip stays on the screen wherever the page is scrolled, naming the person (Design's ask, decision 54).
+  function strip() {
+    var el = document.getElementById('s2ImpStrip'); if (!el) return;
+    var on = !!(st.ok && st.imp);
+    el.hidden = !on; document.body.classList.toggle('s2-imp-pad', on);
+    if (on) el.innerHTML = '<span>Impersonating: <strong>' + esc(st.imp.name) + '</strong> &middot; practice person &middot; saves as this person</span>' + btn('imp-off', '', 'Stop Impersonating', 'primary');
+  }
+  // Turning Impersonate of a practice person on or off. Nothing is asked of the database until a save is made.
+  function setImp(email) {
+    var p = practicePeople().filter(function (x) { return x.email === email; })[0];
+    st.imp = p ? { email: String(p.email).toLowerCase(), name: p.name } : null;
+    close(); swap(); if (A().render) A().render(); bar();
+    toast(st.imp ? 'Impersonating ' + st.imp.name + '. What you save is saved as this practice person.' : 'Impersonate is off. You are ' + me() + ' again.');
   }
   function act(a, id) {
     var t = find(id), p, r;
     if (a === 'close') return close();
+    if (a === 'imp-off') return setImp('');
     if (a === 'reload') { if (!st.loading) load().then(function () { toast(st.ok ? 'Practice records read again.' : st.msg); }); return; }
     if (!st.ok) return;
-    if (a === 'approvals') return approvals();
+    if (a === 'approvals') { if (!actor().admin) return; return approvals(); }
     if (a === 'create-open') return createForm(null);
     if (a === 'create') return create(false);
     if (a === 'create-any') return create(true);
@@ -292,7 +339,7 @@
     if (a === 'attempt-save') {
       var d = document.getElementById('s2aDate').value, o = document.getElementById('s2aOut').value.trim();
       if (!d || !o) { say('Enter the date and what happened.'); return; }
-      return send('attempt_add', { training_id: t.training_id, date: d, method: document.getElementById('s2aMethod').value, who: me(), outcome: o }, 'Attempt added.');
+      return send('attempt_add', { training_id: t.training_id, date: d, method: document.getElementById('s2aMethod').value, who: actor().name, outcome: o }, 'Attempt added.');
     }
     if (a === 'hold') return reasonForm('Set On Hold', 'hold-go', t.training_id, 'On Hold keeps this training on the Free and Paid Trainings page. Say why.');
     if (a === 'cancel') return reasonForm('Set Cancelled', 'cancel-go', t.training_id, 'Cancelled moves this training to the Completed page. Say why.');
@@ -304,17 +351,20 @@
     css.textContent = '#s2Bar{background:#fff7ed;border-bottom:1px solid #fdba74;color:#7c2d12;padding:6px 10px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +
       ':root[data-theme="dark"] #s2Bar{background:#3a2a06;border-color:#92400e;color:#fde68a}#s2Bar select{max-width:100%;font-size:13px;padding:4px}' +
       '.s2-chip{font-weight:700}.s2-pend{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}.s2-rej{background:#fee2e2;color:#991b1b;border:1px solid #ef4444}.s2-lock{background:var(--chip);color:var(--muted);border:1px dashed var(--line)}' +
+      '#s2Bar.s2-imp-on{background:#fee2e2;border-bottom:3px solid #dc2626;color:#7f1d1d}:root[data-theme="dark"] #s2Bar.s2-imp-on{background:#450a0a;border-color:#f87171;color:#fecaca}.s2-imp-name{display:block;font-size:14px}.s2-imp{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}' +
       '.s2-flag{display:inline-block;color:#991b1b;font-weight:700}.s2-box{border:1px solid #f59e0b;border-radius:8px;padding:6px 8px;margin:4px 0;display:block}.s2-box.s2-no{border-color:#ef4444}' +
       '.s2-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.s2-btn{white-space:nowrap}.s2-sheet{max-width:760px}' +
       '.s2-row{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:start}.s2-row label{font-weight:600;font-size:14px;padding-top:6px}' +
       '.s2-row input[type=text],.s2-row input[type=date],.s2-row select{width:100%;box-sizing:border-box;font-size:16px;padding:6px}.s2-ro{padding-top:6px;overflow-wrap:anywhere}.s2-check{display:inline-flex;gap:6px;align-items:center;padding-top:6px}' +
       '.s2-status{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}.s2-hist{border-top:1px solid var(--line);padding:7px 0;overflow-wrap:anywhere}' +
       '.s2-ap{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.s2-ap-t{margin-bottom:6px;overflow-wrap:anywhere}.s2-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}' +
+      '#s2ImpStrip{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#b91c1c;color:#fff;padding:8px 12px;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#s2ImpStrip[hidden]{display:none}body.s2-imp-pad{padding-bottom:120px}body.s2-imp-pad #s2Toast{bottom:128px}' +
       '#s2Toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:90;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;max-width:92vw;font-size:14px}';
     document.head.appendChild(css);
     var b = document.createElement('div'); b.id = 's2Bar'; var first = document.body.firstElementChild; document.body.insertBefore(b, first ? first.nextSibling : null);
     ov = document.createElement('div'); ov.id = 's2Overlay'; ov.className = 'overlay'; ov.hidden = true; document.body.appendChild(ov);
     var ts = document.createElement('div'); ts.id = 's2Toast'; ts.hidden = true; document.body.appendChild(ts);
+    var sp = document.createElement('div'); sp.id = 's2ImpStrip'; sp.hidden = true; document.body.appendChild(sp);
     var hb = document.getElementById('helpBtn');
     if (hb) { var mi = document.createElement('button'); mi.type = 'button'; mi.id = 's2Menu'; mi.className = 'menu-item'; mi.dataset.s2 = 'approvals'; mi.hidden = true; hb.parentNode.insertBefore(mi, hb); }
     document.addEventListener('click', function (e) {
@@ -323,9 +373,10 @@
       if (el.id === 's2Menu') { var mp = document.getElementById('menuPanel'); if (mp) mp.hidden = true; }
       act(el.dataset.s2, el.dataset.id);
     }, true);
+    document.addEventListener('change', function (e) { var el = e.target; if (el && el.dataset && el.dataset.s2c === 'imp') setImp(el.value); }, true);
     bar();
   }
-  // The app calls S2.start() once its own data is loaded (signed in), and S2.refreshBar() when View As turns on or off.
+  // The app calls S2.start() once its own data is loaded (signed in), and S2.refreshBar() when its own Impersonate (formerly View As) turns on or off.
   window.S2 = { records: function () { return recs; }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, summaryChips: summaryChips, waiting: waiting, start: function () { return load(); }, refreshBar: bar };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
