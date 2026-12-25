@@ -140,7 +140,7 @@
   function close() { ov.hidden = true; ov.innerHTML = ''; }
   function find(id) { return recs.filter(function (t) { return t.training_id === id; })[0]; }
   function findWait(id) { return (st.waitRows || []).filter(function (p) { return String(p.id) === String(id); })[0]; }
-  var head = function (title) { return '<div class="sheet-head"><strong>' + esc(title) + '</strong><span class="spacer"></span><button type="button" class="ghost small" data-s2="close">Back to Previous Page</button></div>'; };
+  var head = function (title) { return '<div class="sheet-head"><strong>' + esc(title) + '</strong><span class="spacer"></span><button type="button" class="primary small" data-s2="close">Close</button></div>'; };
   function say(txt, ok) { var m = document.getElementById('s2Msg'); if (m) { m.textContent = txt; m.className = 'msg' + (ok ? ' ok' : ''); } else toast(txt); }
   // One save at a time. The database decides; whatever it answers is shown as it is. Then the practice records are read again.
   function send(fn, args, done, after) {

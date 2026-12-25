@@ -1515,7 +1515,7 @@ function cfButtons() {
   $('cfSave').disabled = false; $('cfSave').classList.toggle('is-off', !ok);
   $('cfNeeds').hidden = ok; if (!ok) $('cfNeeds').textContent = cfNeedsText(m); else $('cfNeeds').classList.remove('alert');
   $('cfFillBtn').disabled = !$('cfText').value.trim();
-  $('cfCancel').textContent = cfDirty() ? 'Cancel' : 'Back to Previous Page';
+  $('cfCancel').textContent = cfDirty() ? 'Cancel' : 'Close';
 }
 function cfFieldView() {
   var hidden = 0, anyVal = false;
@@ -1686,7 +1686,7 @@ function showSaved(msg, c) {
   $('cfSavedSummary').innerHTML = '<div class="strong">' + esc(cName(c) === '(no name)' ? (c.agency || '') : cName(c)) + '</div>' +
     (line2 ? '<div class="small muted">' + esc(line2) + '</div>' : '') + (line3 ? '<div class="small muted">' + esc(line3) + '</div>' : '');
   $('cfTitle').textContent = cf.editing ? 'Edit Card' : 'Add Card';
-  $('cfCancel').textContent = 'Back to Previous Page';
+  $('cfCancel').textContent = 'Close';
   cfShow('saved'); $('cardForm').scrollTop = 0;
 }
 $('cfAnother').addEventListener('click', function () { openCardForm(null); });
