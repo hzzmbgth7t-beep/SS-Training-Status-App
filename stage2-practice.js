@@ -188,7 +188,8 @@
       if (NEEDS_APPROVAL.indexOf(f) >= 0 && can.indexOf(f) >= 0) note = actor().approver ? 'Your own change counts as approved.' : 'A change here shows as Pending Approval until Ronn approves it.';
       if (t.pending[f]) note = 'Pending Approval. Last approved: ' + (t.pending[f].approved ? fmt(t.pending[f].approved) : 'none') + '.';
       if ((f === 'trainers' || f === 'pm') && l === 'admin') { var p = PEOPLE.filter(function (x) { return x.name === t[f]; })[0]; note = 'Sign-in email: ' + (p && p.email ? p.email : 'none') + ' (shown to App Data Admins only)'; }
-      return '<div class="s2-row"><label>' + LABEL[f] + '</label><div>' + input(t, f, can.indexOf(f) >= 0) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>';
+      var canF = can.indexOf(f) >= 0, waits = canF && NEEDS_APPROVAL.indexOf(f) >= 0 && !actor().approver;
+      return '<div class="s2-row' + (canF ? ' s2-can' : ' s2-cannot') + '"><label>' + LABEL[f] + (waits ? ' <span class="s2-waits">Needs Approval</span>' : '') + '</label><div>' + input(t, f, canF) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>';
     }).join('');
     var stt = '<div class="s2-status"><strong>Status:</strong> ' + statusHtml(t) + '<div class="s2-actions">';
     if (l === 'trainer') stt += '<span class="muted small">Only the PM or an App Data Admin can change the status.</span>';
@@ -197,6 +198,7 @@
     open(head('Edit ' + t.agency + ' (' + t.state + ') - ' + t.category + ' ' + t.product) +
       '<p class="muted small">' + (st.imp ? '<strong>Impersonating ' + esc(st.imp.name) + '</strong> (' + LEVEL_NAME[l] + '). The save is made as this practice person and recorded with your sign-in, ' + esc(me()) + '.'
         : 'You are editing as ' + esc(me()) + ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').') + (viewAs() ? ' Impersonate is on: nothing can be saved.' : '') + '</p>' +
+      '<p class="small"><span class="s2-key">Highlighted</span> fields are the ones ' + esc(actor().name) + ' can change. The rest are shown only.' + (actor().approver ? '' : ' A field marked Needs Approval waits for Ronn.') + '</p>' +
       '<div class="s2-form" data-id="' + esc(t.training_id) + '">' + rows + '</div>' + stt +
       '<div class="s2-row"><label>Notes</label><div class="s2-ro">' + (esc(t.notes) || '<span class="muted">blank</span>') + '<div class="muted small">Notes are not edited here. Add a project note on the card instead.</div></div></div>' +
       '<p class="msg" id="s2Msg"></p>' +
@@ -355,6 +357,7 @@
       '.s2-flag{display:inline-block;color:#991b1b;font-weight:700}.s2-box{border:1px solid #f59e0b;border-radius:8px;padding:6px 8px;margin:4px 0;display:block}.s2-box.s2-no{border-color:#ef4444}' +
       '.s2-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.s2-btn{white-space:nowrap}.s2-sheet{max-width:760px}' +
       '.s2-row{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:start}.s2-row label{font-weight:600;font-size:14px;padding-top:6px}' +
+      '.s2-row.s2-can{background:#fef9c3;border-left:4px solid #ca8a04;padding-left:8px;padding-right:6px}:root[data-theme="dark"] .s2-row.s2-can{background:#3f3a12;border-left-color:#facc15}.s2-row.s2-cannot label{font-weight:400;color:var(--muted,#64748b)}.s2-waits{display:inline-block;font-size:11px;font-weight:700;background:#c2410c;color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}.s2-key{display:inline-block;background:#fef9c3;border-left:4px solid #ca8a04;padding:1px 8px;font-weight:600;color:#111}' +
       '.s2-row input[type=text],.s2-row input[type=date],.s2-row select{width:100%;box-sizing:border-box;font-size:16px;padding:6px}.s2-ro{padding-top:6px;overflow-wrap:anywhere}.s2-check{display:inline-flex;gap:6px;align-items:center;padding-top:6px}' +
       '.s2-status{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}.s2-hist{border-top:1px solid var(--line);padding:7px 0;overflow-wrap:anywhere}' +
       '.s2-ap{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.s2-ap-t{margin-bottom:6px;overflow-wrap:anywhere}.s2-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}' +
