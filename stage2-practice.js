@@ -21,7 +21,14 @@
     args = args || {};
     if (SAVES[fn] && viewAs()) args.view_as = viewAs();
     if (SAVES[fn] && st.imp) args.impersonate = st.imp.email;
-    return A().sb.rpc('ts_practice_call', { p_fn: fn, p_args: args }).then(function (r) { if (r.error) throw new Error(r.error.message || 'no answer from the database'); return r.data; });
+    return A().sb.rpc('ts_practice_call', { p_fn: fn, p_args: args }).then(function (r) { if (r.error) throw new Error(plain(r.error.message, r.error.code, fn)); return r.data; }, function (e) { throw new Error(plain(e && e.message, '', fn)); });
+  }
+  // A failure that is not a rule of the database (the sign-in ran out; no connection) is said in plain words (test 25). The form stays open, so nothing typed is lost.
+  function plain(m, code, fn) {
+    m = String(m || ''); var tail = SAVES[fn] ? ' Nothing was saved. What you typed is still here.' : '';
+    if (/jwt|token.*expired|not authenticated|invalid claim/i.test(m) || /^PGRST30[123]$/.test(String(code || ''))) return 'Your sign-in has run out.' + tail + (SAVES[fn] ? ' Copy anything you need, then reload and sign in again.' : ' Reload and sign in again.');
+    if (/failed to fetch|networkerror|network request failed|load failed|fetch/i.test(m)) return 'No connection.' + tail + (SAVES[fn] ? ' Check your connection, then press Save again.' : ' Check your connection, then press Reload.');
+    return m || 'No answer from the database.' + tail;
   }
   var PEOPLE = [];
   var me = function () { return st.me.name || st.me.email; };
@@ -350,7 +357,7 @@
   }
   function init() {
     var css = document.createElement('style');
-    css.textContent = '#s2Bar{background:#fff7ed;border-bottom:1px solid #fdba74;color:#7c2d12;padding:6px 10px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +
+    css.textContent = '.nuc-only #s2Bar,.nuc-only #s2ImpStrip{display:none !important}#s2Bar{background:#fff7ed;border-bottom:1px solid #fdba74;color:#7c2d12;padding:6px 10px;font-size:13px;display:flex;gap:8px;flex-wrap:wrap;align-items:center}' +
       ':root[data-theme="dark"] #s2Bar{background:#3a2a06;border-color:#92400e;color:#fde68a}#s2Bar select{max-width:100%;font-size:13px;padding:4px}' +
       '.s2-chip{font-weight:700}.s2-pend{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}.s2-rej{background:#fee2e2;color:#991b1b;border:1px solid #ef4444}.s2-lock{background:var(--chip);color:var(--muted);border:1px dashed var(--line)}' +
       '#s2Bar.s2-imp-on{background:#fee2e2;border-bottom:3px solid #dc2626;color:#7f1d1d}:root[data-theme="dark"] #s2Bar.s2-imp-on{background:#450a0a;border-color:#f87171;color:#fecaca}.s2-imp-name{display:block;font-size:14px}.s2-imp{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}' +

@@ -358,7 +358,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
     var list = filtered(), today = todayIso();
     var groups = {};
     list.forEach(function (t) { var k = (t.agency_std || t.agency || '(No agency)') + (t.state ? ' (' + t.state + ')' : ''); (groups[k] = groups[k] || []).push(t); });
-    Object.keys(groups).forEach(function (k) { groups[k].sort(cmpTrain); });
+    Object.keys(groups).forEach(function (k) { groups[k].sort(function (x, y) { return cmpTrain(x, y) || idCmp(x, y); }); });
     var names = Object.keys(groups).sort(cmpGroups(groups));
     $('tSummary').textContent = list.length + ' training' + (list.length === 1 ? '' : 's') + ' across ' +
       names.length + ' agenc' + (names.length === 1 ? 'y' : 'ies') + ' (of ' + state.trainings.length + ' total)';
@@ -454,7 +454,7 @@ $('rSummary').textContent = (people.length - (unassigned.length && !state.mine ?
 if (!people.length) { $('trainerList').innerHTML = '<div class="empty card">No trainers yet — the master sheet has not been synced.</div>'; return; }
 $('trainerList').innerHTML = people.map(function (p) {
 var r = p.info;
-var items = p.items.sort(function (a, b) { return (a.start_date || '9999').localeCompare(b.start_date || '9999'); });
+var items = p.items.sort(function (a, b) { return (a.start_date || '9999').localeCompare(b.start_date || '9999') || idCmp(a, b); });
 var now = items.filter(function (t) { return inProgress(t, today); }).length;
 return '<details class="agency card trainer"><summary>' +
 '<span class="agency-name">' + esc(r.name) + '</span>' +
@@ -1142,6 +1142,9 @@ var me = { id: null, email: '', admin: false };
 state.mine = null;
 PAGE_NAMES.completed = 'Completed';
 function lcs(x) { return String(x || '').toLowerCase(); }
+// Two trainings that tie on the sort are put in order of their NUMBER, not their ID read as text, so 1000 comes after 999 (DB Switch test 19).
+// Only when both IDs have the same lettering before the number; otherwise the order is left as it was.
+function idCmp(a, b) { var x = /^(.*?)(\d+)$/.exec(String(a.training_id || '')), y = /^(.*?)(\d+)$/.exec(String(b.training_id || '')); return x && y && x[1] === y[1] ? Number(x[2]) - Number(y[2]) : 0; }
 function sortOptions() {
 return Object.keys(SORTS).map(function (k) { return '<option value="' + k + '">' + esc(SORTS[k].label) + '</option>'; }).join('');
 }
