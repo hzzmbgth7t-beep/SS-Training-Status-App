@@ -8,7 +8,30 @@
     $('fatal').hidden = false;
     return;
   }
-  var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
+  var VA_REFUSED = 'View only - nothing can be changed while viewing.';
+  // ---------- View As / Impersonate: ONE place where every save is refused (Ronn 12/26, decision 58: "Everything should be view only") ----------
+  // While a person is being viewed, anything this app sends to the database that is not known to be a read is stopped HERE, before it leaves the page.
+  // The buttons are still blocked by name further down so the person sees the message at once; this is the net under them, so a new button cannot be missed.
+  var VA_READS = { ts_view_as_list: 1, ts_view_as: 1, ts_view_as_cards: 1, ts_view_as_card_image: 1, ts_note_history: 1, ts_my_trainer_name: 1, ts_is_app_data_admin: 1, ts_is_admin: 1, ts_can_admin_settings: 1, my_app_access: 1, is_owner_user: 1 };
+  function vaIsRead(url, method) {
+    var u = String(url || ''), m = String(method || 'GET').toUpperCase(), x;
+    if (u.indexOf(cfg.SUPABASE_URL) !== 0) return true;                       // not the database
+    var path = u.slice(cfg.SUPABASE_URL.length).split('?')[0];
+    if ((x = /^\/rest\/v1\/rpc\/([^\/]+)$/.exec(path))) return VA_READS[x[1]] === 1;
+    if (/^\/rest\/v1\//.test(path)) return m === 'GET' || m === 'HEAD';
+    if (/^\/auth\/v1\/(token|logout)$/.test(path)) return true;              // staying signed in, and Sign Out
+    if (/^\/auth\/v1\//.test(path)) return m === 'GET';
+    return m === 'GET' || m === 'HEAD';                                       // files and anything else
+  }
+  function vaFetch(input, init) {
+    var url = typeof input === 'string' ? input : (input && input.url), method = (init && init.method) || (input && input.method) || 'GET';
+    if (typeof va !== 'undefined' && va && va.on && !vaIsRead(url, method)) {
+      try { vaMsg(); } catch (e) { }
+      return Promise.resolve(new Response(JSON.stringify({ code: 'VIEW_ONLY', message: VA_REFUSED, msg: VA_REFUSED, error_description: VA_REFUSED, details: null, hint: null }), { status: 403, headers: { 'content-type': 'application/json' } }));
+    }
+    return fetch(input, init);
+  }
+  var sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY, { global: { fetch: vaFetch } });
 
   var state = { trainings: [], trainers: [], view: 'trainings', loaded: false };
   var DONE = /^(completed?|cancell?ed|closed|done|not included)$/i;
@@ -1106,6 +1129,7 @@ document.querySelectorAll('.tab').forEach(function (b) {
 var themeUser = null;
 function saveTheme() {
 if (!themeUser) return;
+if (typeof va !== 'undefined' && va && va.on) return; // view only: Day / Night saves nothing while a person is being viewed (Ronn 12/26)
 sb.from('ts_user_settings').upsert({ user_id: themeUser, theme: themeChoice(), updated_at: new Date().toISOString() }).then(function () { /* best effort */ });
 }
 $('themeBtn').addEventListener('click', saveTheme);
@@ -2413,8 +2437,8 @@ setTimeout(spShowAll, 2000);
 // their menu items, Show My Projects, their saved sorts, notes order, Nucleus Projects default sort and search areas, and every card they can see
 // (incl. their 'Only me' cards). View only: nothing can be saved or changed. Exit View reloads the app as yourself. Day / Night stays yours.
 var va = { on: false, person: null };
-var VA_BLOCK = '#cAdd,#cExpVcf,#cExpCsv,#cBackup,#cfSave,#cfDelete,#cfAddList,#cfUseOnce,#cfAskYes,#cfDupUse,#cfDupAll,#cfDupUpdate,#cfDupNew,#cfAnother,#passkeySetup,#changePwBtn,#pwForm button,#dStart button,#dSearch button,#setupFace';
-function vaMsg() { var m = $('vaNote'); if (m) { m.textContent = 'View only - nothing can be changed while viewing.'; clearTimeout(vaMsg.t); vaMsg.t = setTimeout(function () { m.textContent = ''; }, 3000); } }
+var VA_BLOCK = '#cAdd,#cExpVcf,#cExpCsv,#cBackup,#cfSave,#cfDelete,#cfAddList,#cfUseOnce,#cfAskYes,#cfDupUse,#cfDupAll,#cfDupUpdate,#cfDupNew,#cfAnother,#passkeySetup,#changePwBtn,#pwForm button,#dStart button,#dSearch button,#setupFace,#cfFillBtn,#cfReadBtn,#cfPhotoBtn,#cfScanBtn,#themeBtn,[data-theme-choice]';
+function vaMsg() { var m = $('vaNote'); if (m) { m.textContent = VA_REFUSED; clearTimeout(vaMsg.t); vaMsg.t = setTimeout(function () { m.textContent = ''; }, 3000); } }
 document.addEventListener('click', function (e) { if (!va.on) return; var t = e.target.closest(VA_BLOCK); if (t) { e.preventDefault(); e.stopPropagation(); vaMsg(); } }, true);
 document.addEventListener('submit', function (e) { if (va.on && e.target.closest('#pwForm, #cardForm')) { e.preventDefault(); e.stopPropagation(); vaMsg(); } }, true);
 document.addEventListener('change', function (e) { if (va.on && e.target.closest('#setView select')) { e.stopPropagation(); showPrefs(); vaMsg(); } }, true);
@@ -2437,6 +2461,9 @@ function vaEnter(email) {
   sb.rpc('ts_view_as', { p_email: email }).then(function (r) {
     if (r.error) { $('vaPickMsg').textContent = 'Could not view: ' + r.error.message; return; }
     var p = r.data || {}; va.on = true; va.person = p; $('vaPick').hidden = true;
+    // A form opened BEFORE this point is closed, so nothing typed in it can be saved while viewing (Ronn 12/26, decision 58).
+    try { closeCardForm(); } catch (e) { }
+    document.querySelectorAll('.app-notes .an-form').forEach(function (f) { f.innerHTML = ''; });
     me.email = lcs(p.email); me.admin = p.admin === true; document.body.classList.toggle('ts-admin', me.admin);
     state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
     var s = p.settings || {};
