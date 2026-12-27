@@ -220,7 +220,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
     <button type="button" id="passkeyBtn" class="ghost">Sign In with Face ID or Passkey</button>
     <button type="button" id="forgotBtn" class="link">Forgot Password?</button>
     <button type="button" id="helpLink" class="link">First Time Here? Setup Help</button>
-      <a class="link guide-link" href="guide.html" target="_blank" rel="noopener">User Guide</a>
+      <a class="link guide-link" href="guide-preview.html" target="_blank" rel="noopener">User Guide</a>
     <p id="loginMsg" class="msg" role="status"></p>
   </form>
   <form id="resetForm" class="card login-card" hidden>
@@ -272,7 +272,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 <button class="tab" data-view="settings" role="tab">My Settings</button>
     <button type="button" id="viewAsBtn" class="menu-item" hidden>Impersonate</button>
     <button type="button" id="helpBtn" class="menu-item">Help</button>
-      <a id="guideBtn" class="menu-item guide-link" href="guide.html" target="_blank" rel="noopener">User Guide</a>
+      <a id="guideBtn" class="menu-item guide-link" href="guide-preview.html" target="_blank" rel="noopener">User Guide</a>
   </nav>
   <div class="menu-btns">
     <button type="button" id="switchApp" hidden>Switch App</button>
@@ -583,12 +583,12 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
     <h1>Help</h1>
     <button type="button" id="helpBack" class="primary">Back</button>
   </div>
-  <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
+  <a class="guide-link guide-top primary-link" href="guide-preview.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-18 22:21 ET</p>
-    <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
-    <p><strong>What changed:</strong> Every page now uses the full width of the screen; Add Project Note is a larger blue button.</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> (practice view) &middot; built 2026-12-26 23:27 ET</p>
+    <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/preview.html">Open this version of the practice view</a> (use it if your phone or browser still shows an older one).</p>
+    <p><strong>What changed:</strong> The User Guide and Help now cover the practice edit screens: Add Training, Edit, Add Attempt, On Hold and Cancelled, Approvals, History and Impersonate.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
   </div></details>
 
@@ -647,6 +647,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2026-12-26s2k</strong> &middot; 2026-12-26 23:27 ET &mdash; Practice view: the User Guide and Help now cover Add Training, Edit (who can change what), dates that need approval, Add Attempt, On Hold and Cancelled, Approvals, History and Impersonate (it was called View As; everything is view only).</li>
       <li><strong>2026-12-18c</strong> &middot; 2026-12-18 22:21 ET &mdash; Every page now uses the full width of the screen; Add Project Note is a larger blue button.</li>
       <li><strong>2026-12-18b</strong> &middot; 2026-12-18 22:10 ET &mdash; Active PM Projects is now PM Projects, with a Completed section (starts closed) and an Active section (starts open); an opened project's details use the full width.</li>
       <li><strong>2026-12-18a</strong> &middot; 2026-12-18 08:49 ET &mdash; Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</li>
@@ -676,14 +677,18 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
       <li><strong>PM Projects:</strong> projects by project manager, in two sections: Completed and Active.</li>
       <li><strong>Trainers:</strong> each trainer's unfinished assignments.</li>
       <li><strong>Card Reader:</strong> save business cards (Read Card, Select Image, Fill In, Scan Code); Export New.</li>
+      <li><strong>Edit</strong> (practice view): on a Free training card; highlighted fields are the ones you can change. Start Date and Completion Date show Pending Approval until Ronn approves.</li>
+      <li><strong>Add Attempt</strong> (practice view): records a try to reach the agency; it cannot be changed afterwards.</li>
+      <li><strong>On Hold / Cancelled</strong> (practice view): set by the PM or an App Data Admin, with a reason.</li>
       <li><strong>My Settings:</strong> Face ID, password, default sorts, search areas, Start Screen, Day / Night.</li>
       <li class="adm-line"><strong>Select Trainer(s)</strong> (admins): show one or more trainers' projects on every page.</li>
-      <li class="adm-line"><strong>Impersonate</strong> (admins; it was called View As): see the app as another person; nothing can be saved.</li>
+      <li class="adm-line"><strong>Impersonate</strong> (admins; it was called View As): see the app as another person; everything is view only, including Day / Night.</li>
+      <li class="adm-line"><strong>Add Training, Approvals, History</strong> (practice view; App Data Admins): add a Free training, see what waits for approval, and see every change to a training.</li>
       <li class="adm-line"><strong>Note History</strong> (App Data Admins): every project note added, edited or deleted.</li>
       <li class="adm-line"><strong>Users / Switch App</strong> (admins): access is managed on the Conference Tracker's Users page.</li>
       <li><strong>Something wrong?</strong> Tell Ronn; it is fixed in the tracker sheets and shows here after the next hourly sync.</li>
     </ul>
-    <p>For pictures and every detail, <a class="guide-link" href="guide.html" target="_blank" rel="noopener">open the User Guide</a>.</p>
+    <p>For pictures and every detail, <a class="guide-link" href="guide-preview.html" target="_blank" rel="noopener">open the User Guide</a>.</p>
   </div></details>
 
   <details class="card nuc-help-only"><summary>Quick Reference</summary><div class="help-body">
@@ -693,15 +698,15 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
       <li><strong>Project Notes:</strong> you can read them; adding notes is for assigned trainers and PMs.</li>
       <li><strong>Menu:</strong> Help, User Guide, Set Up Face ID / Passkey, Change Password, Sign Out.</li>
     </ul>
-    <p>For pictures and every detail, <a class="guide-link" href="guide.html" target="_blank" rel="noopener">open the User Guide</a>.</p>
+    <p>For pictures and every detail, <a class="guide-link" href="guide-preview.html" target="_blank" rel="noopener">open the User Guide</a>.</p>
   </div></details>
   <p class="muted small" style="text-align:center">SS Training Status</p>
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="stage2-practice.js?v=2026-12-26s2j"></script>
-<script src="app-preview.js?v=2026-12-26s2j"></script>
+<script src="stage2-practice.js?v=2026-12-26s2k"></script>
+<script src="app-preview.js?v=2026-12-26s2k"></script>
 
-<script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
+<script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide-preview.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
 </html>
