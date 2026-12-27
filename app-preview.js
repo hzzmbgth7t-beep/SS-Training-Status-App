@@ -1367,7 +1367,9 @@ function updateSwitch() { var a = state.access || {}; $('switchApp').hidden = !(
 function myNames() { return (state.people || state.trainers).filter(function (r) { return r.email && lcs(r.email) === me.email; }).map(function (r) { return lcs(r.name); }); }
 // Default (Ronn 12/27): a person on the trainer list starts on their own projects. Admins keep Select Trainer(s), which starts with nobody selected.
 var mineTouched = false;
-function defaultMine() { if (!me || !me.adminKnown || me.admin || !me.email) return null; var m = myNames(); return m.length ? m : null; }
+function defaultMine() { if (!me || !me.adminKnown || me.admin || !me.email) return null; var m = myNames(); if (!m.length) return null;
+  // only for someone who is the trainer on at least one training; a person with none (a PM, for example) keeps the one list
+  return (state.trainings || []).some(function (t) { return (t.trainer_list || []).some(function (n) { return m.indexOf(lcs(n)) >= 0; }); }) ? m : null; }
 function applyDefaultMine() { mineTouched = false; state.otherOpen = false; if (typeof pmState !== 'undefined') delete pmState.open.other; setMine(defaultMine()); }
 function mineLabel(b) {
 if (!me.admin && b && b.closest && b.closest('#trainersView') && !mineTouched) return 'Show My Projects';

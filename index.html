@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-26a">
+<link rel="stylesheet" href="styles.css?v=2026-12-27a">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -126,6 +126,9 @@ tr.t-detail>td{padding:0 12px 12px}
 .ndate{font-weight:600;font-size:13px;white-space:nowrap}
 .ntext{font-size:14px;line-height:1.45}
 .mine-btn.on{background:var(--accent-2);border-color:var(--accent)}
+.oth-head{display:flex;align-items:center;gap:8px;padding:8px 4px;font-weight:700;font-size:16px}
+.oth-sec{border-top:1px solid var(--line);padding-top:4px}
+.oth-sec>.pm-sec{margin-left:8px}
 .pick{position:fixed;left:50%;top:76px;transform:translateX(-50%);z-index:60;width:min(420px,calc(100vw - 32px));max-height:72vh;overflow:auto;padding:14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
 .pick-list label{display:flex;gap:8px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
 .pick-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
@@ -587,9 +590,9 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-19 07:18 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-27 07:49 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
-    <p><strong>What changed:</strong> The add button now reads Add Notes; the collapsed notes heading is Project Notes; the app now checks for a newer version each time it opens and updates itself.</p>
+    <p><strong>What changed:</strong> Trainers now start on My Projects, with Other Projects below, closed.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
   </div></details>
 
@@ -648,6 +651,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2026-12-27a</strong> &middot; 2026-12-27 07:49 ET &mdash; If you are the trainer on any training, Trainings, Free and Paid Trainings, Completed and PM Projects now start with My Projects on top and a closed Other Projects section below. Show All Projects gives one list again. Administrators get the same two sections after Select Trainer(s). The Trainers page is unchanged.</li>
       <li><strong>2026-12-26a</strong> &middot; 2026-12-26 22:28 ET &mdash; View As: everything is view only. Day / Night no longer saves while you are viewing a person, the Add Card form's Fill In, Read Card, Select Image and Scan Code buttons are refused, and a form left open is closed when viewing starts.</li>
       <li><strong>2026-12-25a</strong> &middot; 2026-12-25 11:11 ET &mdash; Card Reader: the form is left with a highlighted Close button (it said Back to Previous Page). Where closing would lose changes, the choices are Stay Here and Close Without Saving.</li>
       <li><strong>2026-12-24a</strong> &middot; 2026-12-24 12:55 ET &mdash; Card Reader: Export New now records the export reliably. If the record does not get through, the app says so and tries again the next time the cards load.</li>
@@ -676,7 +680,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
     <ul class="qref">
       <li><strong>Trainings:</strong> one card per product; tap a card for its notes. Products Shown picks which products appear.</li>
       <li><strong>Search and Sort:</strong> tap the bar for filters, Layout and Sort; Reset returns to your defaults.</li>
-      <li><strong>Show My Projects:</strong> only projects where you are the trainer; Show All Projects to see everyone.</li>
+      <li><strong>My Projects / Other Projects:</strong> if you are a trainer, your projects are on top and Other Projects is below, closed; tap it to open. Show All Projects gives one list; Show My Projects splits it again.</li>
       <li><strong>Project Notes:</strong> at the top of a card's notes; Add Notes if you are its trainer or PM. Plain text, 1,000 characters. No Passwords. No Sensitive Information. Absolutely No CJIS Data.</li>
       <li><strong>Free and Paid Trainings:</strong> Classic Free and Paid trainings, one card per agency.</li>
       <li><strong>Completed:</strong> trainings marked Complete, Closed or Cancelled.</li>
@@ -707,7 +711,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="app.js?v=2026-12-26a"></script>
+<script src="app.js?v=2026-12-27a"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>

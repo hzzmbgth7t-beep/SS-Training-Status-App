@@ -217,6 +217,7 @@
       $('syncInfo').textContent = last
         ? 'Synced from master sheet ' + new Date(last.synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
         : 'Not synced yet';
+      if (!mineTouched && typeof defaultMine === 'function') { state.mine = defaultMine(); document.querySelectorAll('.mine-btn').forEach(function (b) { b.textContent = mineLabel(b); b.classList.toggle('on', mineLabel(b) !== 'Show My Projects' && !!state.mine); }); }
       buildFilterOptions(); restoreFilters(); render();
     }).catch(function (err) {
       state.loaded = false;
@@ -321,7 +322,7 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
   }
   document.querySelectorAll('#incBox input[data-kind]').forEach(function (i) { i.addEventListener('change', function () { incSave(); render(); }); });
   incShow();
-  function filtered() {
+  function filtered(other) { // other = true: the same filters, but only projects that are NOT the person's (or the selected trainers')
     var today = todayIso(), v = {
       date: $('fDate').value || 'current', state: $('fState').value, trainer: $('fTrainer').value,
       cat: $('fCategory').value, prod: $('fProduct').value, status: $('fStatus').value, pm: $('fPM').value,
@@ -337,7 +338,7 @@ fillSelect('fPM', 'PMs', uniq([].concat.apply([], T.map(pmList))));
       // Trainings and Free and Paid pages (Ronn 12/16, 2A): an unfinished training stays until it is marked Complete or Cancelled, even after its last date.
       var keep = (state.view === 'trainings' || state.view === 'classic') && v.date === 'current' && !isDone(t);
       if (!keep && !matchDate(t, page === 'completed' && v.date === 'current' ? 'all' : v.date, today)) return false;
-      if (state.mine && !(t.trainer_list || []).some(function (n) { return state.mine.indexOf(lc(n)) >= 0; })) return false;
+      if (state.mine) { var isMine = (t.trainer_list || []).some(function (n) { return state.mine.indexOf(lc(n)) >= 0; }); if (other ? isMine : !isMine) return false; }
       if (v.state && lc(t.state) !== lc(v.state)) return false;
       if (v.cat && lc(t.category) !== lc(v.cat)) return false;
       if (v.prod && lc(t.product) !== lc(v.prod)) return false;
@@ -375,25 +376,34 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
       '<td class="nowrap small">' + links.join(' · ') + '<div class="muted">' + esc(t.training_id) + '</div></td>' +
       '</tr><tr class="t-detail" hidden><td colspan="8">' + notesBox(t) + '</td></tr>';
   }
+  // Show My Projects / Select Trainer(s) (Ronn 12/27, 1A 2A 4B): the person's own projects stay on top, and a closed
+  // "Other Projects" section below holds the rest. Both follow the page's filters, layout and sort.
   function renderTrainings() {
-    var list = filtered(), today = todayIso();
+    var today = todayIso(), a = trainCards(filtered(), today), o = state.mine ? trainCards(filtered(true), today) : null;
+    $('tSummary').textContent = a.count + ' training' + (a.count === 1 ? '' : 's') + ' across ' +
+      a.agencies + ' agenc' + (a.agencies === 1 ? 'y' : 'ies') + ' (of ' + state.trainings.length + ' total)' + (o ? ' \u00b7 ' + o.count + ' other' : '');
+    var none = '<div class="empty card">' + (state.trainings.length ? 'No trainings match these filters.' : 'No data yet \u2014 the master sheet has not been synced.') + '</div>';
+    if (!o) { $('agencyList').innerHTML = a.html || none; return; }
+    $('agencyList').innerHTML = '<div class="oth-head"><span class="pm-sec-t">' + (me.admin ? 'Selected Trainers\u2019 Projects' : 'My Projects') + '</span><span class="chip">' + a.count + '</span></div>' +
+      (a.html || '<div class="empty card">None match these filters.</div>') +
+      '<details class="pm-sec oth-sec"' + (state.otherOpen ? ' open' : '') + '><summary><span class="pm-sec-t">Other Projects</span><span class="chip">' + o.count + '</span></summary>' +
+      (o.html || '<div class="empty card">None match these filters.</div>') + '</details>';
+    var d = document.querySelector('#agencyList details.oth-sec'); if (d) d.addEventListener('toggle', function () { state.otherOpen = d.open; });
+  }
+  function trainCards(list, today) {
     var groups = {};
     list.forEach(function (t) { var k = (t.agency_std || t.agency || '(No agency)') + (t.state ? ' (' + t.state + ')' : ''); (groups[k] = groups[k] || []).push(t); });
     Object.keys(groups).forEach(function (k) { groups[k].sort(cmpTrain); });
     var names = Object.keys(groups).sort(cmpGroups(groups));
-    $('tSummary').textContent = list.length + ' training' + (list.length === 1 ? '' : 's') + ' across ' +
-      names.length + ' agenc' + (names.length === 1 ? 'y' : 'ies') + ' (of ' + state.trainings.length + ' total)';
-    if (!names.length) {
-      $('agencyList').innerHTML = '<div class="empty card">' + (state.trainings.length
-        ? 'No trainings match these filters.' : 'No data yet — the master sheet has not been synced.') + '</div>';
-      return;
-    }
+    return { count: list.length, agencies: names.length, html: names.length ? trainCardsHtml(names, groups, today) : '' };
+  }
+  function trainCardsHtml(names, groups, today) {
     // Layout (Ronn 12/14, pages keep their own defaults): Trainings and Free and Paid Trainings start with one card per product;
     // Completed keeps its earlier one card per agency (a row per training). The other layout is a choice on each page.
     if (pageLayout() === 'agency') {
     // One Card per Agency layout on Trainings, Free and Paid Trainings and Completed (Ronn 12/18, 1A 2A): inside an opened agency each training's items are stacked as rows (label: value), not table columns; its Notes section (with Add Project Note) is sits below them: the notes start collapsed behind Show Notes (n), while + Add Project Note stays visible (Ronn 12/19).
     var openC = names.length <= 8;
-    $('agencyList').innerHTML = names.map(function (n) {
+    return names.map(function (n) {
       var rows = groups[n];
       var st = uniq(rows.map(function (t) { return t.state; })).join(', ');
       var cats = uniq(rows.map(function (t) { return t.category; }));
@@ -422,10 +432,9 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
             '</span></div><div class="t-item-notes t-notes-closed"><button type="button" class="ghost small t-notes-toggle" data-n="' + noteCount(t) + '">\u25B8 Project Notes (' + noteCount(t) + ')</button>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
     }).join('');
-      return;
     }
     // One card per training (product); an agency's cards stay together, in the page's sort order (Ronn 12/13, 2A).
-    $('agencyList').innerHTML = names.map(function (n) {
+    return names.map(function (n) {
       return groups[n].map(function (t) {
         var links = [];
         var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
@@ -454,6 +463,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
 function renderTrainers() {
 var today = todayIso(), showInactive = $('showInactive').checked;
 var byName = {}, unassigned = [];
+var trMine = (me.admin || mineTouched) ? state.mine : null; // Ronn 12/27, 1A: the Trainers page is left as it is; the new default does not narrow it
 state.trainers.forEach(function (r) { byName[r.name.toLowerCase()] = { info: r, items: [] }; });
 state.trainings.forEach(function (t) {
 if (isDone(t)) return; // Ronn 12/16: a past date never hides an unfinished training
@@ -466,12 +476,12 @@ byName[k].items.push(t);
 });
 var people = Object.keys(byName).map(function (k) { return byName[k]; })
 .filter(function (p) { return showInactive || p.info.active || p.items.length; })
-.filter(function (p) { return !state.mine || state.mine.indexOf(p.info.name.toLowerCase()) >= 0; })
+.filter(function (p) { return !trMine || trMine.indexOf(p.info.name.toLowerCase()) >= 0; })
 .sort(function (a, b) { return b.items.length - a.items.length || a.info.name.localeCompare(b.info.name); });
 var busy = people.filter(function (p) { return p.items.length; }).length;
 // Unassigned card (Ronn 12/18): every unfinished training with no trainer, listed last; not shown with Show My Projects / Select Trainer(s).
-if (unassigned.length && !state.mine) people.push({ info: { name: 'Unassigned', unassigned: true }, items: unassigned });
-$('rSummary').textContent = (people.length - (unassigned.length && !state.mine ? 1 : 0)) + ' trainers · ' + busy + ' with current assignments' + (unassigned.length && !state.mine ? ' · ' + unassigned.length + ' unassigned' : '');
+if (unassigned.length && !trMine) people.push({ info: { name: 'Unassigned', unassigned: true }, items: unassigned });
+$('rSummary').textContent = (people.length - (unassigned.length && !trMine ? 1 : 0)) + ' trainers · ' + busy + ' with current assignments' + (unassigned.length && !trMine ? ' · ' + unassigned.length + ' unassigned' : '');
 if (!people.length) { $('trainerList').innerHTML = '<div class="empty card">No trainers yet — the master sheet has not been synced.</div>'; return; }
 $('trainerList').innerHTML = people.map(function (p) {
 var r = p.info;
@@ -670,14 +680,16 @@ var list = act.filter(function (r) {
 if (st && lc(r.state) !== lc(st)) return false;
 if (ss && lc(r.project_status) !== lc(ss)) return false;
 if (pm && lc(r.project_manager) !== lc(pm)) return false;
-if (state.mine && !state.mine.some(function (n) { return [r.cad_trainer, r.rms_trainer, r.jms_trainer, r.mdis_trainer].join(' | ').toLowerCase().indexOf(n) >= 0; })) return false;
 if (q && [r.project, r.state, r.deliverables, r.project_status, r.project_manager, r.account_manager, r.it_staff, r.cad_trainer, r.rms_trainer, r.jms_trainer, r.mdis_trainer, r.hardware, r.notes].join(' ').toLowerCase().indexOf(q) < 0) return false;
 return true;
 }).sort(function (a, b) { return String(a.project).localeCompare(String(b.project)); });
 var hidden = pmState.rows.length - act.length;
+// Show My Projects / Select Trainer(s) (Ronn 12/27): own projects on top, Other Projects below, closed.
+var isMineP = function (r) { return state.mine.some(function (n) { return [r.cad_trainer, r.rms_trainer, r.jms_trainer, r.mdis_trainer].join(' | ').toLowerCase().indexOf(n) >= 0; }); };
+var others = state.mine ? list.filter(function (r) { return !isMineP(r); }) : null; if (state.mine) list = list.filter(isMineP);
 var done = list.filter(pmDone), open = list.filter(function (r) { return !pmDone(r); });
 $('pmSummary').textContent = list.length + ' project' + (list.length === 1 ? '' : 's') + ': ' + done.length + ' completed, ' + open.length + ' active' +
-(list.length < act.length ? ' (of ' + act.length + ')' : '') + (hidden ? ' · ' + hidden + ' on hold not shown' : '');
+(list.length < act.length ? ' (of ' + act.length + ')' : '') + (others ? ' \u00b7 ' + others.length + ' other' : '') + (hidden ? ' · ' + hidden + ' on hold not shown' : '');
 if (!pmState.rows.length) { $('pmList').innerHTML = '<div class="empty card">No projects yet - the master sheet has not been synced.</div>'; return; }
 var card = function (r) {
 return '<details class="agency card"><summary>' +
@@ -695,10 +707,13 @@ pmField('MDIS Trainer', r.mdis_trainer) + pmField('Hardware', r.hardware) +
 '</div></details>';
 };
 var sec = function (key, title, rows) {
-return '<details class="pm-sec" data-sec="' + key + '"' + (pmState.open[key] ? ' open' : '') + '><summary><span class="pm-sec-t">' + title + '</span><span class="chip">' + rows.length + '</span></summary>' +
+return '<details class="pm-sec" data-sec="' + key + '"' + ((key in pmState.open ? pmState.open[key] : key === 'oact') ? ' open' : '') + '><summary><span class="pm-sec-t">' + title + '</span><span class="chip">' + rows.length + '</span></summary>' +
 (rows.length ? rows.map(card).join('') : '<div class="empty card">' + (list.length < act.length ? 'None match these filters.' : 'None.') + '</div>') + '</details>';
 };
-$('pmList').innerHTML = sec('done', 'Completed', done) + sec('act', 'Active', open);
+$('pmList').innerHTML = (others ? '<div class="oth-head"><span class="pm-sec-t">' + (me.admin ? 'Selected Trainers\u2019 Projects' : 'My Projects') + '</span><span class="chip">' + list.length + '</span></div>' : '') +
+sec('done', 'Completed', done) + sec('act', 'Active', open) +
+(others ? '<details class="pm-sec oth-sec" data-sec="other"' + (pmState.open.other ? ' open' : '') + '><summary><span class="pm-sec-t">Other Projects</span><span class="chip">' + others.length + '</span></summary>' +
+sec('odone', 'Completed', others.filter(pmDone)) + sec('oact', 'Active', others.filter(function (r) { return !pmDone(r); })) + '</details>' : '');
 document.querySelectorAll('#pmList details.pm-sec').forEach(function (d) { d.addEventListener('toggle', function () { pmState.open[d.dataset.sec] = d.open; }); });
 }
 ['pmState', 'pmStatus', 'pmPM'].forEach(function (id) { $(id).addEventListener('change', renderPm); });
@@ -1290,7 +1305,7 @@ return '';
 F.forEach(function (id) { $(id).addEventListener(id === 'fSearch' ? 'input' : 'change', function () { lastChange = id; }); });
 $('resetLast').addEventListener('click', function () {
 if (!lastChange) return;
-if (lastChange === 'mine') setMine(null);
+if (lastChange === 'mine') applyDefaultMine();
 else { $(lastChange).value = defaultFor(lastChange); toggleRange(); saveFilters(); render(); }
 lastChange = null;
 });
@@ -1299,7 +1314,7 @@ try { localStorage.removeItem(incKey()); } catch (e) { /* ignore */ }
 incShow();
 viewTouched[state.view] = false; delete layoutPick[state.view]; $('fLayout').value = pageLayout();
 $('fSort').value = pageSortDefault(); $('fSortDir').value = prefs.sort_dir;
-lastChange = null; saveFilters(); setMine(null);
+lastChange = null; saveFilters(); applyDefaultMine();
 });
 (function () { // first visit on this device: start from the default order
 var saved = null; try { saved = JSON.parse(localStorage.getItem(FILTER_KEY) || 'null'); } catch (e) { saved = null; }
@@ -1345,13 +1360,20 @@ function updateSwitch() { var a = state.access || {}; $('switchApp').hidden = !(
 
 // Show My Projects / Select Trainer(s)
 function myNames() { return (state.people || state.trainers).filter(function (r) { return r.email && lcs(r.email) === me.email; }).map(function (r) { return lcs(r.name); }); }
-function mineLabel() {
+// Default (Ronn 12/27): a person on the trainer list starts on their own projects. Admins keep Select Trainer(s), which starts with nobody selected.
+var mineTouched = false;
+function defaultMine() { if (!me || !me.adminKnown || me.admin || !me.email) return null; var m = myNames(); if (!m.length) return null;
+  // only for someone who is the trainer on at least one training; a person with none (a PM, for example) keeps the one list
+  return (state.trainings || []).some(function (t) { return (t.trainer_list || []).some(function (n) { return m.indexOf(lcs(n)) >= 0; }); }) ? m : null; }
+function applyDefaultMine() { mineTouched = false; state.otherOpen = false; if (typeof pmState !== 'undefined') delete pmState.open.other; setMine(defaultMine()); }
+function mineLabel(b) {
+if (!me.admin && b && b.closest && b.closest('#trainersView') && !mineTouched) return 'Show My Projects';
 if (me.admin) return state.mine ? 'Trainers: ' + state.mine.length + ' selected' : 'Select Trainer(s)';
 return state.mine ? 'Show All Projects' : 'Show My Projects';
 }
 function setMine(list) {
 state.mine = list && list.length ? list : null;
-document.querySelectorAll('.mine-btn').forEach(function (b) { b.textContent = mineLabel(); b.classList.toggle('on', !!state.mine); });
+document.querySelectorAll('.mine-btn').forEach(function (b) { b.textContent = mineLabel(b); b.classList.toggle('on', mineLabel(b) !== 'Show My Projects' && !!state.mine); });
 if (state.loaded) render();
 if (state.view === 'pm' && pmState.loaded) renderPm();
 }
@@ -1367,25 +1389,26 @@ $('trPick').hidden = false;
 document.querySelectorAll('.mine-btn').forEach(function (b) {
 b.addEventListener('click', function () {
 if (me.admin) { openPick(); return; }
-if (state.mine) { lastChange = 'mine'; setMine(null); return; }
+if (state.mine && !mineTouched && b.closest('#trainersView')) { lastChange = 'mine'; mineTouched = true; setMine(state.mine); return; } // first tap on the Trainers page: narrow it to me
+if (state.mine) { lastChange = 'mine'; mineTouched = true; setMine(null); return; }
 var mine = myNames();
-if (!mine.length) { b.textContent = 'Your email is not on the Trainers tab'; setTimeout(function () { b.textContent = mineLabel(); }, 3500); return; }
-lastChange = 'mine'; setMine(mine);
+if (!mine.length) { b.textContent = 'Your email is not on the Trainers tab'; setTimeout(function () { b.textContent = mineLabel(b); }, 3500); return; }
+lastChange = 'mine'; mineTouched = true; setMine(mine);
 });
 });
 $('pickApply').addEventListener('click', function () {
 var list = Array.prototype.map.call($('pickList').querySelectorAll('input:checked'), function (i) { return lcs(i.value); });
-$('trPick').hidden = true; lastChange = 'mine'; setMine(list);
+$('trPick').hidden = true; lastChange = 'mine'; mineTouched = true; setMine(list);
 });
 $('pickAll').addEventListener('click', function () { $('pickList').querySelectorAll('input').forEach(function (i) { i.checked = false; }); });
 $('pickCancel').addEventListener('click', function () { $('trPick').hidden = true; });
 
 sb.auth.onAuthStateChange(function (event, session) {
-if (!session) { me = { id: null, email: '', admin: false }; setMine(null); updateSwitch(); return; }
+if (!session) { me = { id: null, email: '', admin: false }; mineTouched = false; setMine(null); updateSwitch(); return; }
 if (event !== 'SIGNED_IN' && event !== 'INITIAL_SESSION') return;
 if (va.on) return; // View As keeps the viewed person until Exit View
 me.id = session.user.id; me.email = lcs(session.user.email);
-sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; document.body.classList.toggle('ts-admin', me.admin); setMine(state.mine); updateSwitch(); loadStartChoice(); });
+sb.rpc('ts_is_admin').then(function (r) { me.admin = !r.error && r.data === true; me.adminKnown = true; document.body.classList.toggle('ts-admin', me.admin); if (mineTouched) setMine(state.mine); else applyDefaultMine(); updateSwitch(); loadStartChoice(); });
 sb.from('ts_user_settings').select('sort_default,sort_dir,notes_order,nuc_sort').eq('user_id', me.id).maybeSingle().then(function (r) {
 if (r.error || !r.data) return;
 var hadDefault = $('fSort').value === prefs.sort_default && $('fSortDir').value === prefs.sort_dir;
@@ -2464,14 +2487,14 @@ function vaEnter(email) {
     // A form opened BEFORE this point is closed, so nothing typed in it can be saved while viewing (Ronn 12/26, decision 58).
     try { closeCardForm(); } catch (e) { }
     document.querySelectorAll('.app-notes .an-form').forEach(function (f) { f.innerHTML = ''; });
-    me.email = lcs(p.email); me.admin = p.admin === true; document.body.classList.toggle('ts-admin', me.admin);
+    me.email = lcs(p.email); me.admin = p.admin === true; me.adminKnown = true; document.body.classList.toggle('ts-admin', me.admin);
     state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
     var s = p.settings || {};
     prefs = { sort_default: s.sort_default || 'next', sort_dir: s.sort_dir || 'asc', notes_order: s.notes_order || 'newest', nuc_sort: s.nuc_sort || 'agency' };
     nucSortTouched = false; showPrefs();
     $('fSort').value = prefs.sort_default; $('fSortDir').value = prefs.sort_dir;
     spTouched = {}; spApplyDefaults(p.search_open || null);
-    setMine(null); loadStartChoice();
+    applyDefaultMine(); loadStartChoice();
     $('userEmail').textContent = (p.name ? p.name + ' - ' : '') + p.email;
     document.querySelectorAll('#setView select').forEach(function (el) { el.disabled = true; });
     $('vaName').textContent = p.name || p.email; $('vaBar').hidden = false; document.body.classList.add('va-on');
