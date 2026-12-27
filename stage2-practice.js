@@ -12,7 +12,7 @@
 
   // ---- who is signed in, and the one door to the practice area ----
   var st = { recs: [], people: [], waitRows: [], me: { email: '', name: '', approver: false }, ok: false, msg: 'Loading the practice area\u2026', loading: false, setting: 'everyone', imp: null };
-  var SAVES = { create: 1, edit: 1, attempt_add: 1, status_set: 1, status_clear: 1, approve: 1, reject: 1, settle: 1, withdraw: 1 };
+  var SAVES = { create: 1, edit: 1, attempt_add: 1, status_set: 1, status_clear: 1, approve: 1, reject: 1, settle: 1, withdraw: 1, ack: 1 };
   // The app's own Impersonate (a real person; view only). When it is on, Impersonate of a practice person is switched off: the two are never on together.
   var viewAs = function () { var v = A().viewAs ? A().viewAs() : null; if (v && st.imp) st.imp = null; return v; };
   // Every read and every save goes through the one pass-through. Under Impersonate of a real person a save carries that person's name, and the
@@ -71,9 +71,10 @@
     dec.forEach(function (d) { if (!newest[d.field] || d.id > newest[d.field].id) newest[d.field] = d; });
     Object.keys(newest).forEach(function (f) {
       var d = newest[f]; if (d.status !== 'rejected' || d.kind === 'conflict' || t.pending[f]) return;
+      if (d.ack_at) return; // the person who entered it tapped Got It (Ronn 12/27)
       if (Date.now() - new Date(d.decided_at).getTime() > NOT_APPROVED_DAYS * 86400000) return; // Ronn 12/27: not on display for ever; the rejection stays in History
       var later = hist.some(function (h) { return h.field === f && new Date(h.at) >= new Date(d.decided_at); });
-      if (!later) t.notApproved[f] = { reason: d.reason || '', by: d.decided_by_name || '', at: fmtTs(d.decided_at), editor: d.by_name || d.by_email, by_email: String(d.by_email || '').toLowerCase(), tried: d.pending_value };
+      if (!later) t.notApproved[f] = { id: d.id, reason: d.reason || '', by: d.decided_by_name || '', at: fmtTs(d.decided_at), editor: d.by_name || d.by_email, by_email: String(d.by_email || '').toLowerCase(), tried: d.pending_value };
     });
     return t;
   }
@@ -154,7 +155,7 @@
       var r = t.notApproved[f]; // shown to the person who made the change and to App Data Admins (Q9)
       if (!actor().admin && r.by_email !== actor().email) return;
       out += '<span class="nuc-line s2-box s2-no">' + chip('Not Approved', 's2-rej') + ' ' + esc(LABEL[f] || f) + ' ' + (r.tried ? esc(fmt(r.tried)) : 'blank') + ' entered by ' + esc(r.editor) + '. Reason: ' + esc(r.reason) +
-        ' <span class="muted">(' + esc(r.by) + ', ' + esc(r.at) + ')</span></span>';
+        ' <span class="muted">(' + esc(r.by) + ', ' + esc(r.at) + ')</span>' + (r.by_email === actor().email ? ' ' + btn('ack', r.id, 'Got It') : '') + '</span>';
     });
     out += line('Agency Contact', esc([t.contact_name, t.contact_phone, t.contact_email].filter(Boolean).join(' \u00b7 ')) || '<span class="muted">none</span>');
     out += line('Attempts', t.attemptCount + (t.last_attempt ? ' <span class="muted">Last Attempt ' + esc(fmt(t.last_attempt)) + '</span>' : ''));
@@ -255,6 +256,7 @@
     if (kind === 'attempt added') return b('Contact Attempt Added') + ' ' + esc(String(x.new_value || '').split('|').map(function (p) { return histVal(p.trim()); }).join(' \u00b7 '));
     if (kind === 'rejected') return b(L + ' Not Approved') + ' ' + o + ' was entered; it stays ' + n + '.' + (ev ? ' Reason: ' + ev : '');
     if (kind === 'approved') return b(L + ' Approved') + ' ' + o + ' \u2192 ' + n;
+    if (kind === 'not approved seen') return b(L + ' Not Approved: Seen') + ' The person who entered it tapped Got It.';
     if (kind === 'withdrawn') return b(L + ' Change Withdrawn') + ' ' + o + ' was entered; it stays ' + n + '.';
     if (kind === 'conflict settled') return b(L + ' Conflict Settled') + ' The record now says ' + n + '.' + (ev ? ' <span class="muted">' + ev + '</span>' : '');
     if (kind) return b(L + ' (' + esc(kind) + ')') + ' ' + o + ' \u2192 ' + n + (ev ? ' <span class="muted">' + ev + '</span>' : '');
@@ -354,6 +356,7 @@
     if (a === 'create') return create(false);
     if (a === 'create-any') return create(true);
     // items on the Approvals list and Withdraw carry the waiting item's own number
+    if (a === 'ack') { if (busy) return; busy = true; return call('ack', { id: Number(id) }).then(function () { return load(); }).then(function () { busy = false; toast('Marked as seen. It stays in the training\u2019s History.'); }).catch(function (e) { busy = false; toast(String(e.message || e)); }); }
     if (a === 'withdraw') { if (busy) return; busy = true; return call('withdraw', { id: Number(id) }).then(function () { return load(); }).then(function () { busy = false; toast('Withdrawn. The last approved value is back.'); }).catch(function (e) { busy = false; toast(String(e.message || e)); }); }
     if (a === 'approve') return send('approve', { id: Number(id) }, 'Approved.', function () { approvals('Approved.'); });
     if (a === 'reject') { p = findWait(id); if (!p) return; return reasonForm('Reject', 'reject-go', id, 'The ' + (LABEL[p.field] || p.field) + ' goes back to the last approved value, and ' + (p.by_name || p.by_email) + ' sees your reason on the card.'); }
