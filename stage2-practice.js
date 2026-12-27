@@ -51,6 +51,7 @@
   var F_ADMIN = F_PM.concat(['pm', 'agency', 'state', 'product', 'module', 'request_date', 'requested_by', 'requester_email', 'evidence_source']);
   var DATES = ['start_date', 'end_date', 'date_assigned', 'closed_date', 'request_date'];
   var NEEDS_APPROVAL = ['start_date', 'end_date'];
+  var NOT_APPROVED_DAYS = 7;
 
   // ---- the practice records, read from the practice area of the database ----
   var recs = [];
@@ -70,6 +71,7 @@
     dec.forEach(function (d) { if (!newest[d.field] || d.id > newest[d.field].id) newest[d.field] = d; });
     Object.keys(newest).forEach(function (f) {
       var d = newest[f]; if (d.status !== 'rejected' || d.kind === 'conflict' || t.pending[f]) return;
+      if (Date.now() - new Date(d.decided_at).getTime() > NOT_APPROVED_DAYS * 86400000) return; // Ronn 12/27: not on display for ever; the rejection stays in History
       var later = hist.some(function (h) { return h.field === f && new Date(h.at) >= new Date(d.decided_at); });
       if (!later) t.notApproved[f] = { reason: d.reason || '', by: d.decided_by_name || '', at: fmtTs(d.decided_at), editor: d.by_name || d.by_email, by_email: String(d.by_email || '').toLowerCase(), tried: d.pending_value };
     });
@@ -240,14 +242,31 @@
       '<p class="muted small">An attempt cannot be edited or removed once added.</p><p class="msg" id="s2Msg"></p>' +
       '<div class="sheet-foot s2-actions">' + btn('attempt-save', t.training_id, 'Add Attempt', 'primary') + '<button type="button" class="ghost small" data-s2="close">Cancel</button></div>');
   }
+  // History in plain words (Ronn 12/27, 8A): no database wording on screen.
+  function histVal(v) { v = v == null ? '' : String(v); if (!v) return 'blank'; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmt(v) : v; }
+  function histLine(x) {
+    var m = /^\(([a-z ]+)\)\s*(.*)$/.exec(String(x.field || '')), kind = m ? m[1] : '', f = m ? m[2] : String(x.field || ''), L = esc(LABEL[f] || f);
+    var o = esc(histVal(x.old_value)), n = esc(histVal(x.new_value)), ev = x.evidence ? esc(x.evidence) : '', b = function (t) { return '<strong>' + t + '</strong>'; };
+    if (kind === 'created') {
+      var d = null; try { d = JSON.parse(x.new_value); } catch (e) { d = null; }
+      var parts = d && typeof d === 'object' ? Object.keys(d).filter(function (k) { return d[k] !== null && d[k] !== ''; }).map(function (k) { return esc(LABEL[k] || k) + ': ' + esc(histVal(d[k])); }) : [];
+      return b('Training Added') + (parts.length ? ' ' + parts.join(' \u00b7 ') : '');
+    }
+    if (kind === 'attempt added') return b('Contact Attempt Added') + ' ' + esc(String(x.new_value || '').split('|').map(function (p) { return histVal(p.trim()); }).join(' \u00b7 '));
+    if (kind === 'rejected') return b(L + ' Not Approved') + ' ' + o + ' was entered; it stays ' + n + '.' + (ev ? ' Reason: ' + ev : '');
+    if (kind === 'approved') return b(L + ' Approved') + ' ' + o + ' \u2192 ' + n;
+    if (kind === 'withdrawn') return b(L + ' Change Withdrawn') + ' ' + o + ' was entered; it stays ' + n + '.';
+    if (kind === 'conflict settled') return b(L + ' Conflict Settled') + ' The record now says ' + n + '.' + (ev ? ' <span class="muted">' + ev + '</span>' : '');
+    if (kind) return b(L + ' (' + esc(kind) + ')') + ' ' + o + ' \u2192 ' + n + (ev ? ' <span class="muted">' + ev + '</span>' : '');
+    return b(L) + ' ' + (x.old_value || x.new_value ? o + ' \u2192 ' + n : '') + (ev ? ' <span class="muted">' + (ev === 'Pending Approval' ? 'Waiting for approval' : ev) + '</span>' : '');
+  }
   function histView(t) {
     open(head('History - ' + t.agency + ' ' + t.training_id) + '<p class="muted small">Every change to this record, newest first. App Data Admins only.</p><p class="msg ok" id="s2Msg">Loading\u2026</p><div id="s2Hist"></div>');
     Promise.all([call('history', { training_id: t.training_id }), call('attempts', { training_id: t.training_id })]).then(function (res) {
       var h = res[0] || [], at = res[1] || [], box = document.getElementById('s2Hist'); if (!box) return;
       say('', true);
       box.innerHTML = h.slice().reverse().map(function (x) {
-        return '<div class="s2-hist"><strong>' + esc(LABEL[x.field] || x.field) + '</strong> ' + (x.old_value || x.new_value ? esc(x.old_value || 'blank') + ' \u2192 ' + esc(x.new_value || 'blank') : '') +
-          (x.evidence ? ' <span class="muted">' + esc(x.evidence) + '</span>' : '') + '<div class="muted small">' + esc(x.by_name || x.by_email) + ', ' + esc(fmtTs(x.at)) + (x.via ? ', ' + esc(x.via) : '') + '</div></div>'; }).join('') +
+        return '<div class="s2-hist">' + histLine(x) + '<div class="muted small">' + esc(x.by_name || x.by_email) + ', ' + esc(fmtTs(x.at)) + (x.via === 'script' ? ', by the sync' : x.via === 'app' ? ', in the app' : x.via ? ', ' + esc(x.via) : '') + '</div></div>'; }).join('') +
         '<p><strong>Contact attempts (' + at.length + ')</strong></p>' + (at.length ? at.slice().reverse().map(function (a) {
           return '<div class="s2-hist">' + esc(fmt(a.attempt_date)) + ' ' + esc(a.method || '') + ': ' + esc(a.outcome || '') + '<div class="muted small">' + esc(a.who || a.added_by_name || '') + ', added ' + esc(fmtTs(a.added_at)) + '</div></div>'; }).join('') : '<p class="muted">None.</p>');
     }).catch(function (e) { say(String(e.message || e)); });
