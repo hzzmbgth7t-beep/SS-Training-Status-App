@@ -258,6 +258,7 @@
     if (kind === 'approved') return b(L + ' Approved') + ' ' + o + ' \u2192 ' + n;
     if (kind === 'not approved seen') return b(L + ' Not Approved: Seen') + ' The person who entered it tapped Got It.';
     if (kind === 'withdrawn') return b(L + ' Change Withdrawn') + ' ' + o + ' was entered; it stays ' + n + '.';
+    if (kind === 'note added') return b('Note Added') + ' ' + n + (ev ? ' <span class="muted">' + ev + '</span>' : '');
     if (kind === 'conflict settled') return b(L + ' Conflict Settled') + ' The record now says ' + n + '.' + (ev ? ' <span class="muted">' + ev + '</span>' : '');
     if (kind) return b(L + ' (' + esc(kind) + ')') + ' ' + o + ' \u2192 ' + n + (ev ? ' <span class="muted">' + ev + '</span>' : '');
     return b(L) + ' ' + (x.old_value || x.new_value ? o + ' \u2192 ' + n : '') + (ev ? ' <span class="muted">' + (ev === 'Pending Approval' ? 'Waiting for approval' : ev) + '</span>' : '');
@@ -287,6 +288,7 @@
           (canDecide ? '<div class="s2-actions">' + btn('approve', p.id, 'Approve', 'primary') + btn('reject', p.id, 'Reject') + '</div>' : '') + '</div>';
         return '<div class="s2-ap">' + title + '<div>' + chip('Conflict', 's2-rej') + ' <strong>' + esc(LABEL[p.field] || p.field) + '</strong></div>' +
           '<div class="s2-two"><div><span class="muted small">The record says</span><br>' + (esc(show(p.approved_value, p.field)) || 'blank') + '</div><div><span class="muted small">The new finding says</span><br>' + (esc(show(p.pending_value, p.field)) || 'blank') + '</div></div>' + when +
+          (p.earlier || []).map(function (e) { return '<div class="muted small">An earlier finding said: <strong>' + (esc(show(e.value, p.field)) || 'blank') + '</strong>' + ((e.queue_id || e.evidence) ? ' (' + esc([e.queue_id, e.evidence].filter(Boolean).join(' - ')) + ')' : '') + '</div>'; }).join('') +
           (canDecide ? '<div class="s2-actions">' + btn('keep', p.id, 'Keep Record Value') + btn('use', p.id, 'Use New Value', 'primary') + '</div>' : '') + '</div>';
       }).join(''));
   }
