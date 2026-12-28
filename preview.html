@@ -210,6 +210,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </style>
 </head>
 <body>
+<div style="background:#fff4ce;color:#3b2f00;border-bottom:1px solid #e0c060;padding:6px 12px;font-size:14px;text-align:center">Practice View: Stage 2 practice closed 12/28/2026. The edit screens are switched off until Stage 3.</div>
 <div style="background:#c2410c;color:#fff;text-align:center;font:600 13px system-ui;padding:4px">PRACTICE VIEW - not the live app</div>
 
 <!-- LOGIN -->
@@ -589,7 +590,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide-preview.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> (practice view) &middot; built 2026-12-27 08:57 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> (practice view) &middot; built 2026-12-28 18:50 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/preview.html">Open this version of the practice view</a> (use it if your phone or browser still shows an older one).</p>
     <p><strong>What changed:</strong> People on the trainer list start on My Projects, with Other Projects below, closed. History is in plain words. A Not Approved notice shows for 7 days.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
@@ -650,10 +651,11 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
-      <li><strong>2026-12-28s2a</strong> &middot; 2026-12-28 11:23 ET &mdash; Practice view: when two different findings arrive for one field, the Approvals item offers the newest and shows the earlier one beneath it. A fact added to a record's notes shows in History as Note Added.</li>
-      <li><strong>2026-12-28s2a</strong> &middot; 2026-12-27 08:57 ET &mdash; Practice view: a Not Approved notice now has a Got It button for the person who entered the change. Tapping it clears the notice; the rejection stays in History.</li>
-      <li><strong>2026-12-28s2a</strong> &middot; 2026-12-27 07:25 ET &mdash; Practice view: people on the trainer list start on My Projects, with a closed Other Projects section below (Trainings, Free and Paid Trainings, Completed, PM Projects; admins get the same after Select Trainer(s)). History is in plain words. A Not Approved notice shows for 7 days, then stays only in History.</li>
-      <li><strong>2026-12-28s2a</strong> &middot; 2026-12-26 23:27 ET &mdash; Practice view: the User Guide and Help now cover Add Training, Edit (who can change what), dates that need approval, Add Attempt, On Hold and Cancelled, Approvals, History and Impersonate (it was called View As; everything is view only).</li>
+      <li><strong>2026-12-28s2b</strong> &middot; 2026-12-28 18:50 ET &mdash; Practice view: Stage 2 practice is closed. Add Training, Edit, Add Attempt, Approvals, History and the Impersonate that saves are switched off and the made-up records are gone. They return at Stage 3. The live app is not changed.</li>
+      <li><strong>2026-12-28s2b</strong> &middot; 2026-12-28 11:23 ET &mdash; Practice view: when two different findings arrive for one field, the Approvals item offers the newest and shows the earlier one beneath it. A fact added to a record's notes shows in History as Note Added.</li>
+      <li><strong>2026-12-28s2b</strong> &middot; 2026-12-27 08:57 ET &mdash; Practice view: a Not Approved notice now has a Got It button for the person who entered the change. Tapping it clears the notice; the rejection stays in History.</li>
+      <li><strong>2026-12-28s2b</strong> &middot; 2026-12-27 07:25 ET &mdash; Practice view: people on the trainer list start on My Projects, with a closed Other Projects section below (Trainings, Free and Paid Trainings, Completed, PM Projects; admins get the same after Select Trainer(s)). History is in plain words. A Not Approved notice shows for 7 days, then stays only in History.</li>
+      <li><strong>2026-12-28s2b</strong> &middot; 2026-12-26 23:27 ET &mdash; Practice view: the User Guide and Help now cover Add Training, Edit (who can change what), dates that need approval, Add Attempt, On Hold and Cancelled, Approvals, History and Impersonate (it was called View As; everything is view only).</li>
       <li><strong>2026-12-18c</strong> &middot; 2026-12-18 22:21 ET &mdash; Every page now uses the full width of the screen; Add Project Note is a larger blue button.</li>
       <li><strong>2026-12-18b</strong> &middot; 2026-12-18 22:10 ET &mdash; Active PM Projects is now PM Projects, with a Completed section (starts closed) and an Active section (starts open); an opened project's details use the full width.</li>
       <li><strong>2026-12-18a</strong> &middot; 2026-12-18 08:49 ET &mdash; Trainers page: trainings with no trainer yet are listed together on an Unassigned card at the end.</li>
@@ -710,8 +712,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="stage2-practice.js?v=2026-12-28s2a"></script>
-<script src="app-preview.js?v=2026-12-28s2a"></script>
+<script src="app-preview.js?v=2026-12-28s2b"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide-preview.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>
