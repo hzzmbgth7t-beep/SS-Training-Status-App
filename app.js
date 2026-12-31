@@ -8,7 +8,7 @@
     $('fatal').hidden = false;
     return;
   }
-  var VA_REFUSED = 'View only - nothing can be changed while viewing.';
+  var VA_REFUSED = 'View only - nothing can be changed while impersonating.';
   // ---------- View As / Impersonate: ONE place where every save is refused (Ronn 12/26, decision 58: "Everything should be view only") ----------
   // While a person is being viewed, anything this app sends to the database that is not known to be a read is stopped HERE, before it leaves the page.
   // The buttons are still blocked by name further down so the person sees the message at once; this is the net under them, so a new button cannot be missed.
@@ -209,6 +209,7 @@
     }).then(function (res) {
       if (!res) return;
       state.trainings = res[0];
+      if (window.S2) window.S2.start(); // database move, Stage 3: the edit screens for app-kept trainings (edit.js); they do nothing for anyone the database does not answer
     // Trainers tab Role column (Ronn 12/17): a person counts as a trainer when their Role includes RMS, JMS, QMS or Hub.
     // Blank Role or the older word "Trainer" still counts, so nobody drops off before the master's Role values change.
     state.people = res[1];
@@ -358,6 +359,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
   function render() {
     if (state.view === 'trainings' || state.view === 'completed' || state.view === 'classic') renderTrainings(); else renderTrainers();
   }
+  window.S2app = { render: function () { render(); }, state: state, todayIso: todayIso, sb: sb, viewAs: function () { return (typeof va !== 'undefined' && va && va.on && va.person) ? (va.person.name || va.person.email || 'Impersonate') : null; } }; // hook for the edit screens (edit.js)
   function trainingRow(t, today) {
     var links = [];
     var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
@@ -393,7 +395,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
   function trainCards(list, today) {
     var groups = {};
     list.forEach(function (t) { var k = (t.agency_std || t.agency || '(No agency)') + (t.state ? ' (' + t.state + ')' : ''); (groups[k] = groups[k] || []).push(t); });
-    Object.keys(groups).forEach(function (k) { groups[k].sort(cmpTrain); });
+    Object.keys(groups).forEach(function (k) { groups[k].sort(function (x, y) { return cmpTrain(x, y) || idCmp(x, y); }); });
     var names = Object.keys(groups).sort(cmpGroups(groups));
     return { count: list.length, agencies: names.length, html: names.length ? trainCardsHtml(names, groups, today) : '' };
   }
@@ -411,7 +413,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         '<span class="agency-name">' + esc(n) + '</span>' +
         (st ? '<span class="chip">' + esc(st) + '</span>' : '') +
         '<span class="muted small">' + rows.length + ' training' + (rows.length === 1 ? '' : 's') + '</span>' +
-        cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') +
+        cats.map(function (c) { return '<span class="chip cat ' + catClass(c) + '">' + esc(c) + '</span>'; }).join('') + (window.S2 ? S2.summaryChips(rows) : '') +
         '</summary>' + rows.map(function (t) {
           var links = [];
           var dl = safeUrl(t.drive_link); if (dl) links.push('<a href="' + esc(dl) + '" target="_blank" rel="noopener">Drive</a>');
@@ -421,13 +423,13 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
           else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
           var line = function (label, v) { return v ? '<span class="nuc-line"><strong>' + label + ':</strong> ' + v + '</span>' : ''; };
           return '<div class="t-item"><div class="t-item-rows"><span class="nuc-lines">' +
-            line('Date', fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '')) +
+            line('Date', (window.S2 && S2.dateHtml(t)) || (fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : ''))) +
             line('Category', t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') +
             line('Product', esc(t.product)) +
             line('Trainer', t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') +
-            line('Status', esc(t.status)) +
+            line('Status', (window.S2 && S2.statusHtml(t)) || esc(t.status)) +
             line('PM', esc(t.pm)) +
-            line('Delivery', esc(t.delivery)) +
+            line('Delivery', esc(t.delivery)) + (window.S2 ? S2.extras(t, 'agency') : '') +
             '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
             '</span></div><div class="t-item-notes t-notes-closed"><button type="button" class="ghost small t-notes-toggle" data-n="' + noteCount(t) + '">\u25B8 Project Notes (' + noteCount(t) + ')</button>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
@@ -450,7 +452,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
           '<span class="nuc-lines"><span class="nuc-line"><strong>Next:</strong> ' + (nx ? esc(nx.label) + ' ' + esc(fmtDate(nx.d)) + (nx.end !== nx.d ? ' to ' + esc(fmtDate(nx.end)) : '') + (nx.d <= today ? ' <span class="chip badge-now">Now</span>' : '') : '<span class="muted">No upcoming date</span>') + '</span>' +
           '<span class="nuc-line"><strong>PM:</strong> ' + esc(t.pm || 'not set') + '</span>' +
           '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + '</span>' +
-          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') +
+          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') + (window.S2 ? S2.extras(t, 'product') : '') +
           '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span></span>' +
           '</summary><div class="pm-body">' + notesBox(t) + '</div></details>';
       }).join('');
@@ -485,7 +487,7 @@ $('rSummary').textContent = (people.length - (unassigned.length && !trMine ? 1 :
 if (!people.length) { $('trainerList').innerHTML = '<div class="empty card">No trainers yet — the master sheet has not been synced.</div>'; return; }
 $('trainerList').innerHTML = people.map(function (p) {
 var r = p.info;
-var items = p.items.sort(function (a, b) { return (a.start_date || '9999').localeCompare(b.start_date || '9999'); });
+var items = p.items.sort(function (a, b) { return (a.start_date || '9999').localeCompare(b.start_date || '9999') || idCmp(a, b); });
 var now = items.filter(function (t) { return inProgress(t, today); }).length;
 return '<details class="agency card trainer"><summary>' +
 '<span class="agency-name">' + esc(r.name) + '</span>' +
@@ -1094,7 +1096,7 @@ document.addEventListener('click', function (e) {
   if (act === 'edit') return noteForm(box, 'edit', n);
   if (act === 'del') return noteForm(box, 'del', n);
   if (act === 'cancel') { box.querySelector('.an-form').innerHTML = ''; return; }
-  if (va && va.on) { msg('View As is view only - nothing is saved.', true); return; }
+  if (va && va.on) { msg('Impersonate is view only - nothing is saved.', true); return; }
   if (act === 'do-add' || act === 'do-edit') {
     var body = box.querySelector('.an-text').value.trim();
     if (!body) { msg('Type a note first.', true); return; }
@@ -1179,6 +1181,9 @@ var me = { id: null, email: '', admin: false };
 state.mine = null;
 PAGE_NAMES.completed = 'Completed';
 function lcs(x) { return String(x || '').toLowerCase(); }
+// Two trainings that tie on the sort are put in order of their NUMBER, not their ID read as text, so 1000 comes after 999 (DB Switch test 19).
+// Only when both IDs have the same lettering before the number; otherwise the order is left as it was.
+function idCmp(a, b) { var x = /^(.*?)(\d+)$/.exec(String(a.training_id || '')), y = /^(.*?)(\d+)$/.exec(String(b.training_id || '')); return x && y && x[1] === y[1] ? Number(x[2]) - Number(y[2]) : 0; }
 function sortOptions() {
 return Object.keys(SORTS).map(function (k) { return '<option value="' + k + '">' + esc(SORTS[k].label) + '</option>'; }).join('');
 }
@@ -2486,7 +2491,7 @@ function vaEnter(email) {
     var p = r.data || {}; va.on = true; va.person = p; $('vaPick').hidden = true;
     // A form opened BEFORE this point is closed, so nothing typed in it can be saved while viewing (Ronn 12/26, decision 58).
     try { closeCardForm(); } catch (e) { }
-    document.querySelectorAll('.app-notes .an-form').forEach(function (f) { f.innerHTML = ''; });
+    document.querySelectorAll('.app-notes .an-form').forEach(function (f) { f.innerHTML = ''; }); if (window.S2) window.S2.refreshBar();
     me.email = lcs(p.email); me.admin = p.admin === true; me.adminKnown = true; document.body.classList.toggle('ts-admin', me.admin);
     state.access = { training: true, conference: p.conference === true }; updateSwitch(); setOwner(p.owner === true);
     var s = p.settings || {};
@@ -2571,7 +2576,8 @@ sb.auth.onAuthStateChange(function (event, session) {
       busy = false;
       var n = t.match(/app\.js\?v=([^"'&]+)/); if (!n || n[1] === mine) return;
       var tried = ''; try { tried = sessionStorage.getItem('ts-upd') || ''; } catch (e) {}
-      if (Date.now() - opened < 15000 && tried !== n[1]) { try { sessionStorage.setItem('ts-upd', n[1]); } catch (e) {} go(n[1]); }
+      var form = document.getElementById('s2Overlay'), formOpen = !!(form && !form.hidden);   // an edit form is open: never reload under it
+      if (!formOpen && Date.now() - opened < 15000 && tried !== n[1]) { try { sessionStorage.setItem('ts-upd', n[1]); } catch (e) {} go(n[1]); }
       else bar(n[1]);
     }).catch(function () { busy = false; });
   }
