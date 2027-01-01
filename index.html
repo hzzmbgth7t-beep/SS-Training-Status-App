@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2026-12-31a">
+<link rel="stylesheet" href="styles.css?v=2027-01-01a">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -590,9 +590,9 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2026-12-31 13:31 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2027-01-01 07:16 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
-    <p><strong>What changed:</strong> View As is now called Impersonate. Free trainings are being moved into the app; during the pilot the new edit screens are shown to Ronn only.</p>
+    <p><strong>What changed:</strong> On the Free training edit screens (Ronn only during the pilot), dates can be typed without the year, and History shows the new value first, then what it was changed from.</p>
     <p>The app only shows what the Training Status master sheet holds. If something is wrong, tell Ronn; it is fixed in the tracker sheets, not in the app.</p>
   </div></details>
 
@@ -651,6 +651,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2027-01-01a</strong> &middot; 2027-01-01 07:16 ET &mdash; Free training edit screens (Ronn only during the pilot): a date can be typed as 1/12, and the app fills in the year closest to today and shows the full date before you save; History reads &ldquo;Jan 13, 2026 (changed from Jan 12, 2026)&rdquo;; a long email address no longer runs off the edge on a small phone.</li>
       <li><strong>2026-12-31a</strong> &middot; 2026-12-31 13:31 ET &mdash; View As is now called Impersonate; it is still view only, Day / Night included. Free trainings are being moved from their sheet into the app. During the pilot only Ronn sees the new parts (Add Training, Edit, Add Attempt, On Hold and Cancelled, Approvals, History); every other page and card is unchanged.</li>
       <li><strong>2026-12-27a</strong> &middot; 2026-12-27 07:49 ET &mdash; If you are the trainer on any training, Trainings, Free and Paid Trainings, Completed and PM Projects now start with My Projects on top and a closed Other Projects section below. Show All Projects gives one list again. Administrators get the same two sections after Select Trainer(s). The Trainers page is unchanged.</li>
       <li><strong>2026-12-26a</strong> &middot; 2026-12-26 22:28 ET &mdash; View As: everything is view only. Day / Night no longer saves while you are viewing a person, the Add Card form's Fill In, Read Card, Select Image and Scan Code buttons are refused, and a form left open is closed when viewing starts.</li>
@@ -692,7 +693,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
       <li><strong>My Settings:</strong> Face ID, password, default sorts, search areas, Start Screen, Day / Night.</li>
       <li class="adm-line"><strong>Select Trainer(s)</strong> (admins): show one or more trainers' projects on every page.</li>
       <li class="adm-line"><strong>Impersonate</strong> (admins; it was called View As): see the app as another person; everything is view only, including Day / Night.</li>
-      <li class="adm-line"><strong>Edit</strong> (Free trainings; Ronn only during the pilot): on a Free training card; highlighted fields are the ones you can change.</li>
+      <li class="adm-line"><strong>Edit</strong> (Free trainings; Ronn only during the pilot): on a Free training card; highlighted fields are the ones you can change. A date typed as 1/12 gets the year closest to today.</li>
       <li class="adm-line"><strong>Add Attempt</strong> (Free trainings; Ronn only during the pilot): records a try to reach the agency; it cannot be changed afterwards.</li>
       <li class="adm-line"><strong>On Hold / Cancelled</strong> (Free trainings; Ronn only during the pilot): set by hand, with a reason.</li>
       <li class="adm-line"><strong>Approvals</strong> (Free trainings; Ronn only during the pilot): Menu, Approvals: findings from email that differ from the record, settled with one tap.</li>
@@ -716,8 +717,8 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="edit.js?v=2026-12-31a"></script>
-<script src="app.js?v=2026-12-31a"></script>
+<script src="edit.js?v=2027-01-01a"></script>
+<script src="app.js?v=2027-01-01a"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>

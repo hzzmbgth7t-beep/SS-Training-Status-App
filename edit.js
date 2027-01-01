@@ -179,7 +179,7 @@
   function dirty() {
     if (!ov || ov.hidden) return false;
     if (ov.getAttribute('data-dirty')) return true;
-    return Array.prototype.some.call(ov.querySelectorAll('input, textarea, select'), function (e) {
+    return Array.prototype.some.call(ov.querySelectorAll('input:not([data-s2pick]), textarea, select'), function (e) {
       if (e.tagName === 'SELECT') { var d = 0; Array.prototype.forEach.call(e.options, function (o, i) { if (o.defaultSelected) d = i; }); return e.selectedIndex !== d; }
       if (e.type === 'checkbox' || e.type === 'radio') return e.checked !== e.defaultChecked;
       return e.value !== e.defaultValue;
@@ -203,6 +203,54 @@
       .catch(function (e) { busy = false; say(String(e.message || e)); });
   }
 
+  // ---- dates are typed (1/12, 1-12, 1/12/27, Jan 12) or picked from the calendar button ----
+  // A date typed without a year takes the year that puts it closest to today (Ronn 12/31/2026, 2A), and the full date is shown BEFORE it can be saved.
+  var MONTHS = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
+  function two(n) { return (n < 10 ? '0' : '') + n; }
+  function realDate(y, m, d) { var x = new Date(Date.UTC(y, m - 1, d)); return x.getUTCFullYear() === y && x.getUTCMonth() === m - 1 && x.getUTCDate() === d; }
+  function us(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || '')); return m ? m[2] + '/' + m[3] + '/' + m[1] : ''; }
+  function parseDate(text, today) {   // {iso, guessed} or {blank} or {bad}
+    var t = String(text || '').trim().replace(/\s+/g, ' '), m, y = null, mo, d;
+    if (!t) return { blank: true };
+    if ((m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(t))) { y = m[1]; mo = +m[2]; d = +m[3]; }
+    else if ((m = /^(\d{1,2})\s?[\/.\-]\s?(\d{1,2})(?:\s?[\/.\-]\s?(\d{4}|\d{2}))?$/.exec(t))) { mo = +m[1]; d = +m[2]; y = m[3] || null; }
+    else if ((m = /^([a-z]{3,9})\.? (\d{1,2})(?:,? (\d{4}|\d{2}))?$/i.exec(t))) {
+      var w = m[1].toLowerCase(), full = ['january', 'february', 'march', 'april', 'may', 'june', 'july', 'august', 'september', 'october', 'november', 'december'];
+      mo = MONTHS.indexOf(w.slice(0, 3)) + 1; if (!mo || (full[mo - 1].indexOf(w) !== 0 && w !== 'sept')) return { bad: true }; d = +m[2]; y = m[3] || null;
+    } else return { bad: true };
+    if (y !== null) { y = String(y).length === 2 ? 2000 + Number(y) : Number(y); return y >= 2000 && y <= 2099 && realDate(y, mo, d) ? { iso: y + '-' + two(mo) + '-' + two(d) } : { bad: true }; }
+    var now = /^(\d{4})-(\d{2})-(\d{2})$/.exec(today || ''), base = now ? Date.UTC(+now[1], now[2] - 1, +now[3]) : Date.now(), cy = new Date(base).getUTCFullYear(), best = null;
+    for (var k = cy - 4; k <= cy + 4; k++) if (realDate(k, mo, d)) { var gap = Math.abs(Date.UTC(k, mo - 1, d) - base); if (!best || gap <= best.gap) best = { gap: gap, y: k }; }   // a tie goes to the later year
+    return best ? { iso: best.y + '-' + two(mo) + '-' + two(d), guessed: true } : { bad: true };
+  }
+  function today() { return A().todayIso ? A().todayIso() : ''; }
+  function dateBox(attr, text, label) {
+    return '<div class="s2-date"><input type="text" ' + attr + ' data-s2d="1" autocomplete="off" placeholder="M/D/YYYY" aria-label="' + esc(label) + '" value="' + esc(text) + '">' +
+      '<span class="s2-cal" title="Pick a Date"><span aria-hidden="true">&#128197;</span><input type="date" data-s2pick="1" aria-label="Pick ' + esc(label) + '"></span></div><div class="s2-dnote small" aria-live="polite"></div>';
+  }
+  function dnote(el, txt, bad) { var n = el.closest('.s2-date').nextElementSibling; if (n) { n.textContent = txt || ''; n.className = 's2-dnote small' + (bad ? ' s2-flag' : ''); } }
+  // Called when the person leaves the box: the full date is written in the box. A year that was not typed is pointed out.
+  function settleDate(el) {
+    var p = parseDate(el.value, today());
+    if (p.blank) { dnote(el, ''); return p; }
+    if (p.bad) { dnote(el, 'Not a date. Try 1/12/2027.', true); return p; }
+    if (el.value !== us(p.iso)) el.value = us(p.iso);
+    if (p.guessed) { el.setAttribute('data-guess', String(Date.now())); dnote(el, 'Read as ' + fmt(p.iso) + '.'); } else if (!el.getAttribute('data-guess')) dnote(el, '');
+    return p;
+  }
+  // Before any save: every date box holds a real, full date. If a year was filled in by this very press of the button, the save waits so the date is seen first.
+  function datesReady() {
+    var ok = true, first = null, seen = true;
+    Array.prototype.forEach.call(ov.querySelectorAll('[data-s2d]'), function (el) {
+      var p = settleDate(el), g = Number(el.getAttribute('data-guess') || 0);
+      if (p.bad) { ok = false; first = first || el; } else if (g && Date.now() - g < 1500) { seen = false; first = first || el; }
+    });
+    if (!ok) { say('Nothing was saved. One date is not a date: ' + first.value); first.focus(); return false; }
+    if (!seen) { Array.prototype.forEach.call(ov.querySelectorAll('[data-s2d]'), function (el) { el.removeAttribute('data-guess'); }); say('Nothing is saved yet. The date was read as ' + first.value + '. If that is right, press the button again.'); return false; }
+    return true;
+  }
+  function dateVal(el) { var p = el ? parseDate(el.value, today()) : {}; return p.iso || ''; }
+
   function input(t, f, can) {
     var v = t[f];
     if (!can) return '<div class="s2-ro">' + (esc(show(v, f)) || '<span class="muted">blank</span>') + '</div>';
@@ -210,7 +258,7 @@
       return '<select data-f="' + f + '"><option value="">' + (f === 'trainers' ? 'Unassigned' : 'Not set') + '</option>' + names.map(function (n) { return '<option' + (n === v ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
     if (f === 'delivery') { var ds = ['Remote', 'Onsite', 'Hybrid']; if (v && ds.indexOf(v) < 0) ds.unshift(v); return '<select data-f="delivery"><option value=""></option>' + ds.map(function (d) { return '<option' + (d === v ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>'; }
     if (f === 'closed_by_agency') return '<label class="s2-check"><input type="checkbox" data-f="' + f + '"' + (v ? ' checked' : '') + '> Yes</label>';
-    if (DATES.indexOf(f) >= 0) return '<input type="date" data-f="' + f + '" value="' + esc(v || '') + '">';
+    if (DATES.indexOf(f) >= 0) return dateBox('data-f="' + f + '"', us(v), LABEL[f]);
     return '<input type="text" data-f="' + f + '" value="' + esc(v == null ? '' : v) + '">';
   }
   function editForm(t) {
@@ -236,10 +284,11 @@
       '<div class="sheet-foot s2-actions">' + btn('save', t.training_id, 'Save', 'primary') + '<button type="button" class="ghost small" data-s2="close">Cancel</button></div>');
   }
   function save(t) {
+    if (!datesReady()) return;
     var can = fieldsFor(level(t)), ch = {}, n = 0;
     ov.querySelectorAll('.s2-form [data-f]').forEach(function (el) {
       var f = el.dataset.f; if (can.indexOf(f) < 0) return;
-      var nv = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : (el.value || '').trim(), ov0 = t[f];
+      var nv = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.hasAttribute('data-s2d') ? dateVal(el) : (el.value || '').trim(), ov0 = t[f];
       var was = f === 'closed_by_agency' ? (ov0 ? 'true' : 'false') : (ov0 == null ? '' : String(ov0));
       if (was === nv) return;
       ch[f] = nv; n++;
@@ -257,7 +306,7 @@
   function reason() { var r = (document.getElementById('s2Reason').value || '').trim(); if (!r) { say('Enter a short reason.'); return null; } return r; }
   function attemptForm(t) {
     open(head('Add Attempt - ' + t.agency) + '<div class="s2-form">' +
-      '<div class="s2-row"><label>Date</label><div><input type="date" id="s2aDate" value="' + (A().todayIso ? A().todayIso() : '') + '"></div></div>' +
+      '<div class="s2-row"><label>Date</label><div>' + dateBox('id="s2aDate"', us(today()), 'Date') + '</div></div>' +
       '<div class="s2-row"><label>Method</label><div><select id="s2aMethod"><option>Email</option><option>Phone</option><option>Voicemail</option><option>In Person</option></select></div></div>' +
       '<div class="s2-row"><label>Who</label><div><select id="s2aWho">' + (function () { var me0 = actor().name, names = PEOPLE.map(function (p) { return p.name; }).filter(function (n) { return n !== me0; }); names.unshift(me0);
         return names.map(function (n, i) { return '<option' + (i === 0 ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); })() + '</select><div class="muted small">Who made the attempt. It starts on you.</div></div></div>' +
@@ -267,6 +316,8 @@
   }
   // History in plain words (Ronn 12/27, 8A): no database wording on screen.
   function histVal(v) { v = v == null ? '' : String(v); if (!v) return 'blank'; return /^\d{4}-\d{2}-\d{2}$/.test(v) ? fmt(v) : v; }
+  // The new value first, then what it was (Ronn 12/31/2026): an arrow between two dates read like a date range.
+  function changed(o, n) { return n + (o === 'blank' ? ' (was blank)' : ' (changed from ' + o + ')'); }
   function histLine(x) {
     var m = /^\(([a-z ]+)\)\s*(.*)$/.exec(String(x.field || '')), kind = m ? m[1] : '', f = m ? m[2] : String(x.field || ''), L = esc(LABEL[f] || f);
     var o = esc(histVal(x.old_value)), n = esc(histVal(x.new_value)), ev = x.evidence ? esc(x.evidence) : '', b = function (t) { return '<strong>' + t + '</strong>'; };
@@ -277,13 +328,14 @@
     }
     if (kind === 'attempt added') return b('Contact Attempt Added') + ' ' + esc(String(x.new_value || '').split('|').map(function (p) { return histVal(p.trim()); }).join(' \u00b7 '));
     if (kind === 'rejected') return b(L + ' Not Approved') + ' ' + o + ' was entered; it stays ' + n + '.' + (ev ? ' Reason: ' + ev : '');
-    if (kind === 'approved') return b(L + ' Approved') + ' ' + o + ' \u2192 ' + n;
+    if (kind === 'approved') return b(L + ' Approved:') + ' ' + changed(o, n);
     if (kind === 'not approved seen') return b(L + ' Not Approved: Seen') + ' The person who entered it tapped Got It.';
     if (kind === 'withdrawn') return b(L + ' Change Withdrawn') + ' ' + o + ' was entered; it stays ' + n + '.';
     if (kind === 'note added') return b('Note Added') + ' ' + n + (ev ? ' <span class="muted">' + ev + '</span>' : '');
     if (kind === 'conflict settled') return b(L + ' Conflict Settled') + ' The record now says ' + n + '.' + (ev ? ' <span class="muted">' + ev + '</span>' : '');
-    if (kind) return b(L + ' (' + esc(kind) + ')') + ' ' + o + ' \u2192 ' + n + (ev ? ' <span class="muted">' + ev + '</span>' : '');
-    return b(L) + ' ' + (x.old_value || x.new_value ? o + ' \u2192 ' + n : '') + (ev ? ' <span class="muted">' + (ev === 'Pending Approval' ? 'Waiting for approval' : ev) + '</span>' : '');
+    if (kind === 'flipped') return b('Moved Into the App') + (ev ? ' <span class="muted">' + ev + '</span>' : '');
+    if (kind) return b(L + ' (' + esc(kind) + '):') + ' ' + changed(o, n) + (ev ? ' <span class="muted">' + ev + '</span>' : '');
+    return b(L + ':') + ' ' + (x.old_value || x.new_value ? changed(o, n) : '') + (ev ? ' <span class="muted">' + (ev === 'Pending Approval' ? 'Waiting for approval' : ev) + '</span>' : '');
   }
   function histView(t) {
     open(head('History - ' + t.agency + ' ' + t.training_id) + '<p class="muted small">Every change to this record, newest first. App Data Admins only.</p><p class="msg ok" id="s2Msg">Loading\u2026</p><div id="s2Hist"></div>');
@@ -324,12 +376,13 @@
       '<div class="s2-row"><label>Product</label><div><select id="s2cP">' + ['RMS', 'JMS', 'Classic QMS', 'CAD'].map(function (p) { return '<option' + (p === keep.p ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="s2-row"><label>Trainer</label><div><select id="s2cT"><option value="">Unassigned</option>' + PEOPLE.map(function (p) { return '<option' + (p.name === keep.t ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="s2-row"><label>PM</label><div><select id="s2cPM"><option value="">Not set</option>' + PEOPLE.map(function (p) { return '<option' + (p.name === keep.pm ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
-      '<div class="s2-row"><label>Start Date</label><div><input type="date" id="s2cD" value="' + esc(keep.d) + '"><div class="muted small">' + (st.me.approver ? 'Your own date counts as approved.' : 'Shows as Pending Approval until Ronn approves it.') + '</div></div></div></div>' +
+      '<div class="s2-row"><label>Start Date</label><div>' + dateBox('id="s2cD"', keep.d, 'Start Date') + '<div class="muted small">' + (st.me.approver ? 'Your own date counts as approved.' : 'Shows as Pending Approval until Ronn approves it.') + '</div></div></div></div>' +
       (match ? '<div class="s2-box s2-no"><strong>An open record already exists for this agency, state and product:</strong><br>' + esc(match.agency) + ' (' + esc(match.state) + ') ' + esc(match.product) + ', ' + esc(match.training_id) + ', status ' + esc(match.status) + '.<br>Create a second one only if it really is a separate training.</div>' : '') +
       '<p class="msg" id="s2Msg"></p><div class="sheet-foot s2-actions">' + btn(match ? 'create-any' : 'create', '', match ? 'Create Anyway' : 'Add Training', 'primary') + '<button type="button" class="ghost small" data-s2="close">Cancel</button></div>', !!match);
   }
   function create(force) {
-    var g = function (id) { return (document.getElementById(id).value || '').trim(); }, a = g('s2cA'), s = g('s2cS').toUpperCase(), p = g('s2cP'), d = g('s2cD'), tr = g('s2cT'), pm = g('s2cPM');
+    if (!datesReady()) return;
+    var g = function (id) { return (document.getElementById(id).value || '').trim(); }, a = g('s2cA'), s = g('s2cS').toUpperCase(), p = g('s2cP'), d = dateVal(document.getElementById('s2cD')), tr = g('s2cT'), pm = g('s2cPM');
     if (!a || !s || !p) { say('A new training needs an Agency, a State and a Product.'); return; }
     var m = recs.filter(function (t) { return String(t.agency || '').toLowerCase() === a.toLowerCase() && t.state === s && t.product === p && !finished(t); })[0];
     if (m && !force) { ov.setAttribute('data-dirty', '1'); return createForm(m); }
@@ -380,7 +433,8 @@
     if (a === 'hist') return histView(t);
     if (a === 'attempt') return attemptForm(t);
     if (a === 'attempt-save') {
-      var d = document.getElementById('s2aDate').value, o = document.getElementById('s2aOut').value.trim();
+      if (!datesReady()) return;
+      var d = dateVal(document.getElementById('s2aDate')), o = document.getElementById('s2aOut').value.trim();
       if (!d || !o) { say('Enter the date and what happened.'); return; }
       return send('attempt_add', { training_id: t.training_id, date: d, method: document.getElementById('s2aMethod').value, who: document.getElementById('s2aWho').value || actor().name, outcome: o }, 'Attempt added.');
     }
@@ -400,11 +454,22 @@
       '.s2-row{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:start}.s2-row label{font-weight:600;font-size:14px;padding-top:6px}' +
       '.s2-row.s2-can{background:#fef9c3;border-left:4px solid #ca8a04;padding-left:8px;padding-right:6px}:root[data-theme="dark"] .s2-row.s2-can{background:#3f3a12;border-left-color:#facc15}.s2-row.s2-cannot label{font-weight:400;color:var(--muted,#64748b)}.s2-waits{display:inline-block;font-size:11px;font-weight:700;background:#c2410c;color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}.s2-key{display:inline-block;background:#fef9c3;border-left:4px solid #ca8a04;padding:1px 8px;font-weight:600;color:#111}' +
       '.s2-row input[type=text],.s2-row input[type=date],.s2-row select{width:100%;box-sizing:border-box;font-size:16px;padding:6px}.s2-ro{padding-top:6px;overflow-wrap:anywhere}.s2-check{display:inline-flex;gap:6px;align-items:center;padding-top:6px}' +
+      '.s2-row>div{min-width:0;overflow-wrap:anywhere}.s2-date{display:flex;gap:6px;align-items:stretch}.s2-row .s2-date input[type=text]{flex:1;min-width:0}.s2-cal{position:relative;display:inline-flex;align-items:center;justify-content:center;width:40px;min-height:36px;border:1px solid var(--line);border-radius:8px;background:var(--chip);flex:none}.s2-cal:focus-within{outline:2px solid #2563eb}.s2-row .s2-cal input[type=date]{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;padding:0;border:0}.s2-dnote{display:block;height:1.6em;line-height:1.6em;white-space:nowrap;overflow:hidden}' +
       '.s2-status{border:1px solid var(--line);border-radius:8px;padding:10px;margin:10px 0}.s2-hist{border-top:1px solid var(--line);padding:7px 0;overflow-wrap:anywhere}' +
       '.s2-ap{border:1px solid var(--line);border-radius:10px;padding:10px;margin:10px 0}.s2-ap-t{margin-bottom:6px;overflow-wrap:anywhere}.s2-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}' +
       '#s2ImpStrip{position:fixed;left:0;right:0;bottom:0;z-index:60;background:#b91c1c;color:#fff;padding:8px 12px;font-size:14px;display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}#s2ImpStrip[hidden]{display:none}body.s2-imp-pad{padding-bottom:120px}body.s2-imp-pad #s2Toast{bottom:128px}' +
       '#s2Toast{position:fixed;left:50%;transform:translateX(-50%);bottom:18px;z-index:90;background:#111827;color:#fff;padding:10px 14px;border-radius:10px;max-width:92vw;font-size:14px}';
     document.head.appendChild(css);
+    // date boxes: leaving the box writes the full date; the calendar button fills the box
+    document.addEventListener('change', function (e) {
+      var el = e.target; if (!el || !el.hasAttribute) return;
+      if (el.hasAttribute('data-s2pick')) { var box = el.closest('.s2-date').querySelector('[data-s2d]'); if (el.value) { box.value = us(el.value); box.removeAttribute('data-guess'); dnote(box, ''); } }
+      else if (el.hasAttribute('data-s2d')) { el.removeAttribute('data-guess'); settleDate(el); }
+    });
+    document.addEventListener('click', function (e) {
+      var el = e.target; if (!el || !el.hasAttribute || !el.hasAttribute('data-s2pick')) return;
+      el.value = dateVal(el.closest('.s2-date').querySelector('[data-s2d]')); try { if (el.showPicker) el.showPicker(); } catch (x) { /* the browser opens its own calendar */ }
+    });
     var b = document.createElement('div'); b.id = 's2Bar'; b.hidden = true; var first = document.body.firstElementChild; document.body.insertBefore(b, first ? first.nextSibling : null);
     ov = document.createElement('div'); ov.id = 's2Overlay'; ov.className = 'overlay'; ov.hidden = true; document.body.appendChild(ov);
     var ts = document.createElement('div'); ts.id = 's2Toast'; ts.hidden = true; document.body.appendChild(ts);
@@ -420,6 +485,7 @@
   }
   // The app calls S2.start() each time its own data is loaded (signed in), and S2.refreshBar() when Impersonate (formerly View As) turns on or off.
   function refresh() { swap(); if (A().render) A().render(); bar(); if (!viewAs() && st.wasOk && !st.ok && !st.loading) load(); }
+  window.S2dates = { parse: parseDate };   // for the tests
   window.S2 = { records: function () { return recs; }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, summaryChips: summaryChips, waiting: waiting, start: function () { return load(); }, refreshBar: refresh };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
