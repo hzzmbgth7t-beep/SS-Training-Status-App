@@ -368,7 +368,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
     else if (/^y(es)?$/i.test(String(t.portal_project).trim())) links.push('<span class="muted">In portal</span>');
     else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
     return '<tr class="t-row" title="Tap to show notes">' +
-      '<td class="nowrap"><span class="tw"></span>' + fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</td>' +
+      '<td class="nowrap"><span class="tw"></span>' + fmtRange(t) + (window.S2 ? S2.mark(t) : '') + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</td>' +
       '<td>' + (t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') + '</td>' +
       '<td>' + esc(t.product) + '</td>' +
       '<td>' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + '</td>' +
@@ -449,7 +449,7 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         return '<details class="agency card t-card"><summary>' +
           '<span class="agency-name">' + esc(n) + (what ? ' <span class="nuc-pg">– ' + what + '</span>' : '') + '</span>' +
           '<span class="chip">' + esc(t.status || 'No status') + '</span>' +
-          '<span class="nuc-lines"><span class="nuc-line"><strong>Next:</strong> ' + (nx ? esc(nx.label) + ' ' + esc(fmtDate(nx.d)) + (nx.end !== nx.d ? ' to ' + esc(fmtDate(nx.end)) : '') + (nx.d <= today ? ' <span class="chip badge-now">Now</span>' : '') : '<span class="muted">No upcoming date</span>') + '</span>' +
+          '<span class="nuc-lines"><span class="nuc-line"><strong>Next:</strong> ' + (nx ? esc(nx.label) + ' ' + esc(fmtDate(nx.d)) + (nx.end !== nx.d ? ' to ' + esc(fmtDate(nx.end)) : '') + (nx.d <= today ? ' <span class="chip badge-now">Now</span>' : '') : '<span class="muted">No upcoming date</span>') + (window.S2 ? S2.mark(t) : '') + '</span>' +
           '<span class="nuc-line"><strong>PM:</strong> ' + esc(t.pm || 'not set') + '</span>' +
           '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + '</span>' +
           (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') + (window.S2 ? S2.extras(t, 'product') : '') +
@@ -499,7 +499,7 @@ return '<details class="agency card trainer"><summary>' +
 '<div class="meta">' + (r.unassigned ? 'Unfinished trainings with no trainer on the master sheet yet.' : [r.email ? '<a href="mailto:' + esc(r.email) + '">' + esc(r.email) + '</a>' : '', esc(r.products)].filter(String).join(' · ')) +
 (r.missing ? '<div class="warn">Named on a training but not on the Trainers tab of the master sheet</div>' : '') + '</div>' +
 (items.length ? '<ul>' + items.map(function (t) {
-return '<li><div class="line1"><strong>' + esc(t.agency_std || t.agency) + '</strong><span class="small">' + fmtRange(t) +
+return '<li><div class="line1"><strong>' + esc(t.agency_std || t.agency) + '</strong><span class="small">' + fmtRange(t) + (window.S2 ? S2.mark(t) : '') +
 (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</span></div>' +
 '<div class="line2">' + [t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '',
 esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).join(' · ') + '</div>' +
@@ -1282,7 +1282,7 @@ var next = trainNextEvent(t, today);
 var line = next ? esc(next.label) + ' ' + esc(fmtDate(next.d)) + (next.end && next.end !== next.d ? ' to ' + esc(fmtDate(next.end)) : '')
   : t.date_signed ? 'Signed ' + esc(fmtDate(String(t.date_signed).slice(0, 10))) : '<span class="muted">No upcoming date</span>';
 var title = [t.category, t.product].filter(Boolean).map(esc).join(' \u00b7 ');
-return '<div class="nt-head"><div class="nt-title">' + (title || esc(t.training_id || '')) + '</div><div class="nt-date">' + line + '</div></div>';
+return '<div class="nt-head"><div class="nt-title">' + (title || esc(t.training_id || '')) + '</div><div class="nt-date">' + line + (window.S2 ? S2.mark(t) : '') + '</div></div>';
 }
 function noteCount(t) { return noteEntries(t).length + (appNotes.loaded ? appNotes.list.filter(function (n) { return n.page === 'training' && n.proj_key === t.training_id; }).length : 0); }
 function setNotesOpen(box, open) {

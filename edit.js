@@ -1,9 +1,10 @@
 /* SS Training Status - EDIT SCREENS for app-kept (Free) trainings. Database move, Stage 3. Loaded by index.html before app.js.
    The screens tested in Stage 2, unchanged in what they show, pointed at the real door: every read and every save goes through ONE database
    function, ts_edit_call. The DATABASE decides everything; this file only shows what it answers.
-   PILOT (decisions 51 and 72): the door answers only the approver (Ronn). For everyone else this file does nothing at all: no bar, no button,
-   no extra line on a card; they read the trainings as before. Under Impersonate (formerly View As) it also does nothing: the page's own blocker
-   stops ts_edit_call like every other save, the edit screens are hidden, and any open form is closed. There is no way here to save as another person. */
+   WHO SEES WHAT is answered by the database in ONE read ('start'), by level: an App Data Admin gets every app-kept training; a trainer or PM gets the ones
+   they are on; everyone on the team gets the changes that wait for approval and who entered them (Ronn 1/1/2027), so an unapproved date is never shown as settled.
+   While the "who may edit" setting is the approver only, the door refuses everyone but Ronn and this file does nothing for them. Under Impersonate
+   (formerly View As) the edit screens are hidden, any open form is closed, and the page's own blocker stops every save. */
 (function () {
   'use strict';
   var A = function () { return window.S2app || {}; };
@@ -11,7 +12,7 @@
   var fmt = function (iso) { if (!iso) return ''; var d = new Date(iso + 'T12:00:00'); return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }); };
 
   // ---- who is signed in, and the one door to the practice area ----
-  var st = { recs: [], people: [], waitRows: [], me: { email: '', name: '', approver: false }, ok: false, msg: '', loading: false, setting: 'everyone', imp: null };
+  var st = { recs: [], people: [], waitRows: [], me: { email: '', name: '', admin: false, approver: false }, marks: {}, ok: false, msg: '', loading: false, setting: 'everyone', imp: null };
   var SAVES = { create: 1, edit: 1, attempt_add: 1, status_set: 1, status_clear: 1, approve: 1, reject: 1, settle: 1, withdraw: 1, ack: 1 };
   // The app's own Impersonate (a real person; view only).
   var viewAs = function () { return A().viewAs ? A().viewAs() : null; };
@@ -30,8 +31,8 @@
   }
   var PEOPLE = [];
   var me = function () { return st.me.name || st.me.email; };
-  // Who the screen is being used as: the signed-in person. (In the pilot the door answers only the approver, who is an App Data Admin.)
-  function actor() { return { email: st.me.email, name: me(), admin: true, approver: st.me.approver }; }
+  // Who the screen is being used as: the signed-in person, with the level the database gave.
+  function actor() { return { email: st.me.email, name: me(), admin: st.me.admin, approver: st.me.approver }; }
   function mayEdit() { return st.setting !== 'approver' || actor().approver; } // the "who may edit" setting (decision 51)
   function has(list, email) { return (list || []).some(function (x) { return String(x || '').trim().toLowerCase() === email; }); }
   var fmtTs = function (ts) { if (!ts) return ''; return new Date(ts).toLocaleString('en-US', { timeZone: 'America/New_York', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ET'; };
@@ -43,18 +44,17 @@
     requester_email: 'Requester Email', evidence_source: 'Evidence Source', status_set: 'Status Set by Hand', trainer_emails: 'Trainer Sign-In Email', pm_emails: 'PM Sign-In Email' };
   var ORDER = ['agency', 'state', 'product', 'module', 'trainers', 'pm', 'delivery', 'start_date', 'end_date', 'date_assigned', 'days_delivered', 'contact_name',
     'contact_phone', 'contact_email', 'closed_by_agency', 'closed_date', 'request_date', 'requested_by', 'requester_email', 'evidence_source'];
-  var F_TRAINER = ['start_date', 'delivery', 'contact_name', 'contact_phone', 'contact_email', 'days_delivered'];
-  var F_PM = F_TRAINER.concat(['trainers', 'end_date', 'closed_by_agency', 'closed_date', 'date_assigned']);
+  var F_TRAINER = ['start_date', 'end_date', 'delivery', 'contact_name', 'contact_phone', 'contact_email', 'days_delivered'];
+  var F_PM = F_TRAINER.concat(['trainers', 'closed_by_agency', 'closed_date', 'date_assigned']);
   var F_ADMIN = F_PM.concat(['pm', 'agency', 'state', 'product', 'module', 'request_date', 'requested_by', 'requester_email', 'evidence_source']);
   var DATES = ['start_date', 'end_date', 'date_assigned', 'closed_date', 'request_date'];
   var NEEDS_APPROVAL = ['start_date', 'end_date'];
-  var NOT_APPROVED_DAYS = 7;
 
   // ---- the app-kept records, read through the door ----
   var recs = [];
-  function mapRec(r, waitRows, extra) {
+  function mapRec(r, waitRows, notices) {
     var t = {}; Object.keys(r).forEach(function (k) { t[k] = r[k]; });
-    t.s2 = true; t.status = r.status_shown || r.status; t.attemptCount = r.attempts || 0;
+    t.s2 = true; t.status = r.status_shown || r.status; t.attemptCount = r.attempts == null ? null : r.attempts;
     t.days_delivered = r.days_delivered == null ? '' : String(r.days_delivered);
     t.trainer_list = r.trainer_list || []; t.pending = {}; t.conflicts = []; t.notApproved = {};
     t.sset = r.status_set ? { status: r.status_set, by: r.status_set_by || '', at: fmtTs(r.status_set_at), reason: r.status_set_reason || '' } : null;
@@ -63,16 +63,8 @@
       if (p.kind === 'conflict') t.conflicts.push({ id: p.id, field: p.field, record: p.approved_value, queued: p.pending_value, from: [p.source, p.evidence].filter(Boolean).join(' - ') || 'Sweep finding', at: fmtTs(p.at) });
       else t.pending[p.field] = { id: p.id, value: p.pending_value, approved: p.approved_value, by: p.by_name || p.by_email, by_email: String(p.by_email || '').toLowerCase(), at: fmtTs(p.at), kind: p.kind };
     });
-    // Not Approved (Q9): the newest decided item for a field is a rejection, nothing waits for it now, and the field has not been changed since.
-    var dec = (extra && extra.decided) || [], hist = (extra && extra.history) || [], newest = {};
-    dec.forEach(function (d) { if (!newest[d.field] || d.id > newest[d.field].id) newest[d.field] = d; });
-    Object.keys(newest).forEach(function (f) {
-      var d = newest[f]; if (d.status !== 'rejected' || d.kind === 'conflict' || t.pending[f]) return;
-      if (d.ack_at) return; // the person who entered it tapped Got It (Ronn 12/27)
-      if (Date.now() - new Date(d.decided_at).getTime() > NOT_APPROVED_DAYS * 86400000) return; // Ronn 12/27: not on display for ever; the rejection stays in History
-      var later = hist.some(function (h) { return h.field === f && new Date(h.at) >= new Date(d.decided_at); });
-      if (!later) t.notApproved[f] = { id: d.id, reason: d.reason || '', by: d.decided_by_name || '', at: fmtTs(d.decided_at), editor: d.by_name || d.by_email, by_email: String(d.by_email || '').toLowerCase(), tried: d.pending_value };
-    });
+    // Not Approved (Q9): the database sends only the notices this person may see, already without those tapped Got It, older than 7 days or changed since.
+    (notices || []).forEach(function (d) { if (d.training_id === r.training_id) t.notApproved[d.field] = { id: d.id, reason: d.reason || '', by: d.by || '', at: fmtTs(d.at), editor: d.editor, by_email: d.by_email, tried: d.tried }; });
     return t;
   }
   var stash = {};   // the app's own row for each record this file has swapped, so it can be put back (Impersonate on, or the door stops answering)
@@ -95,25 +87,23 @@
       var ses = g && g.data && g.data.session;
       if (!ses) { st.ok = false; st.msg = ''; recs = []; return; }
       st.me.email = String(ses.user.email || '').toLowerCase();
-      return Promise.all([call('trainings'), call('people'), call('waiting'), A().sb.rpc('is_owner_user'), A().sb.rpc('ts_my_trainer_name'), call('setting')]).then(function (res) {
-        st.people = res[1] || []; PEOPLE = st.people; st.waitRows = res[2] || []; st.setting = res[5] === 'everyone' ? 'everyone' : 'approver';
-        st.me.approver = !res[3].error && res[3].data === true; st.me.name = (!res[4].error && res[4].data) || st.me.email;
-        var rows = res[0] || [], mine = rows.filter(function (r) { return r.record_owner === 'app'; });
-        // PILOT: 'decided' and 'history' are not read here for each record (Design 12/30/2026). They serve only the Not Approved notice, which cannot arise while
-        // only the approver edits; History reads its own when opened. At the gate they come back as ONE read for all records, never one per record.
-        recs = mine.map(function (r) { return mapRec(r, st.waitRows, null); });   // only app-kept records; every other training stays the app's own row
+      return call('start').then(function (d) {   // ONE read, whoever it is and however many trainings there are
+        d = d || {}; var w = d.me || {};
+        st.people = d.people || []; PEOPLE = st.people; st.waitRows = d.waiting || []; st.setting = d.setting === 'everyone' ? 'everyone' : 'approver'; st.marks = d.marks || {};
+        st.me.name = w.name || st.me.email; st.me.admin = w.admin === true; st.me.approver = w.approver === true;
+        recs = (d.trainings || []).map(function (r) { return mapRec(r, st.waitRows, d.not_approved); });   // every other training stays the app's own row
         st.ok = true; st.msg = '';
       });
-    }).catch(function (e) { var m = String(e.message || e); st.ok = false; recs = []; st.quiet = !st.wasOk || /limited to Ronn|not signed in|permission denied|Could not find the function/i.test(m); st.msg = st.quiet ? '' : m; })
+    }).catch(function (e) { var m = String(e.message || e); st.ok = false; recs = []; st.quiet = /limited to Ronn|not allowed|not signed in|permission denied|Could not find the function|Not on the list/i.test(m); if (st.quiet) st.marks = {}; st.msg = st.quiet ? '' : m; })
       .then(function () { st.loading = false; if (st.ok) st.wasOk = true; swap(); if (A().render) A().render(); bar(); });
   }
   function worked(t) { return [t.status_worked_out || '', t.status_detail || '']; }
   function finished(t) { return !!t.finished; }
-  // Edit level on this record, or null. In the pilot the door answers only the approver, an App Data Admin. When the "who may edit" setting is on
-  // the approver only, nobody else has a level. The screen only mirrors the rules; the database decides.
+  // Edit level on this record, or null: given by the database with each training (admin, pm, trainer; none on a finished one except for an App Data Admin).
+  // The screen only mirrors the rules; every save is checked again in the database.
   function level(t) {
     if (!(t.s2 && t.record_owner === 'app' && st.ok) || viewAs() || !mayEdit()) return null;
-    return 'admin';
+    return t.level || null;
   }
   function fieldsFor(l) { return l === 'admin' ? F_ADMIN : l === 'pm' ? F_PM : l === 'trainer' ? F_TRAINER : []; }
   var LEVEL_NAME = { admin: 'App Data Admin', pm: 'PM on this record', trainer: 'trainer on this record' };
@@ -125,10 +115,22 @@
   var chip = function (txt, cls) { return '<span class="chip s2-chip ' + (cls || '') + '">' + esc(txt) + '</span>'; };
   var btn = function (act, id, txt, cls) { return '<button type="button" class="' + (cls || 'ghost') + ' small s2-btn" data-s2="' + act + '" data-id="' + esc(id) + '">' + esc(txt) + '</button>'; };
   var line = function (label, html) { return '<span class="nuc-line"><strong>' + label + ':</strong> ' + html + '</span>'; };
+  // Does this field wait for approval? Everyone who sees the training sees that, who entered it and the last approved value (decision 8; Ronn 1/1/2027).
+  function pend(t, f) { return (t.pending && t.pending[f]) || (st.marks[t.training_id] || []).filter(function (m) { return m.field === f; })[0] || null; }
+  function waits(t, f) { return !!pend(t, f); }
+  function pendFields(t) { var o = {}; Object.keys(t.pending || {}).concat((st.marks[t.training_id] || []).map(function (m) { return m.field; })).forEach(function (k) { o[k] = 1; }); return Object.keys(o).sort(function (a, b) { return ORDER.indexOf(a) - ORDER.indexOf(b); }); }
+  function pendBoxes(t) {
+    return pendFields(t).map(function (f) {
+      var p = pend(t, f), sent = !!(t.pending && t.pending[f]), own = sent && p.by_email === actor().email && mayEdit() && !viewAs();
+      return '<span class="nuc-line s2-box">' + chip('Pending Approval', 's2-pend') + ' ' + esc(LABEL[f] || f) + ' ' + (p.value ? esc(fmt(p.value)) : 'blank') + ', entered by ' + esc(p.by) + ', ' + esc(sent ? p.at : fmtTs(p.at)) +
+        '. Last approved: ' + (p.approved ? esc(fmt(p.approved)) : 'none') + '.' + (own ? ' ' + btn('withdraw', p.id, 'Withdraw') : '') + '</span>';
+    }).join('');
+  }
+  function mark(t) { return waits(t, 'start_date') || waits(t, 'end_date') ? ' ' + chip('Pending Approval', 's2-pend') : ''; }   // for the app's own date lines
   function dateHtml(t) {
-    if (!t.s2) return '';
-    var p = t.pending.start_date, pe = t.pending.end_date, out = t.start_date ? esc(fmt(t.start_date)) : '<span class="muted">No date</span>';
-    if (p) out += ' ' + chip('Pending Approval', 's2-pend') + ' <span class="muted">Last approved: ' + (p.approved ? esc(fmt(p.approved)) : 'none') + '</span>';
+    if (!t.s2 && !st.marks[t.training_id]) return '';
+    var p = waits(t, 'start_date'), pv = pend(t, 'start_date'), pe = waits(t, 'end_date'), out = t.start_date ? esc(fmt(t.start_date)) : '<span class="muted">No date</span>';
+    if (p) out += ' ' + chip('Pending Approval', 's2-pend') + (pv ? ' <span class="muted">Last approved: ' + (pv.approved ? esc(fmt(pv.approved)) : 'none') + '</span>' : '');
     if (t.end_date) out += ' &middot; Completed ' + esc(fmt(t.end_date)) + (pe ? ' ' + chip('Pending Approval', 's2-pend') : '');
     return out;
   }
@@ -143,18 +145,14 @@
   }
   // Shown on the CLOSED card, so a waiting change is seen without opening it (Ronn 12/22).
   function summaryChips(rows) {
-    var n = 0; rows.forEach(function (t) { if (t.s2 && t.pending) n += Object.keys(t.pending).length; });
+    var n = 0; rows.forEach(function (t) { n += pendFields(t).length; });
     return n ? chip('Pending Approval' + (n > 1 ? ' (' + n + ')' : ''), 's2-pend') : '';
   }
   function extras(t, layout) {
-    if (!t.s2 || t.record_owner !== 'app' || !st.ok || viewAs()) return '';   // every other training, and everyone the door does not answer: the card as it always was
+    if (!t.s2 || t.record_owner !== 'app' || !st.ok || viewAs()) return pendBoxes(t);   // a training this person cannot edit: the card as it always was, plus any change that waits for approval
     var out = '', l = level(t);
     if (layout === 'product') { out += line('Date', dateHtml(t)); if (t.sset || worked(t)[1]) out += line('Status', statusHtml(t)); }
-    Object.keys(t.pending).forEach(function (f) {
-      var p = t.pending[f];
-      out += '<span class="nuc-line s2-box">' + chip('Pending Approval', 's2-pend') + ' ' + esc(LABEL[f] || f) + ' ' + (p.value ? esc(fmt(p.value)) : 'blank') + ', entered by ' + esc(p.by) + ', ' + esc(p.at) +
-        '. Last approved: ' + (p.approved ? esc(fmt(p.approved)) : 'none') + '.' + (p.by_email === actor().email && mayEdit() ? ' ' + btn('withdraw', p.id, 'Withdraw') : '') + '</span>';
-    });
+    out += pendBoxes(t);
     Object.keys(t.notApproved).forEach(function (f) {
       var r = t.notApproved[f]; // shown to the person who made the change and to App Data Admins (Q9)
       if (!actor().admin && r.by_email !== actor().email) return;
@@ -162,10 +160,11 @@
         ' <span class="muted">(' + esc(r.by) + ', ' + esc(r.at) + ')</span>' + (r.by_email === actor().email ? ' ' + btn('ack', r.id, 'Got It') : '') + '</span>';
     });
     out += line('Agency Contact', esc([t.contact_name, t.contact_phone, t.contact_email].filter(Boolean).join(' \u00b7 ')) || '<span class="muted">none</span>');
-    out += line('Attempts', t.attemptCount + (t.last_attempt ? ' <span class="muted">Last Attempt ' + esc(fmt(t.last_attempt)) + '</span>' : ''));
+    if (t.attemptCount !== null) out += line('Attempts', t.attemptCount + (t.last_attempt ? ' <span class="muted">Last Attempt ' + esc(fmt(t.last_attempt)) + '</span>' : ''));
     var b = '';
     if (l) b += btn('edit', t.training_id, 'Edit', 'primary') + btn('attempt', t.training_id, 'Add Attempt');
     if (actor().admin && st.ok) b += btn('hist', t.training_id, 'History'); // History is for App Data Admins only (Q11)
+    else if (t.attemptCount) b += btn('attempts', t.training_id, 'See Attempts');   // the trainer on it (Ronn 1/1/2027); App Data Admins see them in History
     if (b) out += '<span class="nuc-line s2-actions">' + b + '</span>';
     return out;
   }
@@ -266,17 +265,17 @@
     var rows = ORDER.map(function (f) {
       var note = '';
       if (NEEDS_APPROVAL.indexOf(f) >= 0 && can.indexOf(f) >= 0) note = actor().approver ? 'Your own change counts as approved.' : 'A change here shows as Pending Approval until Ronn approves it.';
-      if (t.pending[f]) note = 'Pending Approval. Last approved: ' + (t.pending[f].approved ? fmt(t.pending[f].approved) : 'none') + '.';
+      var pf = pend(t, f); if (pf) note = 'Pending Approval, entered by ' + pf.by + '. Last approved: ' + (pf.approved ? fmt(pf.approved) : 'none') + '.';
       if ((f === 'trainers' || f === 'pm') && l === 'admin') { var p = PEOPLE.filter(function (x) { return x.name === t[f]; })[0]; note = 'Sign-in email: ' + (p && p.email ? p.email : 'none') + ' (shown to App Data Admins only)'; }
-      var canF = can.indexOf(f) >= 0, waits = canF && NEEDS_APPROVAL.indexOf(f) >= 0 && !actor().approver;
-      return '<div class="s2-row' + (canF ? ' s2-can' : ' s2-cannot') + '"><label>' + LABEL[f] + (waits ? ' <span class="s2-waits">Needs Approval</span>' : '') + '</label><div>' + input(t, f, canF) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>';
+      var canF = can.indexOf(f) >= 0, needs = canF && NEEDS_APPROVAL.indexOf(f) >= 0 && !actor().approver;
+      return '<div class="s2-row' + (canF ? ' s2-can' : ' s2-cannot') + '"><label>' + LABEL[f] + (needs ? ' <span class="s2-waits">Needs Approval</span>' : '') + '</label><div>' + input(t, f, canF) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>';
     }).join('');
     var stt = '<div class="s2-status"><strong>Status:</strong> ' + statusHtml(t) + '<div class="s2-actions">';
-    if (l === 'trainer') stt += '<span class="muted small">Only the PM or an App Data Admin can change the status.</span>';
+    if (l === 'trainer') stt += '<span class="muted small">Only the PM or an App Data Admin can set On Hold or Cancelled. A Completion Date you enter changes the status once Ronn approves it.</span>';
     else if (t.sset) stt += btn('clear', t.training_id, 'Clear ' + t.sset.status); else stt += btn('hold', t.training_id, 'Set On Hold') + btn('cancel', t.training_id, 'Set Cancelled');
     stt += '</div><div class="muted small">Complete and Closed are never set by hand. They come from the Completion Date and Closed by Agency.</div></div>';
     open(head('Edit ' + t.agency + ' (' + t.state + ') - ' + t.category + ' ' + t.product) +
-      '<p class="muted small">You are editing as ' + esc(me()) + ' (App Data Admin' + (st.me.approver ? ', approver' : '') + ').</p>' +
+      '<p class="muted small">You are editing as ' + esc(me()) + ' (' + (LEVEL_NAME[l] || '') + (st.me.approver ? ', approver' : '') + ').</p>' +
       '<p class="small"><span class="s2-key">Highlighted</span> fields are the ones ' + esc(actor().name) + ' can change. The rest are shown only.' + (actor().approver ? '' : ' A field marked Needs Approval waits for Ronn.') + '</p>' +
       '<div class="s2-form" data-id="' + esc(t.training_id) + '">' + rows + '</div>' + stt +
       '<div class="s2-row"><label>Notes</label><div class="s2-ro">' + (esc(t.notes) || '<span class="muted">blank</span>') + '<div class="muted small">Notes are not edited here. Add a project note on the card instead.</div></div></div>' +
@@ -337,6 +336,14 @@
     if (kind) return b(L + ' (' + esc(kind) + '):') + ' ' + changed(o, n) + (ev ? ' <span class="muted">' + ev + '</span>' : '');
     return b(L + ':') + ' ' + (x.old_value || x.new_value ? changed(o, n) : '') + (ev ? ' <span class="muted">' + (ev === 'Pending Approval' ? 'Waiting for approval' : ev) + '</span>' : '');
   }
+  function attemptList(at) {
+    return at.length ? at.slice().reverse().map(function (a) {
+      return '<div class="s2-hist">' + esc(fmt(a.attempt_date)) + ' ' + esc(a.method || '') + ': ' + esc(a.outcome || '') + '<div class="muted small">' + esc(a.who || a.added_by_name || '') + ', added ' + esc(fmtTs(a.added_at)) + '</div></div>'; }).join('') : '<p class="muted">None.</p>';
+  }
+  function attemptsView(t) {
+    open(head('Contact Attempts - ' + t.agency) + '<p class="msg ok" id="s2Msg">Loading\u2026</p><div id="s2Att"></div>');
+    call('attempts', { training_id: t.training_id }).then(function (at) { var box = document.getElementById('s2Att'); if (!box) return; say('', true); box.innerHTML = attemptList(at || []); }).catch(function (e) { say(String(e.message || e)); });
+  }
   function histView(t) {
     open(head('History - ' + t.agency + ' ' + t.training_id) + '<p class="muted small">Every change to this record, newest first. App Data Admins only.</p><p class="msg ok" id="s2Msg">Loading\u2026</p><div id="s2Hist"></div>');
     Promise.all([call('history', { training_id: t.training_id }), call('attempts', { training_id: t.training_id })]).then(function (res) {
@@ -344,8 +351,7 @@
       say('', true);
       box.innerHTML = h.slice().reverse().map(function (x) {
         return '<div class="s2-hist">' + histLine(x) + '<div class="muted small">' + esc(x.by_name || x.by_email) + ', ' + esc(fmtTs(x.at)) + (x.via === 'script' ? ', by the sync' : x.via === 'app' ? ', in the app' : x.via ? ', ' + esc(x.via) : '') + '</div></div>'; }).join('') +
-        '<p><strong>Contact attempts (' + at.length + ')</strong></p>' + (at.length ? at.slice().reverse().map(function (a) {
-          return '<div class="s2-hist">' + esc(fmt(a.attempt_date)) + ' ' + esc(a.method || '') + ': ' + esc(a.outcome || '') + '<div class="muted small">' + esc(a.who || a.added_by_name || '') + ', added ' + esc(fmtTs(a.added_at)) + '</div></div>'; }).join('') : '<p class="muted">None.</p>');
+        '<p><strong>Contact attempts (' + at.length + ')</strong></p>' + attemptList(at);
     }).catch(function (e) { say(String(e.message || e)); });
   }
   function approvals(note) {
@@ -392,7 +398,7 @@
   var toastT;
   function toast(txt) { var el = document.getElementById('s2Toast'); el.textContent = txt; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(function () { el.hidden = true; }, 6000); }
 
-  // ---- the bar (only for the person the door answers) and the Menu item ----
+  // ---- the bar (App Data Admins; a trainer or PM with a training they can edit) and the Menu item ----
   function bar() {
     var el = document.getElementById('s2Bar'); if (!el) return;
     var n = waiting(), mi = document.getElementById('s2Menu');
@@ -402,7 +408,12 @@
       if (!el.hidden) el.innerHTML = '<span><strong>Free trainings:</strong> ' + esc(st.msg) + '</span>' + btn('reload', '', 'Reload');
       return;
     }
-    var a = actor();
+    var a = actor(), mine = recs.filter(function (t) { return level(t); }).length;
+    if (!a.admin) {
+      if (mi) mi.hidden = true;
+      el.hidden = !mine; if (mine) el.innerHTML = '<span><strong>You can edit your own Free trainings.</strong> Open one and tap Edit. Dates wait for Ronn\u2019s approval.</span>' + btn('reload', '', 'Reload');
+      return;
+    }
     el.hidden = false;
     el.innerHTML = '<span><strong>Free trainings are kept in the app.</strong> Open a Free training to edit it.' + (st.setting === 'approver' ? ' Editing is limited to Ronn for now.' : '') + '</span>' +
       (a.admin ? btn('approvals', '', 'Approvals (' + n + ')', n ? 'primary' : 'ghost') : '') + (a.admin && mayEdit() ? btn('create-open', '', 'Add Training') : '') + btn('reload', '', 'Reload');
@@ -431,6 +442,7 @@
     if (a === 'save') return save(t);
     if ((a === 'hold' || a === 'cancel' || a === 'clear') && dirty() && ov.querySelector('.s2-form[data-id]')) { say('Save your changes, or cancel them, before changing the status.'); return; }
     if (a === 'hist') return histView(t);
+    if (a === 'attempts') return attemptsView(t);
     if (a === 'attempt') return attemptForm(t);
     if (a === 'attempt-save') {
       if (!datesReady()) return;
@@ -486,6 +498,6 @@
   // The app calls S2.start() each time its own data is loaded (signed in), and S2.refreshBar() when Impersonate (formerly View As) turns on or off.
   function refresh() { swap(); if (A().render) A().render(); bar(); if (!viewAs() && st.wasOk && !st.ok && !st.loading) load(); }
   window.S2dates = { parse: parseDate };   // for the tests
-  window.S2 = { records: function () { return recs; }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, summaryChips: summaryChips, waiting: waiting, start: function () { return load(); }, refreshBar: refresh };
+  window.S2 = { mark: mark, records: function () { return recs; }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, summaryChips: summaryChips, waiting: waiting, start: function () { return load(); }, refreshBar: refresh };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();
