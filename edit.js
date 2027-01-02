@@ -1,4 +1,4 @@
-/* SS Training Status - EDIT SCREENS for app-kept (Free) trainings. Database move, Stage 3. Loaded by index.html before app.js.
+/* SS Training Status - EDIT SCREENS for app-kept trainings (Free; and Paid, Nucleus QMS, STING and Animal Services once they have moved). Database move, Stage 3. Loaded by index.html before app.js.
    The screens tested in Stage 2, unchanged in what they show, pointed at the real door: every read and every save goes through ONE database
    function, ts_edit_call. The DATABASE decides everything; this file only shows what it answers.
    WHO SEES WHAT is answered by the database in ONE read ('start'), by level: an App Data Admin gets every app-kept training; a trainer or PM gets the ones
@@ -41,14 +41,26 @@
   var LABEL = { agency: 'Agency', state: 'State', product: 'Product', module: 'Module', trainers: 'Trainer', pm: 'PM', delivery: 'Delivery', start_date: 'Start Date',
     end_date: 'Completion Date', date_assigned: 'Date Assigned', days_delivered: 'Days Delivered', contact_name: 'Agency Contact', contact_phone: 'Contact Phone',
     contact_email: 'Contact Email', closed_by_agency: 'Closed by Agency', closed_date: 'Closed Date', request_date: 'Request Date', requested_by: 'Requested By',
-    requester_email: 'Requester Email', evidence_source: 'Evidence Source', status_set: 'Status Set by Hand', trainer_emails: 'Trainer Sign-In Email', pm_emails: 'PM Sign-In Email' };
+    requester_email: 'Requester Email', evidence_source: 'Evidence Source', kind: 'Kind', kickoff_date: 'Kickoff Meeting', admin_training_date: 'Admin Training', user_training_date: 'User Training', go_live_date: 'Go Live', date_signed: 'Date Signed',
+    data_conversion: 'Data Conversion', data_received: 'Data Received', data_review_completed: 'Data Review Completed', nucleus_modules: 'Nucleus Modules Bought', contact_phone2: 'Second Phone', proposal_link: 'Proposal Link', status_set: 'Status Set by Hand', trainer_emails: 'Trainer Sign-In Email', pm_emails: 'PM Sign-In Email' };
   var ORDER = ['agency', 'state', 'product', 'module', 'trainers', 'pm', 'delivery', 'start_date', 'end_date', 'date_assigned', 'days_delivered', 'contact_name',
     'contact_phone', 'contact_email', 'closed_by_agency', 'closed_date', 'request_date', 'requested_by', 'requester_email', 'evidence_source'];
-  var F_TRAINER = ['start_date', 'end_date', 'delivery', 'contact_name', 'contact_phone', 'contact_email', 'days_delivered'];
-  var F_PM = F_TRAINER.concat(['trainers', 'closed_by_agency', 'closed_date', 'date_assigned']);
-  var F_ADMIN = F_PM.concat(['pm', 'agency', 'state', 'product', 'module', 'request_date', 'requested_by', 'requester_email', 'evidence_source']);
-  var DATES = ['start_date', 'end_date', 'date_assigned', 'closed_date', 'request_date'];
-  var NEEDS_APPROVAL = ['start_date', 'end_date'];
+  // The kinds of training. QMS, STING and Animal Services have four event dates that apply at once (Ronn 1/1/2027); their start date is worked out. Paid works like Free.
+  var EVENTS = ['kickoff_date', 'admin_training_date', 'user_training_date', 'go_live_date'];
+  var KINDS = { 'Free': { name: 'Free' }, 'Paid': { name: 'Paid' }, 'Nucleus QMS Upgrade': { name: 'Nucleus QMS and Agency Operations', product: 'QMS', once: true }, 'STING Upgrade': { name: 'Nucleus STING', product: 'STING', once: true },
+    'Nucleus Animal Services': { name: 'Nucleus Animal Services', product: 'Animal Services', once: true } };
+  var KIND_ORDER = Object.keys(KINDS);
+  function once(t) { return !!(KINDS[t.category] || {}).once; }
+  function kindsHere() { var h = {}; recs.forEach(function (t) { h[t.category] = 1; }); return KIND_ORDER.filter(function (k) { return k === 'Free' || h[k]; }); }   // Free, and every kind that has moved
+  function kindTitle(t) { var k = KINDS[t.category]; return k && k.once ? k.name : t.category + ' ' + t.product; }
+  var ORDER_ONCE = ['agency', 'state', 'product', 'nucleus_modules', 'trainers', 'pm', 'delivery', 'date_signed', 'date_assigned', 'kickoff_date', 'admin_training_date', 'user_training_date', 'go_live_date', 'end_date', 'data_conversion', 'data_received', 'data_review_completed',
+    'days_delivered', 'contact_name', 'contact_phone', 'contact_phone2', 'contact_email', 'proposal_link', 'closed_by_agency', 'closed_date'];
+  function orderFor(t) { if (once(t)) return ORDER_ONCE; if (t.category !== 'Paid') return ORDER; var o = ORDER.slice(); o.splice(o.indexOf('contact_phone') + 1, 0, 'contact_phone2'); return o.concat(['date_signed', 'proposal_link']); }
+  function needsApproval(t, f) { return f === 'end_date' || (f === 'start_date' && !once(t)); }
+  var F_TRAINER = ['start_date', 'end_date', 'delivery', 'contact_name', 'contact_phone', 'contact_email', 'days_delivered', 'contact_phone2', 'data_received', 'data_review_completed'].concat(EVENTS);
+  var F_PM = F_TRAINER.concat(['trainers', 'closed_by_agency', 'closed_date', 'date_assigned', 'data_conversion']);
+  var F_ADMIN = F_PM.concat(['pm', 'agency', 'state', 'product', 'module', 'request_date', 'requested_by', 'requester_email', 'evidence_source', 'date_signed', 'nucleus_modules', 'proposal_link']);
+  var DATES = ['start_date', 'end_date', 'date_assigned', 'closed_date', 'request_date', 'date_signed', 'data_review_completed'].concat(EVENTS);
 
   // ---- the app-kept records, read through the door ----
   var recs = [];
@@ -105,7 +117,7 @@
     if (!(t.s2 && t.record_owner === 'app' && st.ok) || viewAs() || !mayEdit()) return null;
     return t.level || null;
   }
-  function fieldsFor(l) { return l === 'admin' ? F_ADMIN : l === 'pm' ? F_PM : l === 'trainer' ? F_TRAINER : []; }
+  function fieldsFor(l, t) { var no = once(t) ? ['product', 'start_date'] : []; return (l === 'admin' ? F_ADMIN : l === 'pm' ? F_PM : l === 'trainer' ? F_TRAINER : []).filter(function (f) { return orderFor(t).indexOf(f) >= 0 && no.indexOf(f) < 0; }); }
   var LEVEL_NAME = { admin: 'App Data Admin', pm: 'PM on this record', trainer: 'trainer on this record' };
   function isFreePaid(t) { return /free|paid/i.test(String(t.category || '')); }
   function show(v, f) { if (f === 'closed_by_agency') return (v === true || v === 'true') ? 'Yes' : 'No'; if (DATES.indexOf(f) >= 0) return v ? fmt(v) : ''; return v == null ? '' : String(v); }
@@ -129,6 +141,7 @@
   function mark(t) { return waits(t, 'start_date') || waits(t, 'end_date') ? ' ' + chip('Pending Approval', 's2-pend') : ''; }   // for the app's own date lines
   function dateHtml(t) {
     if (!t.s2 && !st.marks[t.training_id]) return '';
+    if (once(t) && !waits(t, 'end_date')) return '';   // these keep the card's own date line (their events), unless a completion waits
     var p = waits(t, 'start_date'), pv = pend(t, 'start_date'), pe = waits(t, 'end_date'), out = t.start_date ? esc(fmt(t.start_date)) : '<span class="muted">No date</span>';
     if (p) out += ' ' + chip('Pending Approval', 's2-pend') + (pv ? ' <span class="muted">Last approved: ' + (pv.approved ? esc(fmt(pv.approved)) : 'none') + '</span>' : '');
     if (t.end_date) out += ' &middot; Completed ' + esc(fmt(t.end_date)) + (pe ? ' ' + chip('Pending Approval', 's2-pend') : '');
@@ -151,7 +164,7 @@
   function extras(t, layout) {
     if (!t.s2 || t.record_owner !== 'app' || !st.ok || viewAs()) return pendBoxes(t);   // a training this person cannot edit: the card as it always was, plus any change that waits for approval
     var out = '', l = level(t);
-    if (layout === 'product') { out += line('Date', dateHtml(t)); if (t.sset || worked(t)[1]) out += line('Status', statusHtml(t)); }
+    if (layout === 'product') { if (!once(t) || waits(t, 'end_date')) out += line('Date', dateHtml(t)); if (t.sset || worked(t)[1]) out += line('Status', statusHtml(t)); }
     out += pendBoxes(t);
     Object.keys(t.notApproved).forEach(function (f) {
       var r = t.notApproved[f]; // shown to the person who made the change and to App Data Admins (Q9)
@@ -159,7 +172,13 @@
       out += '<span class="nuc-line s2-box s2-no">' + chip('Not Approved', 's2-rej') + ' ' + esc(LABEL[f] || f) + ' ' + (r.tried ? esc(fmt(r.tried)) : 'blank') + ' entered by ' + esc(r.editor) + '. Reason: ' + esc(r.reason) +
         ' <span class="muted">(' + esc(r.by) + ', ' + esc(r.at) + ')</span>' + (r.by_email === actor().email ? ' ' + btn('ack', r.id, 'Got It') : '') + '</span>';
     });
-    out += line('Agency Contact', esc([t.contact_name, t.contact_phone, t.contact_email].filter(Boolean).join(' \u00b7 ')) || '<span class="muted">none</span>');
+    if (once(t)) {
+      out += line('Dates', EVENTS.filter(function (f) { return t[f]; }).map(function (f) { return esc(LABEL[f]) + ' ' + esc(fmt(t[f])); }).join(' &middot; ') || '<span class="muted">none yet</span>');
+      out += line('Data', [['Conversion', t.data_conversion], ['Received', t.data_received], ['Review Completed', t.data_review_completed ? fmt(t.data_review_completed) : '']].filter(function (x) { return x[1]; }).map(function (x) { return x[0] + ' ' + esc(x[1]); }).join(' &middot; ') || '<span class="muted">not set</span>');
+      if (t.nucleus_modules) out += line('Modules Bought', esc(t.nucleus_modules));
+    }
+    if (/^https:\/\//i.test(String(t.proposal_link || ''))) out += line('Proposal', '<a href="' + esc(t.proposal_link) + '" target="_blank" rel="noopener">Open Proposal</a>');
+    out += line('Agency Contact', esc([t.contact_name, t.contact_phone, t.contact_phone2, t.contact_email].filter(Boolean).join(' \u00b7 ')) || '<span class="muted">none</span>');
     if (t.attemptCount !== null) out += line('Attempts', t.attemptCount + (t.last_attempt ? ' <span class="muted">Last Attempt ' + esc(fmt(t.last_attempt)) + '</span>' : ''));
     var b = '';
     if (l) b += btn('edit', t.training_id, 'Edit', 'primary') + btn('attempt', t.training_id, 'Add Attempt');
@@ -256,27 +275,29 @@
     if (f === 'trainers' || f === 'pm') { var names = PEOPLE.map(function (p) { return p.name; }); if (v && names.indexOf(v) < 0) names.unshift(v);
       return '<select data-f="' + f + '"><option value="">' + (f === 'trainers' ? 'Unassigned' : 'Not set') + '</option>' + names.map(function (n) { return '<option' + (n === v ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
     if (f === 'delivery') { var ds = ['Remote', 'Onsite', 'Hybrid']; if (v && ds.indexOf(v) < 0) ds.unshift(v); return '<select data-f="delivery"><option value=""></option>' + ds.map(function (d) { return '<option' + (d === v ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>'; }
+    if (f === 'data_conversion' || f === 'data_received') { var yn = f === 'data_conversion' ? ['Yes', 'No', 'Partial'] : ['Yes', 'No']; return '<select data-f="' + f + '"><option value="">Not set</option>' + yn.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'; }
     if (f === 'closed_by_agency') return '<label class="s2-check"><input type="checkbox" data-f="' + f + '"' + (v ? ' checked' : '') + '> Yes</label>';
     if (DATES.indexOf(f) >= 0) return dateBox('data-f="' + f + '"', us(v), LABEL[f]);
     return '<input type="text" data-f="' + f + '" value="' + esc(v == null ? '' : v) + '">';
   }
   function editForm(t) {
-    var l = level(t), can = fieldsFor(l);
-    var rows = ORDER.map(function (f) {
+    var l = level(t), can = fieldsFor(l, t);
+    var rows = orderFor(t).map(function (f) {
       var note = '';
-      if (NEEDS_APPROVAL.indexOf(f) >= 0 && can.indexOf(f) >= 0) note = actor().approver ? 'Your own change counts as approved.' : 'A change here shows as Pending Approval until Ronn approves it.';
+      if (needsApproval(t, f) && can.indexOf(f) >= 0) note = actor().approver ? 'Your own change counts as approved.' : 'A change here shows as Pending Approval until Ronn approves it.';
       var pf = pend(t, f); if (pf) note = 'Pending Approval, entered by ' + pf.by + '. Last approved: ' + (pf.approved ? fmt(pf.approved) : 'none') + '.';
       if ((f === 'trainers' || f === 'pm') && l === 'admin') { var p = PEOPLE.filter(function (x) { return x.name === t[f]; })[0]; note = 'Sign-in email: ' + (p && p.email ? p.email : 'none') + ' (shown to App Data Admins only)'; }
-      var canF = can.indexOf(f) >= 0, needs = canF && NEEDS_APPROVAL.indexOf(f) >= 0 && !actor().approver;
+      if (f === 'kickoff_date') note = 'The start date is worked out from the first of these four dates.';
+      var canF = can.indexOf(f) >= 0, needs = canF && needsApproval(t, f) && !actor().approver;
       return '<div class="s2-row' + (canF ? ' s2-can' : ' s2-cannot') + '"><label>' + LABEL[f] + (needs ? ' <span class="s2-waits">Needs Approval</span>' : '') + '</label><div>' + input(t, f, canF) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>';
     }).join('');
     var stt = '<div class="s2-status"><strong>Status:</strong> ' + statusHtml(t) + '<div class="s2-actions">';
     if (l === 'trainer') stt += '<span class="muted small">Only the PM or an App Data Admin can set On Hold or Cancelled. A Completion Date you enter changes the status once Ronn approves it.</span>';
     else if (t.sset) stt += btn('clear', t.training_id, 'Clear ' + t.sset.status); else stt += btn('hold', t.training_id, 'Set On Hold') + btn('cancel', t.training_id, 'Set Cancelled');
     stt += '</div><div class="muted small">Complete and Closed are never set by hand. They come from the Completion Date and Closed by Agency.</div></div>';
-    open(head('Edit ' + t.agency + ' (' + t.state + ') - ' + t.category + ' ' + t.product) +
+    open(head('Edit ' + t.agency + ' (' + t.state + ') - ' + kindTitle(t)) +
       '<p class="muted small">You are editing as ' + esc(me()) + ' (' + (LEVEL_NAME[l] || '') + (st.me.approver ? ', approver' : '') + ').</p>' +
-      '<p class="small"><span class="s2-key">Highlighted</span> fields are the ones ' + esc(actor().name) + ' can change. The rest are shown only.' + (actor().approver ? '' : ' A field marked Needs Approval waits for Ronn.') + '</p>' +
+      '<p class="small"><span class="s2-key">Highlighted</span> fields are the ones ' + esc(actor().name) + ' can change. The rest are shown only.' + (actor().approver ? '' : ' A field marked Needs Approval waits for Ronn.' + (once(t) ? ' Every other date is saved at once.' : '')) + '</p>' +
       '<div class="s2-form" data-id="' + esc(t.training_id) + '">' + rows + '</div>' + stt +
       '<div class="s2-row"><label>Notes</label><div class="s2-ro">' + (esc(t.notes) || '<span class="muted">blank</span>') + '<div class="muted small">Notes are not edited here. Add a project note on the card instead.</div></div></div>' +
       '<p class="msg" id="s2Msg"></p>' +
@@ -284,7 +305,7 @@
   }
   function save(t) {
     if (!datesReady()) return;
-    var can = fieldsFor(level(t)), ch = {}, n = 0;
+    var can = fieldsFor(level(t), t), ch = {}, n = 0;
     ov.querySelectorAll('.s2-form [data-f]').forEach(function (el) {
       var f = el.dataset.f; if (can.indexOf(f) < 0) return;
       var nv = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.hasAttribute('data-s2d') ? dateVal(el) : (el.value || '').trim(), ov0 = t[f];
@@ -361,7 +382,7 @@
       (items.length ? '' : '<p class="muted">Nothing is waiting.</p>') + '<p class="msg' + (note ? ' ok' : '') + '" id="s2Msg">' + esc(note || '') + '</p>' +
       items.map(function (p) {
         var t = find(p.training_id) || { agency: p.training_id, state: '', category: '', product: '' };
-        var title = '<div class="s2-ap-t"><strong>' + esc(t.agency) + ' (' + esc(t.state) + ')</strong> ' + esc(t.category) + ' ' + esc(t.product) + ' <span class="muted small">' + esc(p.training_id) + '</span></div>';
+        var title = '<div class="s2-ap-t"><strong>' + esc(t.agency) + ' (' + esc(t.state) + ')</strong> ' + esc(kindTitle(t)) + ' <span class="muted small">' + esc(p.training_id) + '</span></div>';
         var when = '<div class="muted small">' + esc(p.kind === 'conflict' ? ([p.source, p.evidence].filter(Boolean).join(' - ') || 'Sweep finding') : 'Entered by ' + (p.by_name || p.by_email)) + ', ' + esc(fmtTs(p.at)) + '</div>';
         if (p.kind !== 'conflict') return '<div class="s2-ap">' + title + '<div>' + chip(p.kind === 'completion' ? 'Completion' : 'Date', 's2-pend') + ' <strong>' + esc(LABEL[p.field] || p.field) + '</strong></div>' +
           '<div class="s2-two"><div><span class="muted small">New value</span><br>' + (p.pending_value ? esc(show(p.pending_value, p.field)) : 'blank') + '</div><div><span class="muted small">Last approved</span><br>' + (p.approved_value ? esc(show(p.approved_value, p.field)) : 'none') + '</div></div>' + when +
@@ -372,27 +393,30 @@
           (canDecide ? '<div class="s2-actions">' + btn('keep', p.id, 'Keep Record Value') + btn('use', p.id, 'Use New Value', 'primary') + '</div>' : '') + '</div>';
       }).join(''));
   }
-  function createForm(match) {
+  function createForm(match, again) {
     var v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var pmStart = PEOPLE.some(function (p) { return p.name === 'Ronn Brigman'; }) ? 'Ronn Brigman' : (PEOPLE.some(function (p) { return p.name === me(); }) ? me() : '');
+    var kinds = kindsHere(), kd = kinds.indexOf(v('s2cK')) >= 0 ? v('s2cK') : 'Free', K = KINDS[kd];
     var keep = { a: v('s2cA'), s: v('s2cS'), p: v('s2cP') || 'RMS', t: v('s2cT'), d: v('s2cD'), pm: document.getElementById('s2cPM') ? v('s2cPM') : pmStart };
-    open(head('Add Training') + '<p class="muted small">A new Free training. App Data Admins only.</p><div class="s2-form">' +
+    open(head('Add Training') + '<p class="muted small">A new ' + (kinds.length > 1 ? '' : 'Free ') + 'training. App Data Admins only.</p><div class="s2-form">' +
+      (kinds.length > 1 ? '<div class="s2-row"><label>Kind</label><div><select id="s2cK">' + kinds.map(function (k) { return '<option value="' + esc(k) + '"' + (k === kd ? ' selected' : '') + '>' + esc(KINDS[k].name) + '</option>'; }).join('') + '</select></div></div>' : '') +
       '<div class="s2-row"><label>Agency</label><div><input type="text" id="s2cA" value="' + esc(keep.a) + '"></div></div>' +
       '<div class="s2-row"><label>State</label><div><input type="text" id="s2cS" maxlength="2" value="' + esc(keep.s) + '"></div></div>' +
-      '<div class="s2-row"><label>Product</label><div><select id="s2cP">' + ['RMS', 'JMS', 'Classic QMS', 'CAD'].map(function (p) { return '<option' + (p === keep.p ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div></div>' +
+      (K.once ? '' : '<div class="s2-row"><label>Product</label><div><select id="s2cP">' + ['RMS', 'JMS', 'Classic QMS', 'CAD'].map(function (p) { return '<option' + (p === keep.p ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div></div>') +
       '<div class="s2-row"><label>Trainer</label><div><select id="s2cT"><option value="">Unassigned</option>' + PEOPLE.map(function (p) { return '<option' + (p.name === keep.t ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
       '<div class="s2-row"><label>PM</label><div><select id="s2cPM"><option value="">Not set</option>' + PEOPLE.map(function (p) { return '<option' + (p.name === keep.pm ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
-      '<div class="s2-row"><label>Start Date</label><div>' + dateBox('id="s2cD"', keep.d, 'Start Date') + '<div class="muted small">' + (st.me.approver ? 'Your own date counts as approved.' : 'Shows as Pending Approval until Ronn approves it.') + '</div></div></div></div>' +
-      (match ? '<div class="s2-box s2-no"><strong>An open record already exists for this agency, state and product:</strong><br>' + esc(match.agency) + ' (' + esc(match.state) + ') ' + esc(match.product) + ', ' + esc(match.training_id) + ', status ' + esc(match.status) + '.<br>Create a second one only if it really is a separate training.</div>' : '') +
-      '<p class="msg" id="s2Msg"></p><div class="sheet-foot s2-actions">' + btn(match ? 'create-any' : 'create', '', match ? 'Create Anyway' : 'Add Training', 'primary') + '<button type="button" class="ghost small" data-s2="close">Cancel</button></div>', !!match);
+      (K.once ? ['date_signed'].concat(EVENTS).map(function (f) { return '<div class="s2-row"><label>' + LABEL[f] + '</label><div>' + dateBox('id="s2c_' + f + '"', v('s2c_' + f), LABEL[f]) + (f === 'kickoff_date' ? '<div class="muted small">These four dates are saved at once. The start date is worked out from the first one.</div>' : '') + '</div></div>'; }).join('') + '</div>' :
+      '<div class="s2-row"><label>Start Date</label><div>' + dateBox('id="s2cD"', keep.d, 'Start Date') + '<div class="muted small">' + (st.me.approver ? 'Your own date counts as approved.' : 'Shows as Pending Approval until Ronn approves it.') + '</div></div></div></div>') +
+      (match ? '<div class="s2-box s2-no"><strong>An open record already exists for this agency, state, product and kind:</strong><br>' + esc(match.agency) + ' (' + esc(match.state) + ') ' + esc(kindTitle(match)) + ', ' + esc(match.training_id) + ', status ' + esc(match.status) + '.<br>Create a second one only if it really is a separate training.</div>' : '') +
+      '<p class="msg" id="s2Msg"></p><div class="sheet-foot s2-actions">' + btn(match ? 'create-any' : 'create', '', match ? 'Create Anyway' : 'Add Training', 'primary') + '<button type="button" class="ghost small" data-s2="close">Cancel</button></div>', !!match || again);
   }
   function create(force) {
     if (!datesReady()) return;
-    var g = function (id) { return (document.getElementById(id).value || '').trim(); }, a = g('s2cA'), s = g('s2cS').toUpperCase(), p = g('s2cP'), d = dateVal(document.getElementById('s2cD')), tr = g('s2cT'), pm = g('s2cPM');
+    var g = function (id) { var e = document.getElementById(id); return e ? (e.value || '').trim() : ''; }, kd = g('s2cK') || 'Free', K = KINDS[kd], a = g('s2cA'), s = g('s2cS').toUpperCase(), p = K.product || g('s2cP'), d = K.once ? '' : dateVal(document.getElementById('s2cD')), tr = g('s2cT'), pm = g('s2cPM');
     if (!a || !s || !p) { say('A new training needs an Agency, a State and a Product.'); return; }
-    var m = recs.filter(function (t) { return String(t.agency || '').toLowerCase() === a.toLowerCase() && t.state === s && t.product === p && !finished(t); })[0];
+    var m = recs.filter(function (t) { return t.category === kd && [t.agency, t.agency_std].some(function (x) { return String(x || '').trim().toLowerCase() === a.toLowerCase(); }) && t.state === s && t.product === p && !finished(t); })[0];
     if (m && !force) { ov.setAttribute('data-dirty', '1'); return createForm(m); }
-    var f = { agency: a, state: s, product: p }; if (tr) f.trainers = tr; if (pm) f.pm = pm; if (d) f.start_date = d;
+    var f = { agency: a, state: s, product: p }; if (kd !== 'Free') f.kind = kd; if (K.once) ['date_signed'].concat(EVENTS).forEach(function (x) { var y = dateVal(document.getElementById('s2c_' + x)); if (y) f[x] = y; }); if (tr) f.trainers = tr; if (pm) f.pm = pm; if (d) f.start_date = d;
     send('create', { fields: f }, function (id) { var t = find(id); return 'Added ' + id + (t && t.pending.start_date ? '. Its Start Date waits for Ronn\u2019s approval.' : '.'); });
   }
   var toastT;
@@ -405,17 +429,19 @@
     if (viewAs() && ov && !ov.hidden) close();   // Impersonate turned on with a form open: the form is closed, nothing is saved
     if (!st.ok || viewAs()) {
       el.hidden = !(st.msg && !viewAs()); if (mi) mi.hidden = true;
-      if (!el.hidden) el.innerHTML = '<span><strong>Free trainings:</strong> ' + esc(st.msg) + '</span>' + btn('reload', '', 'Reload');
+      if (!el.hidden) el.innerHTML = '<span><strong>Trainings kept in the app:</strong> ' + esc(st.msg) + '</span>' + btn('reload', '', 'Reload');
       return;
     }
     var a = actor(), mine = recs.filter(function (t) { return level(t); }).length;
     if (!a.admin) {
       if (mi) mi.hidden = true;
-      el.hidden = !mine; if (mine) el.innerHTML = '<span><strong>You can edit your own Free trainings.</strong> Open one and tap Edit. Dates wait for Ronn\u2019s approval.</span>' + btn('reload', '', 'Reload');
+      var ed = recs.filter(function (t) { return level(t); }), nucs = ed.some(once), fp = ed.some(function (t) { return !once(t); });
+      el.hidden = !mine; if (mine) el.innerHTML = '<span><strong>You can edit your own ' + (nucs ? '' : 'Free ') + 'trainings.</strong> Open one and tap Edit. ' +
+        (!nucs ? 'Dates wait' : fp ? 'Nucleus dates are saved at once. Free and Paid dates, and every Completion Date, wait' : 'Dates are saved at once. A Completion Date waits') + ' for Ronn\u2019s approval.</span>' + btn('reload', '', 'Reload');
       return;
     }
     el.hidden = false;
-    el.innerHTML = '<span><strong>Free trainings are kept in the app.</strong> Open a Free training to edit it.' + (st.setting === 'approver' ? ' Editing is limited to Ronn for now.' : '') + '</span>' +
+    el.innerHTML = (kindsHere().length > 1 ? '<span><strong>Free, Paid, Nucleus QMS, STING and Animal Services trainings are kept in the app.</strong> Open one to edit it.' : '<span><strong>Free trainings are kept in the app.</strong> Open a Free training to edit it.') + (st.setting === 'approver' ? ' Editing is limited to Ronn for now.' : '') + '</span>' +
       (a.admin ? btn('approvals', '', 'Approvals (' + n + ')', n ? 'primary' : 'ghost') : '') + (a.admin && mayEdit() ? btn('create-open', '', 'Add Training') : '') + btn('reload', '', 'Reload');
     if (mi) { mi.hidden = !a.admin; mi.textContent = 'Approvals (' + n + ')'; }
   }
@@ -424,7 +450,7 @@
     if (a === 'close') return dirty() ? askClose() : close();
     if (a === 'close-go') return close();
     if (a === 'stay') { var q = document.getElementById('s2Ask'); if (q && q.parentNode) q.parentNode.removeChild(q); return; }
-    if (a === 'reload') { if (!st.loading) load().then(function () { toast(st.ok ? 'Free trainings read again.' : (st.msg || 'Nothing to show.')); }); return; }
+    if (a === 'reload') { if (!st.loading) load().then(function () { toast(st.ok ? 'Trainings read again.' : (st.msg || 'Nothing to show.')); }); return; }
     if (!st.ok || viewAs()) return;
     if (a === 'approvals') { if (!actor().admin) return; return approvals(); }
     if (a === 'create-open') return createForm(null);
@@ -450,7 +476,7 @@
       if (!d || !o) { say('Enter the date and what happened.'); return; }
       return send('attempt_add', { training_id: t.training_id, date: d, method: document.getElementById('s2aMethod').value, who: document.getElementById('s2aWho').value || actor().name, outcome: o }, 'Attempt added.');
     }
-    if (a === 'hold') return reasonForm('Set On Hold', 'hold-go', t.training_id, 'On Hold keeps this training on the Free and Paid Trainings page. Say why.');
+    if (a === 'hold') return reasonForm('Set On Hold', 'hold-go', t.training_id, 'On Hold keeps this training on the ' + (once(t) ? 'Trainings' : 'Free and Paid Trainings') + ' page. Say why.');
     if (a === 'cancel') return reasonForm('Set Cancelled', 'cancel-go', t.training_id, 'Cancelled moves this training to the Completed page. Say why.');
     if (a === 'hold-go' || a === 'cancel-go') { r = reason(); if (!r) return; var sname = a === 'hold-go' ? 'On Hold' : 'Cancelled'; return send('status_set', { training_id: t.training_id, status: sname, reason: r }, 'Status set to ' + sname + '.'); }
     if (a === 'clear') return send('status_clear', { training_id: t.training_id }, 'Cleared. The worked-out status is back.');
@@ -476,6 +502,7 @@
     document.addEventListener('change', function (e) {
       var el = e.target; if (!el || !el.hasAttribute) return;
       if (el.hasAttribute('data-s2pick')) { var box = el.closest('.s2-date').querySelector('[data-s2d]'); if (el.value) { box.value = us(el.value); box.removeAttribute('data-guess'); dnote(box, ''); } }
+      else if (el.id === 's2cK') createForm(null, true);   // another kind: the same form with that kind's fields; what was typed stays
       else if (el.hasAttribute('data-s2d')) { el.removeAttribute('data-guess'); settleDate(el); }
     });
     document.addEventListener('click', function (e) {

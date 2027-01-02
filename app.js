@@ -12,7 +12,7 @@
   // ---------- View As / Impersonate: ONE place where every save is refused (Ronn 12/26, decision 58: "Everything should be view only") ----------
   // While a person is being viewed, anything this app sends to the database that is not known to be a read is stopped HERE, before it leaves the page.
   // The buttons are still blocked by name further down so the person sees the message at once; this is the net under them, so a new button cannot be missed.
-  var VA_READS = { ts_view_as_list: 1, ts_view_as: 1, ts_view_as_cards: 1, ts_view_as_card_image: 1, ts_note_history: 1, ts_my_trainer_name: 1, ts_is_app_data_admin: 1, ts_is_admin: 1, ts_can_admin_settings: 1, my_app_access: 1, is_owner_user: 1 };
+  var VA_READS = { ts_view_as_list: 1, ts_view_as: 1, ts_view_as_cards: 1, ts_view_as_card_image: 1, ts_nucleus_page: 1, ts_note_history: 1, ts_my_trainer_name: 1, ts_is_app_data_admin: 1, ts_is_admin: 1, ts_can_admin_settings: 1, my_app_access: 1, is_owner_user: 1 };
   function vaIsRead(url, method) {
     var u = String(url || ''), m = String(method || 'GET').toUpperCase(), x;
     if (u.indexOf(cfg.SUPABASE_URL) !== 0) return true;                       // not the database
@@ -730,7 +730,7 @@ if (on) loadPm();
 });
 
 // ---------- Nucleus Projects page (Ronn 12/6, 1A 2A) ----------
-// Source: master tab "Nucleus Projects" -> ts_nucleus_projects (hourly sync). All statuses shown; everyone with Training access.
+// Source: one database read, ts_nucleus_page: QMS, STING and Animal Services from the app's own records, the rest from the master tab "Nucleus Projects" (hourly sync). All statuses shown; everyone with Training access.
 PAGE_NAMES.nuc = 'Nucleus Projects';
 var nucState = { rows: [], loaded: false };
 // Product names (Ronn 12/8): first letter of each word capitalized; STING all caps (acronym); RMS and QM stay as acronyms.
@@ -828,9 +828,13 @@ function nucNotes(r) {
     .replace(/\s+([.;,])/g, '$1').replace(/;\s*;/g, ';');
 }
 
+// Conversion: the sheet's lines name products; the app's own records say Yes, No or Partial, shown as it is.
+function nucConv(r) { return /^(yes|no|partial)$/i.test(String(r.conversion || '').trim()) ? String(r.conversion).trim() : nucList(r.conversion).join(', '); }
+function nucNoteLines(r) { return nucNotes(r).split(r.training_id || /^(yes|no|partial)$/i.test(String(r.conversion || '')) ? /\s\|\s|\n/ : /\s\|\s/).map(function (x) { return x.trim(); }).filter(String); }
+function nucNotesFor(r) { return r.training_id ? appNotesBlock('training', r.training_id) : appNotesBlock('nucleus', noteKeyNuc(r)); } // a record in the app has ONE set of project notes, the same on both pages
 function loadNuc() {
   $('nucList').innerHTML = '<div class="empty">Loading…</div>';
-  sb.from('ts_nucleus_projects').select('*').order('state').order('agency').then(function (r) {
+  sb.rpc('ts_nucleus_page').then(function (r) {   // the app's own records, plus the sheet's lines of what has not moved (first move, 2027-01)
     if (r.error) throw r.error;
     nucState.rows = r.data || []; nucState.loaded = true;
     var R = nucState.rows;
@@ -852,7 +856,7 @@ function renderNuc() {
     if (ss && lc(r.status || 'Not set') !== lc(ss)) return false;
     if (pm && lc(r.project_manager) !== lc(pm)) return false;
     if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
-    if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucList(r.conversion).join(' '), nucTrainer(r), nucNotes(r)].map(function (x) { return String(x == null ? '' : x) + ' ' + qmsName(x); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
+    if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucConv(r), nucTrainer(r), nucNotes(r)].map(function (x) { return String(x == null ? '' : x) + ' ' + qmsName(x); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
   });
   // Layout (Ronn 12/14): default one card per agency; one card per product is a choice.
@@ -892,7 +896,7 @@ function renderNuc() {
   list.forEach(function (r) {
     var s = r.state || 'No state';
     if (mode === 'state' && s !== cur) { html += '<h3 class="nuc-state">' + esc(s) + '</h3>'; cur = s; }
-    var notes = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
+    var notes = nucNoteLines(r);
     // Tile order (Ronn 12/13, 1A - the same order with one or several tiles per agency): title, next training event (one line per product),
     // PM, trainer, then (tap) all calendar dates, date signed, conversion, proposal link on its own line, notes.
     var tProds = nucHubs(r).map(function (p) { return p.replace(/^Nucleus\s+/, ''); });
@@ -907,9 +911,9 @@ function renderNuc() {
       '<span class="nuc-line"><strong>Trainer:</strong> ' + (nucTrainer(r) ? esc(nucTrainer(r)) : '<span class="muted">not named yet</span>') + '</span></span>' +
       '</summary><div class="pm-body">' +
       '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
-      pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucList(r.conversion).join(', ')) +
+      pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucConv(r)) +
       '<div class="pm-f"><span class="muted small">Proposal</span><div>' + (pl ? '<a href="' + esc(pl) + '" target="_blank" rel="noopener">Open Proposal</a>' : '<span class="muted">Link not recorded yet</span>') + '</div></div>' +
-      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + appNotesBlock('nucleus', noteKeyNuc(r)) +
+      '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + nucNotesFor(r) +
       (notes.length ? notes.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('') : '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
   });
@@ -975,8 +979,8 @@ function renderNuc() {
       : one(links).length === 1 ? '<a href="' + esc(one(links)[0]) + '" target="_blank" rel="noopener">Open Proposal</a>'
       : rows.map(function (r, i) { return links[i] ? '<div><strong>' + esc(pName(r)) + ':</strong> <a href="' + esc(links[i]) + '" target="_blank" rel="noopener">Open Proposal</a></div>' : ''; }).join('');
     var notesHtml = rows.map(function (r) {
-      var ns = nucNotes(r).split(/\s\|\s/).map(function (x) { return x.trim(); }).filter(String);
-      var an = appNotesBlock('nucleus', noteKeyNuc(r));
+      var ns = nucNoteLines(r);
+      var an = nucNotesFor(r);
       if (!ns.length && !an) return '';
       return (rows.length > 1 ? '<div class="small"><strong>' + esc(pName(r)) + '</strong></div>' : '') + an + ns.map(function (n) { return '<div>' + esc(n) + '</div>'; }).join('');
     }).join('');
@@ -988,7 +992,7 @@ function renderNuc() {
       '</summary><div class="pm-body">' +
       '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
       '<div class="pm-f"><span class="muted small">Date Signed</span><div>' + (perProd(rows, function (r) { return r.date_signed ? fmtDate(r.date_signed) : ''; }) || '<span class="muted">Not set</span>') + '</div></div>' +
-      '<div class="pm-f"><span class="muted small">Conversion</span><div>' + (perProd(rows, function (r) { return nucList(r.conversion).join(', '); }) || '<span class="muted">Not set</span>') + '</div></div>' +
+      '<div class="pm-f"><span class="muted small">Conversion</span><div>' + (perProd(rows, function (r) { return nucConv(r); }) || '<span class="muted">Not set</span>') + '</div></div>' +
       '<div class="pm-f"><span class="muted small">Proposal</span><div>' + linkHtml + '</div></div>' +
       '<div class="pm-f pm-notes"><span class="muted small">Notes</span><div>' + (notesHtml || '<span class="muted">None</span>') + '</div></div>' +
       '</div></details>';
