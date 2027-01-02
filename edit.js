@@ -66,6 +66,16 @@
     if (second && second === lead) return { bad: 'Nothing was saved. The ' + label + ' and the 2nd ' + label + ' are the same person.' };
     return { v: [lead, second].filter(Boolean).join(', ') };
   }
+  // State (Ronn 1/1/2027): chosen from the states checked for Trainings in the admin list, or from Other, which holds the rest. A state taken off the list still shows on its training.
+  function stateBox(attr, v) {
+    var all = st.states || [], name = function (c) { var x = all.filter(function (y) { return y.code === c; })[0]; return x ? x.name + ' (' + c + ')' : c; }, opt = function (c) { return '<option value="' + esc(c) + '"' + (c === v ? ' selected' : '') + '>' + esc(name(c)) + '</option>'; };
+    var on = all.filter(function (x) { return x.trainings || x.code === v; }).map(function (x) { return x.code; }), rest = all.filter(function (x) { return on.indexOf(x.code) < 0; }); if (v && on.indexOf(v) < 0) on.unshift(v);
+    return '<select ' + attr + ' data-s2st="1" aria-label="State">' + (v ? '' : '<option value="">Choose a State</option>') + on.map(opt).join('') + (rest.length ? '<option value="*">Other</option>' : '') + '</select>' +
+      '<div class="s2-st2" hidden><select data-s2st2="1" aria-label="Other State"><option value="">Choose the Other State</option>' + rest.map(function (x) { return opt(x.code); }).join('') + '</select><div class="muted small">Once this training is saved, the state is on the list for everyone.</div></div>' +
+      (all.length ? '' : '<div class="muted small">The list of states could not be read. Close this and press Reload to choose a state.</div>');
+  }
+  function stateVal(el) { if (!el) return ''; if (el.value !== '*') return el.value; var o = el.parentNode.querySelector('[data-s2st2]'); return o && o.value ? o.value : '*'; }   // '*' = Other, and no state chosen yet
+  var STATE_BAD = 'Nothing was saved. You chose Other: choose the state in the second list.';
   function portalBad(v) { return v && !/^\d{3,8}$/.test(v) ? 'Nothing was saved. The Portal Number is digits only, for example 8633.' : ''; }
   function needsApproval(t, f) { return f === 'end_date' || (f === 'start_date' && !once(t)); }
   var F_TRAINER = ['start_date', 'end_date', 'delivery', 'contact_name', 'contact_phone', 'contact_email', 'days_delivered', 'contact_phone2', 'data_received', 'data_review_completed'].concat(EVENTS);
@@ -116,6 +126,8 @@
         st.me.name = w.name || st.me.email; st.me.admin = w.admin === true; st.me.approver = w.approver === true;
         recs = (d.trainings || []).map(function (r) { return mapRec(r, st.waitRows, d.not_approved); });   // every other training stays the app's own row
         st.ok = true; st.msg = '';
+        if (!st.me.admin) return;   // only App Data Admins choose a State
+        return A().sb.rpc('app_states_list').then(function (r) { st.states = r.error ? [] : (r.data || []); }, function () { st.states = []; });
       });
     }).catch(function (e) { var m = String(e.message || e); st.ok = false; recs = []; st.quiet = /limited to Ronn|not allowed|not signed in|permission denied|Could not find the function|Not on the list/i.test(m); if (st.quiet) st.marks = {}; st.msg = st.quiet ? '' : m; })
       .then(function () { st.loading = false; if (st.ok) st.wasOk = true; swap(); if (A().render) A().render(); bar(); });
@@ -284,6 +296,7 @@
     var v = t[f]; if (PAIR[f] && !can) v = namesOf(v)[0] || '';
     if (!can) return '<div class="s2-ro">' + (esc(show(v, f)) || '<span class="muted">blank</span>') + '</div>';
     if (PAIR[f]) return pick('data-f="' + f + '"', namesOf(v)[0] || '', f === 'trainers' ? 'Unassigned' : 'Not set');
+    if (f === 'state') return stateBox('data-f="state"', v || '');
     if (f === 'delivery') { var ds = ['Remote', 'Onsite', 'Hybrid']; if (v && ds.indexOf(v) < 0) ds.unshift(v); return '<select data-f="delivery"><option value=""></option>' + ds.map(function (d) { return '<option' + (d === v ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>'; }
     if (f === 'data_conversion' || f === 'data_received') { var yn = f === 'data_conversion' ? ['Yes', 'No', 'Partial'] : ['Yes', 'No']; return '<select data-f="' + f + '"><option value="">Not set</option>' + yn.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'; }
     if (f === 'closed_by_agency') return '<label class="s2-check"><input type="checkbox" data-f="' + f + '"' + (v ? ' checked' : '') + '> Yes</label>';
@@ -323,6 +336,7 @@
     ov.querySelectorAll('.s2-form [data-f]').forEach(function (el) {
       var f = el.dataset.f; if (can.indexOf(f) < 0) return;
       var nv = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.hasAttribute('data-s2d') ? dateVal(el) : (el.value || '').trim(), ov0 = t[f];
+      if (f === 'state') { nv = stateVal(el); if (nv === '*') { bad = bad || STATE_BAD; return; } }
       if (PAIR[f]) { var e2 = ov.querySelector('[data-f2="' + f + '"]'), pr = pair(LABEL[f], nv, e2 ? e2.value : ''); if (pr.bad) { bad = bad || pr.bad; return; } nv = pr.v; ov0 = namesOf(ov0).join(', '); }
       if (f === 'portal_project' && nv !== String(ov0 == null ? '' : ov0)) bad = bad || portalBad(nv);
       var was = f === 'closed_by_agency' ? (ov0 ? 'true' : 'false') : (ov0 == null ? '' : String(ov0));
@@ -414,11 +428,11 @@
     var v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var pmStart = PEOPLE.some(function (p) { return p.name === 'Ronn Brigman'; }) ? 'Ronn Brigman' : (PEOPLE.some(function (p) { return p.name === me(); }) ? me() : '');
     var kinds = kindsHere(), kd = kinds.indexOf(v('s2cK')) >= 0 ? v('s2cK') : 'Free', K = KINDS[kd];
-    var keep = { a: v('s2cA'), s: v('s2cS'), p: v('s2cP') || 'RMS', t: v('s2cT'), t2: v('s2cT2'), pm2: v('s2cPM2'), pn: v('s2cPN'), d: v('s2cD'), pm: document.getElementById('s2cPM') ? v('s2cPM') : pmStart };
+    var keep = { a: v('s2cA'), s: stateVal(document.getElementById('s2cS')).replace('*', ''), p: v('s2cP') || 'RMS', t: v('s2cT'), t2: v('s2cT2'), pm2: v('s2cPM2'), pn: v('s2cPN'), d: v('s2cD'), pm: document.getElementById('s2cPM') ? v('s2cPM') : pmStart };
     open(head('Add Training') + '<p class="muted small">A new ' + (kinds.length > 1 ? '' : 'Free ') + 'training. App Data Admins only.</p><div class="s2-form">' +
       (kinds.length > 1 ? '<div class="s2-row"><label>Kind</label><div><select id="s2cK">' + kinds.map(function (k) { return '<option value="' + esc(k) + '"' + (k === kd ? ' selected' : '') + '>' + esc(KINDS[k].name) + '</option>'; }).join('') + '</select></div></div>' : '') +
       '<div class="s2-row"><label>Agency</label><div><input type="text" id="s2cA" value="' + esc(keep.a) + '"></div></div>' +
-      '<div class="s2-row"><label>State</label><div><input type="text" id="s2cS" maxlength="2" value="' + esc(keep.s) + '"></div></div>' +
+      '<div class="s2-row"><label>State</label><div>' + stateBox('id="s2cS"', keep.s) + '</div></div>' +
       (K.once ? '' : '<div class="s2-row"><label>Product</label><div><select id="s2cP">' + ['RMS', 'JMS', 'Classic QMS', 'CAD'].map(function (p) { return '<option' + (p === keep.p ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div></div>') +
       [['Trainer', 's2cT', keep.t, 'Unassigned'], ['2nd Trainer', 's2cT2', keep.t2, 'None'], ['PM', 's2cPM', keep.pm, 'Not set'], ['2nd PM', 's2cPM2', keep.pm2, 'None']].map(function (x) { return '<div class="s2-row"><label>' + x[0] + '</label><div>' + pick('id="' + x[1] + '"', x[2], x[3]) + '</div></div>'; }).join('') +
       '<div class="s2-row"><label>Portal Number</label><div><input type="text" inputmode="numeric" id="s2cPN" maxlength="8" value="' + esc(keep.pn) + '"><div class="muted small">Digits only. Leave it blank if there is no portal project.</div></div></div>' +
@@ -429,7 +443,8 @@
   }
   function create(force) {
     if (!datesReady()) return;
-    var g = function (id) { var e = document.getElementById(id); return e ? (e.value || '').trim() : ''; }, kd = g('s2cK') || 'Free', K = KINDS[kd], a = g('s2cA'), s = g('s2cS').toUpperCase(), p = K.product || g('s2cP'), d = K.once ? '' : dateVal(document.getElementById('s2cD')), tr = g('s2cT'), pm = g('s2cPM');
+    var g = function (id) { var e = document.getElementById(id); return e ? (e.value || '').trim() : ''; }, kd = g('s2cK') || 'Free', K = KINDS[kd], a = g('s2cA'), s = stateVal(document.getElementById('s2cS')), p = K.product || g('s2cP'), d = K.once ? '' : dateVal(document.getElementById('s2cD')), tr = g('s2cT'), pm = g('s2cPM');
+    if (s === '*') return say(STATE_BAD);
     if (!a || !s || !p) { say('A new training needs an Agency, a State and a Product.'); return; }
     var pt = pair('Trainer', tr, g('s2cT2')), pp = pair('PM', pm, g('s2cPM2')), pn = g('s2cPN'), no = pt.bad || pp.bad || portalBad(pn); if (no) return say(no); tr = pt.v; pm = pp.v;
     var m = recs.filter(function (t) { return t.category === kd && [t.agency, t.agency_std].some(function (x) { return String(x || '').trim().toLowerCase() === a.toLowerCase(); }) && t.state === s && t.product === p && !finished(t); })[0];
@@ -506,7 +521,7 @@
       '.s2-chip{font-weight:700}.s2-pend{background:#fef3c7;color:#92400e;border:1px solid #f59e0b}.s2-rej{background:#fee2e2;color:#991b1b;border:1px solid #ef4444}.s2-lock{background:var(--chip);color:var(--muted);border:1px dashed var(--line)}' +
       '#s2Bar.s2-imp-on{background:#fee2e2;border-bottom:3px solid #dc2626;color:#7f1d1d}:root[data-theme="dark"] #s2Bar.s2-imp-on{background:#450a0a;border-color:#f87171;color:#fecaca}.s2-imp-name{display:block;font-size:14px}.s2-imp{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}' +
       '.s2-flag{display:inline-block;color:#991b1b;font-weight:700}.s2-box{border:1px solid #f59e0b;border-radius:8px;padding:6px 8px;margin:4px 0;display:block}.s2-box.s2-no{border-color:#ef4444}' +
-      '.s2-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.s2-btn{white-space:nowrap}.s2-sheet{max-width:760px}' +
+      '.s2-st2{margin-top:6px}.s2-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:6px}.s2-btn{white-space:nowrap}.s2-sheet{max-width:760px}' +
       '.s2-row{display:grid;grid-template-columns:minmax(110px,32%) 1fr;gap:8px;padding:7px 0;border-top:1px solid var(--line);align-items:start}.s2-row label{font-weight:600;font-size:14px;padding-top:6px}' +
       '.s2-row.s2-can{background:#fef9c3;border-left:4px solid #ca8a04;padding-left:8px;padding-right:6px}:root[data-theme="dark"] .s2-row.s2-can{background:#3f3a12;border-left-color:#facc15}.s2-row.s2-cannot label{font-weight:400;color:var(--muted,#64748b)}.s2-waits{display:inline-block;font-size:11px;font-weight:700;background:#c2410c;color:#fff;border-radius:999px;padding:1px 7px;margin-left:4px;white-space:nowrap}.s2-key{display:inline-block;background:#fef9c3;border-left:4px solid #ca8a04;padding:1px 8px;font-weight:600;color:#111}' +
       '.s2-row input[type=text],.s2-row input[type=date],.s2-row select{width:100%;box-sizing:border-box;font-size:16px;padding:6px}.s2-ro{padding-top:6px;overflow-wrap:anywhere}.s2-check{display:inline-flex;gap:6px;align-items:center;padding-top:6px}' +
@@ -520,6 +535,7 @@
     document.addEventListener('change', function (e) {
       var el = e.target; if (!el || !el.hasAttribute) return;
       if (el.hasAttribute('data-s2pick')) { var box = el.closest('.s2-date').querySelector('[data-s2d]'); if (el.value) { box.value = us(el.value); box.removeAttribute('data-guess'); dnote(box, ''); } }
+      else if (el.hasAttribute('data-s2st')) { var so = el.parentNode.querySelector('.s2-st2'); so.hidden = el.value !== '*'; if (so.hidden) so.querySelector('select').value = ''; }
       else if (el.id === 's2cK') createForm(null, true);   // another kind: the same form with that kind's fields; what was typed stays
       else if (el.hasAttribute('data-s2d')) { el.removeAttribute('data-guess'); settleDate(el); }
     });
