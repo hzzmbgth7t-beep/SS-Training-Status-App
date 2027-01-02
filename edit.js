@@ -42,9 +42,9 @@
     end_date: 'Completion Date', date_assigned: 'Date Assigned', days_delivered: 'Days Delivered', contact_name: 'Agency Contact', contact_phone: 'Contact Phone',
     contact_email: 'Contact Email', closed_by_agency: 'Closed by Agency', closed_date: 'Closed Date', request_date: 'Request Date', requested_by: 'Requested By',
     requester_email: 'Requester Email', evidence_source: 'Evidence Source', kind: 'Kind', kickoff_date: 'Kickoff Meeting', admin_training_date: 'Admin Training', user_training_date: 'User Training', go_live_date: 'Go Live', date_signed: 'Date Signed',
-    data_conversion: 'Data Conversion', data_received: 'Data Received', data_review_completed: 'Data Review Completed', nucleus_modules: 'Nucleus Modules Bought', contact_phone2: 'Second Phone', proposal_link: 'Proposal Link', status_set: 'Status Set by Hand', trainer_emails: 'Trainer Sign-In Email', pm_emails: 'PM Sign-In Email' };
+    data_conversion: 'Data Conversion', data_received: 'Data Received', data_review_completed: 'Data Review Completed', nucleus_modules: 'Nucleus Modules Bought', contact_phone2: 'Second Phone', proposal_link: 'Proposal Link', portal_project: 'Portal Number', status_set: 'Status Set by Hand', trainer_emails: 'Trainer Sign-In Email', pm_emails: 'PM Sign-In Email' };
   var ORDER = ['agency', 'state', 'product', 'module', 'trainers', 'pm', 'delivery', 'start_date', 'end_date', 'date_assigned', 'days_delivered', 'contact_name',
-    'contact_phone', 'contact_email', 'closed_by_agency', 'closed_date', 'request_date', 'requested_by', 'requester_email', 'evidence_source'];
+    'contact_phone', 'contact_email', 'closed_by_agency', 'closed_date', 'request_date', 'requested_by', 'requester_email', 'portal_project', 'evidence_source'];
   // The kinds of training. QMS, STING and Animal Services have four event dates that apply at once (Ronn 1/1/2027); their start date is worked out. Paid works like Free.
   var EVENTS = ['kickoff_date', 'admin_training_date', 'user_training_date', 'go_live_date'];
   var KINDS = { 'Free': { name: 'Free' }, 'Paid': { name: 'Paid' }, 'Nucleus QMS Upgrade': { name: 'Nucleus QMS and Agency Operations', product: 'QMS', once: true }, 'STING Upgrade': { name: 'Nucleus STING', product: 'STING', once: true },
@@ -54,12 +54,23 @@
   function kindsHere() { var h = {}; recs.forEach(function (t) { h[t.category] = 1; }); return KIND_ORDER.filter(function (k) { return k === 'Free' || h[k]; }); }   // Free, and every kind that has moved
   function kindTitle(t) { var k = KINDS[t.category]; return k && k.once ? k.name : t.category + ' ' + t.product; }
   var ORDER_ONCE = ['agency', 'state', 'product', 'nucleus_modules', 'trainers', 'pm', 'delivery', 'date_signed', 'date_assigned', 'kickoff_date', 'admin_training_date', 'user_training_date', 'go_live_date', 'end_date', 'data_conversion', 'data_received', 'data_review_completed',
-    'days_delivered', 'contact_name', 'contact_phone', 'contact_phone2', 'contact_email', 'proposal_link', 'closed_by_agency', 'closed_date'];
+    'days_delivered', 'contact_name', 'contact_phone', 'contact_phone2', 'contact_email', 'portal_project', 'proposal_link', 'closed_by_agency', 'closed_date'];
   function orderFor(t) { if (once(t)) return ORDER_ONCE; if (t.category !== 'Paid') return ORDER; var o = ORDER.slice(); o.splice(o.indexOf('contact_phone') + 1, 0, 'contact_phone2'); return o.concat(['date_signed', 'proposal_link']); }
+  // Lead and 2nd (Ronn 1/2/2027): a record holds the names in order, the lead first. On a form each has its own list.
+  var PAIR = { trainers: '2nd Trainer', pm: '2nd PM' };
+  function namesOf(v) { return String(v || '').split(/[,;&]/).map(function (x) { return x.trim(); }).filter(String); }
+  function pick(attr, v, blank) { var names = PEOPLE.map(function (p) { return p.name; }); if (v && names.indexOf(v) < 0) names.unshift(v);
+    return '<select ' + attr + '><option value="">' + blank + '</option>' + names.map(function (n) { return '<option' + (n === v ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+  function pair(label, lead, second) {   // the two lists as one value, or a message when they cannot be right
+    if (second && !lead) return { bad: 'Nothing was saved. Choose the ' + label + ' first, then the 2nd ' + label + '.' };
+    if (second && second === lead) return { bad: 'Nothing was saved. The ' + label + ' and the 2nd ' + label + ' are the same person.' };
+    return { v: [lead, second].filter(Boolean).join(', ') };
+  }
+  function portalBad(v) { return v && !/^\d{3,8}$/.test(v) ? 'Nothing was saved. The Portal Number is digits only, for example 8633.' : ''; }
   function needsApproval(t, f) { return f === 'end_date' || (f === 'start_date' && !once(t)); }
   var F_TRAINER = ['start_date', 'end_date', 'delivery', 'contact_name', 'contact_phone', 'contact_email', 'days_delivered', 'contact_phone2', 'data_received', 'data_review_completed'].concat(EVENTS);
   var F_PM = F_TRAINER.concat(['trainers', 'closed_by_agency', 'closed_date', 'date_assigned', 'data_conversion']);
-  var F_ADMIN = F_PM.concat(['pm', 'agency', 'state', 'product', 'module', 'request_date', 'requested_by', 'requester_email', 'evidence_source', 'date_signed', 'nucleus_modules', 'proposal_link']);
+  var F_ADMIN = F_PM.concat(['pm', 'agency', 'state', 'product', 'module', 'request_date', 'requested_by', 'requester_email', 'evidence_source', 'date_signed', 'nucleus_modules', 'proposal_link', 'portal_project']);
   var DATES = ['start_date', 'end_date', 'date_assigned', 'closed_date', 'request_date', 'date_signed', 'data_review_completed'].concat(EVENTS);
 
   // ---- the app-kept records, read through the door ----
@@ -270,10 +281,9 @@
   function dateVal(el) { var p = el ? parseDate(el.value, today()) : {}; return p.iso || ''; }
 
   function input(t, f, can) {
-    var v = t[f];
+    var v = t[f]; if (PAIR[f] && !can) v = namesOf(v)[0] || '';
     if (!can) return '<div class="s2-ro">' + (esc(show(v, f)) || '<span class="muted">blank</span>') + '</div>';
-    if (f === 'trainers' || f === 'pm') { var names = PEOPLE.map(function (p) { return p.name; }); if (v && names.indexOf(v) < 0) names.unshift(v);
-      return '<select data-f="' + f + '"><option value="">' + (f === 'trainers' ? 'Unassigned' : 'Not set') + '</option>' + names.map(function (n) { return '<option' + (n === v ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join('') + '</select>'; }
+    if (PAIR[f]) return pick('data-f="' + f + '"', namesOf(v)[0] || '', f === 'trainers' ? 'Unassigned' : 'Not set');
     if (f === 'delivery') { var ds = ['Remote', 'Onsite', 'Hybrid']; if (v && ds.indexOf(v) < 0) ds.unshift(v); return '<select data-f="delivery"><option value=""></option>' + ds.map(function (d) { return '<option' + (d === v ? ' selected' : '') + '>' + esc(d) + '</option>'; }).join('') + '</select>'; }
     if (f === 'data_conversion' || f === 'data_received') { var yn = f === 'data_conversion' ? ['Yes', 'No', 'Partial'] : ['Yes', 'No']; return '<select data-f="' + f + '"><option value="">Not set</option>' + yn.map(function (x) { return '<option' + (x === v ? ' selected' : '') + '>' + x + '</option>'; }).join('') + '</select>'; }
     if (f === 'closed_by_agency') return '<label class="s2-check"><input type="checkbox" data-f="' + f + '"' + (v ? ' checked' : '') + '> Yes</label>';
@@ -286,10 +296,14 @@
       var note = '';
       if (needsApproval(t, f) && can.indexOf(f) >= 0) note = actor().approver ? 'Your own change counts as approved.' : 'A change here shows as Pending Approval until Ronn approves it.';
       var pf = pend(t, f); if (pf) note = 'Pending Approval, entered by ' + pf.by + '. Last approved: ' + (pf.approved ? fmt(pf.approved) : 'none') + '.';
-      if ((f === 'trainers' || f === 'pm') && l === 'admin') { var p = PEOPLE.filter(function (x) { return x.name === t[f]; })[0]; note = 'Sign-in email: ' + (p && p.email ? p.email : 'none') + ' (shown to App Data Admins only)'; }
+      var mail = function (n) { var p = PEOPLE.filter(function (x) { return x.name === n; })[0]; return 'Sign-in email: ' + (p && p.email ? p.email : 'none') + ' (shown to App Data Admins only)'; }, two = namesOf(t[f]);
+      if (PAIR[f] && l === 'admin') note = mail(two[0]);
+      if (f === 'portal_project') note = 'Digits only. Products with the same number are shown as sharing that portal project.';
       if (f === 'kickoff_date') note = 'The start date is worked out from the first of these four dates.';
       var canF = can.indexOf(f) >= 0, needs = canF && needsApproval(t, f) && !actor().approver;
-      return '<div class="s2-row' + (canF ? ' s2-can' : ' s2-cannot') + '"><label>' + LABEL[f] + (needs ? ' <span class="s2-waits">Needs Approval</span>' : '') + '</label><div>' + input(t, f, canF) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>';
+      return '<div class="s2-row' + (canF ? ' s2-can' : ' s2-cannot') + '"><label>' + LABEL[f] + (needs ? ' <span class="s2-waits">Needs Approval</span>' : '') + '</label><div>' + input(t, f, canF) + (note ? '<div class="muted small">' + esc(note) + '</div>' : '') + '</div></div>' + (!PAIR[f] ? '' :
+        '<div class="s2-row' + (canF ? ' s2-can' : ' s2-cannot') + '"><label>' + PAIR[f] + '</label><div>' + (canF ? pick('data-f2="' + f + '"', two.slice(1).join(', '), 'None') : '<div class="s2-ro">' + (esc(two.slice(1).join(', ')) || '<span class="muted">none</span>') + '</div>') +
+        (l === 'admin' && two[1] ? '<div class="muted small">' + esc(mail(two[1])) + '</div>' : '') + '</div></div>');
     }).join('');
     var stt = '<div class="s2-status"><strong>Status:</strong> ' + statusHtml(t) + '<div class="s2-actions">';
     if (l === 'trainer') stt += '<span class="muted small">Only the PM or an App Data Admin can set On Hold or Cancelled. A Completion Date you enter changes the status once Ronn approves it.</span>';
@@ -305,14 +319,17 @@
   }
   function save(t) {
     if (!datesReady()) return;
-    var can = fieldsFor(level(t), t), ch = {}, n = 0;
+    var can = fieldsFor(level(t), t), ch = {}, n = 0, bad = '';
     ov.querySelectorAll('.s2-form [data-f]').forEach(function (el) {
       var f = el.dataset.f; if (can.indexOf(f) < 0) return;
       var nv = el.type === 'checkbox' ? (el.checked ? 'true' : 'false') : el.hasAttribute('data-s2d') ? dateVal(el) : (el.value || '').trim(), ov0 = t[f];
+      if (PAIR[f]) { var e2 = ov.querySelector('[data-f2="' + f + '"]'), pr = pair(LABEL[f], nv, e2 ? e2.value : ''); if (pr.bad) { bad = bad || pr.bad; return; } nv = pr.v; ov0 = namesOf(ov0).join(', '); }
+      if (f === 'portal_project' && nv !== String(ov0 == null ? '' : ov0)) bad = bad || portalBad(nv);
       var was = f === 'closed_by_agency' ? (ov0 ? 'true' : 'false') : (ov0 == null ? '' : String(ov0));
       if (was === nv) return;
       ch[f] = nv; n++;
     });
+    if (bad) return say(bad);
     if (!n) { close(); return toast('Nothing was changed.'); }
     send('edit', { training_id: t.training_id, changes: ch, version: t.row_version }, function (d) {
       var c = (d && d.changed) || 0, np = (d && d.pending) || 0;
@@ -397,14 +414,14 @@
     var v = function (id) { var e = document.getElementById(id); return e ? e.value : ''; };
     var pmStart = PEOPLE.some(function (p) { return p.name === 'Ronn Brigman'; }) ? 'Ronn Brigman' : (PEOPLE.some(function (p) { return p.name === me(); }) ? me() : '');
     var kinds = kindsHere(), kd = kinds.indexOf(v('s2cK')) >= 0 ? v('s2cK') : 'Free', K = KINDS[kd];
-    var keep = { a: v('s2cA'), s: v('s2cS'), p: v('s2cP') || 'RMS', t: v('s2cT'), d: v('s2cD'), pm: document.getElementById('s2cPM') ? v('s2cPM') : pmStart };
+    var keep = { a: v('s2cA'), s: v('s2cS'), p: v('s2cP') || 'RMS', t: v('s2cT'), t2: v('s2cT2'), pm2: v('s2cPM2'), pn: v('s2cPN'), d: v('s2cD'), pm: document.getElementById('s2cPM') ? v('s2cPM') : pmStart };
     open(head('Add Training') + '<p class="muted small">A new ' + (kinds.length > 1 ? '' : 'Free ') + 'training. App Data Admins only.</p><div class="s2-form">' +
       (kinds.length > 1 ? '<div class="s2-row"><label>Kind</label><div><select id="s2cK">' + kinds.map(function (k) { return '<option value="' + esc(k) + '"' + (k === kd ? ' selected' : '') + '>' + esc(KINDS[k].name) + '</option>'; }).join('') + '</select></div></div>' : '') +
       '<div class="s2-row"><label>Agency</label><div><input type="text" id="s2cA" value="' + esc(keep.a) + '"></div></div>' +
       '<div class="s2-row"><label>State</label><div><input type="text" id="s2cS" maxlength="2" value="' + esc(keep.s) + '"></div></div>' +
       (K.once ? '' : '<div class="s2-row"><label>Product</label><div><select id="s2cP">' + ['RMS', 'JMS', 'Classic QMS', 'CAD'].map(function (p) { return '<option' + (p === keep.p ? ' selected' : '') + '>' + p + '</option>'; }).join('') + '</select></div></div>') +
-      '<div class="s2-row"><label>Trainer</label><div><select id="s2cT"><option value="">Unassigned</option>' + PEOPLE.map(function (p) { return '<option' + (p.name === keep.t ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
-      '<div class="s2-row"><label>PM</label><div><select id="s2cPM"><option value="">Not set</option>' + PEOPLE.map(function (p) { return '<option' + (p.name === keep.pm ? ' selected' : '') + '>' + esc(p.name) + '</option>'; }).join('') + '</select></div></div>' +
+      [['Trainer', 's2cT', keep.t, 'Unassigned'], ['2nd Trainer', 's2cT2', keep.t2, 'None'], ['PM', 's2cPM', keep.pm, 'Not set'], ['2nd PM', 's2cPM2', keep.pm2, 'None']].map(function (x) { return '<div class="s2-row"><label>' + x[0] + '</label><div>' + pick('id="' + x[1] + '"', x[2], x[3]) + '</div></div>'; }).join('') +
+      '<div class="s2-row"><label>Portal Number</label><div><input type="text" inputmode="numeric" id="s2cPN" maxlength="8" value="' + esc(keep.pn) + '"><div class="muted small">Digits only. Leave it blank if there is no portal project.</div></div></div>' +
       (K.once ? ['date_signed'].concat(EVENTS).map(function (f) { return '<div class="s2-row"><label>' + LABEL[f] + '</label><div>' + dateBox('id="s2c_' + f + '"', v('s2c_' + f), LABEL[f]) + (f === 'kickoff_date' ? '<div class="muted small">These four dates are saved at once. The start date is worked out from the first one.</div>' : '') + '</div></div>'; }).join('') + '</div>' :
       '<div class="s2-row"><label>Start Date</label><div>' + dateBox('id="s2cD"', keep.d, 'Start Date') + '<div class="muted small">' + (st.me.approver ? 'Your own date counts as approved.' : 'Shows as Pending Approval until Ronn approves it.') + '</div></div></div></div>') +
       (match ? '<div class="s2-box s2-no"><strong>An open record already exists for this agency, state, product and kind:</strong><br>' + esc(match.agency) + ' (' + esc(match.state) + ') ' + esc(kindTitle(match)) + ', ' + esc(match.training_id) + ', status ' + esc(match.status) + '.<br>Create a second one only if it really is a separate training.</div>' : '') +
@@ -414,9 +431,10 @@
     if (!datesReady()) return;
     var g = function (id) { var e = document.getElementById(id); return e ? (e.value || '').trim() : ''; }, kd = g('s2cK') || 'Free', K = KINDS[kd], a = g('s2cA'), s = g('s2cS').toUpperCase(), p = K.product || g('s2cP'), d = K.once ? '' : dateVal(document.getElementById('s2cD')), tr = g('s2cT'), pm = g('s2cPM');
     if (!a || !s || !p) { say('A new training needs an Agency, a State and a Product.'); return; }
+    var pt = pair('Trainer', tr, g('s2cT2')), pp = pair('PM', pm, g('s2cPM2')), pn = g('s2cPN'), no = pt.bad || pp.bad || portalBad(pn); if (no) return say(no); tr = pt.v; pm = pp.v;
     var m = recs.filter(function (t) { return t.category === kd && [t.agency, t.agency_std].some(function (x) { return String(x || '').trim().toLowerCase() === a.toLowerCase(); }) && t.state === s && t.product === p && !finished(t); })[0];
     if (m && !force) { ov.setAttribute('data-dirty', '1'); return createForm(m); }
-    var f = { agency: a, state: s, product: p }; if (kd !== 'Free') f.kind = kd; if (K.once) ['date_signed'].concat(EVENTS).forEach(function (x) { var y = dateVal(document.getElementById('s2c_' + x)); if (y) f[x] = y; }); if (tr) f.trainers = tr; if (pm) f.pm = pm; if (d) f.start_date = d;
+    var f = { agency: a, state: s, product: p }; if (kd !== 'Free') f.kind = kd; if (K.once) ['date_signed'].concat(EVENTS).forEach(function (x) { var y = dateVal(document.getElementById('s2c_' + x)); if (y) f[x] = y; }); if (tr) f.trainers = tr; if (pm) f.pm = pm; if (pn) f.portal_project = pn; if (d) f.start_date = d;
     send('create', { fields: f }, function (id) { var t = find(id); return 'Added ' + id + (t && t.pending.start_date ? '. Its Start Date waits for Ronn\u2019s approval.' : '.'); });
   }
   var toastT;
@@ -525,6 +543,6 @@
   // The app calls S2.start() each time its own data is loaded (signed in), and S2.refreshBar() when Impersonate (formerly View As) turns on or off.
   function refresh() { swap(); if (A().render) A().render(); bar(); if (!viewAs() && st.wasOk && !st.ok && !st.loading) load(); }
   window.S2dates = { parse: parseDate };   // for the tests
-  window.S2 = { mark: mark, records: function () { return recs; }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, summaryChips: summaryChips, waiting: waiting, start: function () { return load(); }, refreshBar: refresh };
+  window.S2 = { toast: toast, mark: mark, records: function () { return recs; }, dateHtml: dateHtml, statusHtml: statusHtml, extras: extras, summaryChips: summaryChips, waiting: waiting, start: function () { return load(); }, refreshBar: refresh };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
 })();

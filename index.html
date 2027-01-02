@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="SS Training">
-<link rel="stylesheet" href="styles.css?v=2027-01-02a">
+<link rel="stylesheet" href="styles.css?v=2027-01-02b">
 <style>
 .overlay{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);overflow:auto;padding:16px}
 .sheet{max-width:860px;margin:0 auto;padding:14px}
@@ -590,9 +590,9 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <a class="guide-link guide-top primary-link" href="guide.html" target="_blank" rel="noopener">Open the User Guide (with pictures)</a>
 
   <details class="card nuc-help" id="helpAbout"><summary>About</summary><div class="help-body">
-    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2027-01-02 09:50 ET</p>
+    <p><strong>Version:</strong> <span id="appVersion"></span> &middot; built 2027-01-02 12:03 ET</p>
     <p><a class="ver-link" href="https://hzzmbgth7t-beep.github.io/SS-Training-Status-App/">Open this version of the app</a> (use it if your phone or browser still shows an older one).</p>
-    <p><strong>What changed:</strong> Paid, Nucleus QMS and Agency Operations, STING and Animal Services trainings are now kept in the app, like Free. Trainers enter their own dates here instead of on the sheet. Nucleus dates are saved at once; a Completion Date waits for Ronn.</p>
+    <p><strong>What changed:</strong> A project can show a 2nd PM and a 2nd Trainer, each on its own line. A card names the other products that share its portal project; tap one to open it.</p>
     <p>Free, Paid, Nucleus QMS and Agency Operations, STING and Animal Services trainings are kept in the app; the rest comes from the Training Status master sheet. If something you cannot edit is wrong, tell Ronn.</p>
   </div></details>
 
@@ -651,6 +651,7 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 
   <details class="card nuc-help"><summary>What's New</summary><div class="help-body">
     <ul class="whats-new">
+      <li><strong>2027-01-02b</strong> &middot; 2027-01-02 12:03 ET &mdash; A project can show a 2nd PM and a 2nd Trainer, each on its own line. A card names the other products that share its portal project; tap one to open it. App Data Admins enter the Portal Number, the 2nd PM and the 2nd Trainer on Edit and Add Training.</li>
       <li><strong>2027-01-02a</strong> &middot; 2027-01-02 09:50 ET &mdash; Paid, Nucleus QMS and Agency Operations, STING and Animal Services trainings are now kept in the app, like Free. Trainers enter their own dates here instead of on the sheet. Nucleus dates are saved at once; a Completion Date waits for Ronn. Nucleus Projects shows those changes too. Add Training asks for the kind of training first.</li>
       <li><strong>2027-01-01b</strong> &middot; 2027-01-01 13:29 ET &mdash; Made ready: trainers edit their own Free trainings (Delivery, Start Date, Completion Date, Days Delivered, agency contact) and add contact attempts. Dates wait for Ronn; until he approves, everyone sees Pending Approval and who entered the date. It opens when Ronn turns it on.</li>
       <li><strong>2027-01-01a</strong> &middot; 2027-01-01 07:16 ET &mdash; Free training edit screens (Ronn only during the pilot): a date can be typed as 1/12, and the app fills in the year closest to today and shows the full date before you save; History reads &ldquo;Jan 13, 2026 (changed from Jan 12, 2026)&rdquo;; a long email address no longer runs off the edge on a small phone.</li>
@@ -683,6 +684,8 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
   <details class="card"><summary>Quick Reference</summary><div class="help-body">
     <ul class="qref">
       <li><strong>Trainings:</strong> one card per product; tap a card for its notes. Products Shown picks which products appear.</li>
+      <li><strong>Shares Portal ... With</strong> (on a card): the other products in the same portal project; tap one to open its card.</li>
+      <li><strong>2nd PM / 2nd Trainer:</strong> the second person on a project; the PM and Trainer named first are the lead. App Data Admins set them on Edit.</li>
       <li><strong>Search and Sort:</strong> tap the bar for filters, Layout and Sort; Reset returns to your defaults.</li>
       <li><strong>My Projects / Other Projects:</strong> if you are a trainer, your projects are on top and Other Projects is below, closed; tap it to open. Show All Projects gives one list; Show My Projects splits it again.</li>
       <li><strong>Project Notes:</strong> at the top of a card's notes; Add Notes if you are its trainer or PM. Plain text, 1,000 characters. No Passwords. No Sensitive Information. Absolutely No CJIS Data.</li>
@@ -719,8 +722,8 @@ a.menu-item{display:block;text-decoration:none;color:inherit}a.link{display:bloc
 </main>
 
 <p id="fatal" class="fatal" hidden></p>
-<script src="edit.js?v=2027-01-02a"></script>
-<script src="app.js?v=2027-01-02a"></script>
+<script src="edit.js?v=2027-01-02b"></script>
+<script src="app.js?v=2027-01-02b"></script>
 
 <script>(function(){var s=document.querySelector('script[src*="app"][src*="v="]');var m=s?String(s.getAttribute("src")).match(/[?&]v=([^&]+)/):null;var v=m?m[1]:"";document.querySelectorAll("a.guide-link").forEach(function(a){a.href="guide.html"+(v?"?v="+v:"");});document.querySelectorAll("a.ver-link").forEach(function(a){a.href=a.href.split("?")[0]+(v?"?v="+v:"");});})();</script>
 </body>

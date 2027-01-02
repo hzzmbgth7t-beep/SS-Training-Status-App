@@ -228,7 +228,24 @@
 
   // ---------- filters ----------
   var F = ['fDate', 'fFrom', 'fTo', 'fState', 'fTrainer', 'fCategory', 'fProduct', 'fStatus', 'fPM', 'fSearch', 'fSort', 'fSortDir'];
-function pmList(t) { return String(t.pm || '').split(/[,;\/]| and /i).map(function (s) { return s.trim(); }).filter(String); }
+function nameList(v) { return String(v || '').split(/[,;&\/]| and /i).map(function (s) { return s.trim(); }).filter(String); }
+function pmList(t) { return nameList(t.pm); }
+// A project may have a lead and a 2nd PM, and a lead and a 2nd trainer; the first name is the lead (Ronn 1/2/2027; replaces "never a co-PM" of 12/8). Each on its own line.
+function nth(i) { return i === 0 ? '' : i === 1 ? '2nd ' : i === 2 ? '3rd ' : (i + 1) + 'th '; }
+function whoLines(label, v, none) {
+  var n = nameList(v); if (!n.length) return none ? '<span class="nuc-line"><strong>' + label + ':</strong> ' + none + '</span>' : '';
+  return n.map(function (x, i) { return '<span class="nuc-line"><strong>' + nth(i) + label + ':</strong> ' + esc(x) + '</span>'; }).join('');
+}
+// Products that share one portal project are separate records, linked by the number (Ronn 1/2/2027). Worked out from the number each time; nothing is stored twice.
+function prodShown(t) { return { rms: 'Nucleus RMS', qms: 'Nucleus QMS and Agency Operations', sting: 'Nucleus STING', animal: 'Nucleus Animal Services' }[trainKind(t)] || [t.category, t.product].filter(String).join(' '); }
+function portalNo(t) { var p = String(t.portal_project || '').trim(); return /^\d+$/.test(p) ? p : ''; }
+function shareLine(t) {
+  var p = portalNo(t); if (!p) return '';
+  var o = state.trainings.filter(function (x) { return x.training_id !== t.training_id && portalNo(x) === p; }); if (!o.length) return '';
+  return '<span class="nuc-line"><strong>Shares Portal ' + esc(p) + ' With:</strong> ' + o.map(function (x) {
+    var ag = String(x.agency_std || x.agency || ''), same = ag.toLowerCase() === String(t.agency_std || t.agency || '').toLowerCase();
+    return '<button type="button" class="ghost small" data-jump="' + escAttr(x.training_id) + '">' + esc((same ? '' : ag + ' - ') + prodShown(x)) + '</button>'; }).join(' ') + '</span>';
+}
   function fillSelect(id, label, values) {
     var el = $(id), cur = el.value;
     el.innerHTML = '<option value="">All ' + esc(label) + '</option>' +
@@ -422,14 +439,14 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
           else if (/^y(es)?$/i.test(String(t.portal_project).trim())) links.push('<span class="muted">In portal</span>');
           else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
           var line = function (label, v) { return v ? '<span class="nuc-line"><strong>' + label + ':</strong> ' + v + '</span>' : ''; };
-          return '<div class="t-item"><div class="t-item-rows"><span class="nuc-lines">' +
+          return '<div class="t-item" data-tid="' + escAttr(t.training_id) + '"><div class="t-item-rows"><span class="nuc-lines">' +
             line('Date', (window.S2 && S2.dateHtml(t)) || (fmtRange(t) + (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : ''))) +
             line('Category', t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '') +
             line('Product', esc(t.product)) +
-            line('Trainer', t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') +
+            whoLines('Trainer', t.trainers, '<span class="warn">Unassigned</span>') +
             line('Status', (window.S2 && S2.statusHtml(t)) || esc(t.status)) +
-            line('PM', esc(t.pm)) +
-            line('Delivery', esc(t.delivery)) + (window.S2 ? S2.extras(t, 'agency') : '') +
+            whoLines('PM', t.pm) +
+            line('Delivery', esc(t.delivery)) + shareLine(t) + (window.S2 ? S2.extras(t, 'agency') : '') +
             '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span>' +
             '</span></div><div class="t-item-notes t-notes-closed"><button type="button" class="ghost small t-notes-toggle" data-n="' + noteCount(t) + '">\u25B8 Project Notes (' + noteCount(t) + ')</button>' + notesBox(t) + '</div></div>';
         }).join('') + '</details>';
@@ -446,13 +463,13 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
         else if (t.portal_project) links.push('<span class="muted">Portal: ' + esc(t.portal_project) + '</span>');
         var what = t.category ? esc(t.category) : esc(t.product || ''); // title names the training once; the product is not repeated (Ronn 12/13)
         var nx = trainNextEvent(t, today);
-        return '<details class="agency card t-card"><summary>' +
+        return '<details class="agency card t-card" data-tid="' + escAttr(t.training_id) + '"><summary>' +
           '<span class="agency-name">' + esc(n) + (what ? ' <span class="nuc-pg">– ' + what + '</span>' : '') + '</span>' +
           '<span class="chip">' + esc(t.status || 'No status') + '</span>' +
           '<span class="nuc-lines"><span class="nuc-line"><strong>Next:</strong> ' + (nx ? esc(nx.label) + ' ' + esc(fmtDate(nx.d)) + (nx.end !== nx.d ? ' to ' + esc(fmtDate(nx.end)) : '') + (nx.d <= today ? ' <span class="chip badge-now">Now</span>' : '') : '<span class="muted">No upcoming date</span>') + (window.S2 ? S2.mark(t) : '') + '</span>' +
-          '<span class="nuc-line"><strong>PM:</strong> ' + esc(t.pm || 'not set') + '</span>' +
-          '<span class="nuc-line"><strong>Trainer:</strong> ' + (t.trainers ? esc(t.trainers) : '<span class="warn">Unassigned</span>') + '</span>' +
-          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') + (window.S2 ? S2.extras(t, 'product') : '') +
+          whoLines('PM', t.pm, 'not set') +
+          whoLines('Trainer', t.trainers, '<span class="warn">Unassigned</span>') +
+          (t.delivery ? '<span class="nuc-line"><strong>Delivery:</strong> ' + esc(t.delivery) + '</span>' : '') + shareLine(t) + (window.S2 ? S2.extras(t, 'product') : '') +
           '<span class="nuc-line small">' + links.join(' · ') + (links.length ? ' · ' : '') + '<span class="muted">' + esc(t.training_id) + '</span></span></span>' +
           '</summary><div class="pm-body">' + notesBox(t) + '</div></details>';
       }).join('');
@@ -460,6 +477,25 @@ if (v.pm && !pmList(t).some(function (n) { return lc(n) === lc(v.pm); })) return
   }
   $('expandAll').addEventListener('click', function () { document.querySelectorAll('details.agency').forEach(function (d) { d.open = true; }); });
   $('collapseAll').addEventListener('click', function () { document.querySelectorAll('details.agency').forEach(function (d) { d.open = false; }); });
+
+// Tap a product on the Shares Portal line: its own record opens. If the page's filters hide it, they are reset first, and the person is told.
+function jumpTo(id) {
+  var t = state.trainings.filter(function (x) { return x.training_id === id; })[0]; if (!t) return;
+  var kind = trainKind(t), view = isDone(t) ? 'completed' : (kind === 'free' || kind === 'paid') ? 'classic' : 'trainings', said = '';
+  var card = function () { return Array.prototype.filter.call(document.querySelectorAll('#agencyList [data-tid]'), function (e) { return e.dataset.tid === id; })[0]; };
+  if (state.view !== view) { var tab = document.querySelector('.tab[data-view="' + view + '"]'); if (tab) tab.click(); said = 'This one is on the ' + PAGE_NAMES[view] + ' page.'; }
+  var box = view === 'classic' ? null : document.querySelector('#incBox input[data-kind="' + kind + '"]');
+  if (!card() && box && !box.checked) { box.checked = true; incSave(); render(); said = prodShown(t) + ' was added to Products Shown.'; }
+  if (!card()) { $('clearFilters').click(); said = 'The filters were reset to show this one.'; }
+  var el = card(); if (!el) return;
+  for (var p = el; p && p.id !== 'agencyList'; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true;
+  el.scrollIntoView({ block: 'center' }); el.style.outline = '3px solid #2563eb'; setTimeout(function () { el.style.outline = ''; }, 2500);
+  if (said && window.S2 && S2.toast) S2.toast(said);
+}
+document.addEventListener('click', function (e) {
+  var b = e.target.closest ? e.target.closest('[data-jump]') : null; if (!b) return;
+  e.preventDefault(); e.stopPropagation(); jumpTo(b.dataset.jump);
+}, true);
 
 // Trainers page: one collapsible card per trainer (Ronn 11/15).
 function renderTrainers() {
@@ -503,7 +539,8 @@ return '<li><div class="line1"><strong>' + esc(t.agency_std || t.agency) + '</st
 (inProgress(t, today) ? ' <span class="chip badge-now">Now</span>' : '') + '</span></div>' +
 '<div class="line2">' + [t.category ? '<span class="chip cat ' + catClass(t.category) + '">' + esc(t.category) + '</span>' : '',
 esc(t.product), esc(t.state), esc(t.delivery), esc(t.status)].filter(String).join(' · ') + '</div>' +
-(r.unassigned && t.pm ? '<div class="line2 small">PM: ' + esc(t.pm) + '</div>' : '') + '</li>';
+((t.trainer_list || []).length > 1 ? '<div class="line2 small">' + whoLines('Trainer', (t.trainer_list || []).join(', ')) + '</div>' : '') +
+(r.unassigned && t.pm ? '<div class="line2 small">' + whoLines('PM', t.pm) + '</div>' : '') + '</li>';
 }).join('') + '</ul>' : '<div class="muted small">No current assignments.</div>') + '</div></details>';
 }).join('');
 }
@@ -663,7 +700,7 @@ pmState.rows = r.data || []; pmState.loaded = true;
 var act = pmState.rows.filter(pmShown);
 fillSelect('pmState', 'states', uniq(act.map(function (x) { return x.state; })));
 fillSelect('pmStatus', 'statuses', uniq(act.map(function (x) { return x.project_status; })));
-fillSelect('pmPM', 'PMs', uniq(act.map(function (x) { return x.project_manager; })));
+fillSelect('pmPM', 'PMs', uniq([].concat.apply([], act.map(function (x) { return nameList(x.project_manager); }))));
 renderPm();
 }).catch(function (err) {
 $('pmList').innerHTML = '<div class="empty card">Could not load projects: ' + esc(err.message || err) + '</div>';
@@ -681,7 +718,7 @@ var act = pmState.rows.filter(pmShown);
 var list = act.filter(function (r) {
 if (st && lc(r.state) !== lc(st)) return false;
 if (ss && lc(r.project_status) !== lc(ss)) return false;
-if (pm && lc(r.project_manager) !== lc(pm)) return false;
+if (pm && !nameList(r.project_manager).some(function (n) { return lc(n) === lc(pm); })) return false;
 if (q && [r.project, r.state, r.deliverables, r.project_status, r.project_manager, r.account_manager, r.it_staff, r.cad_trainer, r.rms_trainer, r.jms_trainer, r.mdis_trainer, r.hardware, r.notes].join(' ').toLowerCase().indexOf(q) < 0) return false;
 return true;
 }).sort(function (a, b) { return String(a.project).localeCompare(String(b.project)); });
@@ -698,7 +735,7 @@ return '<details class="agency card"><summary>' +
 '<span class="agency-name">' + esc(r.project) + '</span>' +
 (r.state ? '<span class="chip">' + esc(r.state) + '</span>' : '') +
 (r.project_status ? '<span class="chip' + (pmDone(r) ? '' : ' badge-now') + '">' + esc(r.project_status) + '</span>' : '') +
-'<span class="muted small">PM: ' + esc(r.project_manager || 'not set') + '</span>' +
+(nameList(r.project_manager).length ? nameList(r.project_manager) : ['not set']).map(function (n, i) { return '<span class="muted small">' + nth(i) + 'PM: ' + esc(n) + '</span>'; }).join('') +
 '</summary><div class="pm-body">' +
 pmField('Deliverables', r.deliverables) + pmField('Date Received', r.date_received ? fmtDate(r.date_received) : '') +
 pmField('Account Manager', r.account_manager) + pmField('IT Staff', r.it_staff) +
@@ -819,14 +856,9 @@ function nucTrainer(r) {
     return (/^nucleus\b/i.test(lbl) ? lbl : nucProduct(lbl)) + ': ' + m[2].trim();
   }).filter(String).join('; ');
 }
-// Ronn 12/8: never list a co-PM / secondary PM on this page (only the Project Manager column is shown).
-function nucNotes(r) {
-  var who = "(?:[Cc]o-?\\s?PM|[Ss]econdary PM|[Ss]econd PM)\\s+[A-Z][a-zA-Z'-]*(?:\\s+[A-Z][a-zA-Z'-]*){0,2}";
-  return String(r.notes || '')
-    .replace(new RegExp('\\s*\\(' + who + '\\)', 'g'), '')
-    .replace(new RegExp('\\s*[;,]?\\s*\\b' + who, 'g'), '')
-    .replace(/\s+([.;,])/g, '$1').replace(/;\s*;/g, ';');
-}
+// Notes are shown as written. (Until 1/2/2027 a co-PM named in them was taken out; Ronn now wants a 2nd PM shown.)
+function nucNotes(r) { return String(r.notes || ''); }
+function nucTrainers(r) { var s = nucTrainer(r); return s.indexOf(';') >= 0 ? [s] : nameList(s.replace(/^[^:]+:\s*/, '')); }   // a sheet line that names several products keeps its one text
 
 // Conversion: the sheet's lines name products; the app's own records say Yes, No or Partial, shown as it is.
 function nucConv(r) { return /^(yes|no|partial)$/i.test(String(r.conversion || '').trim()) ? String(r.conversion).trim() : nucList(r.conversion).join(', '); }
@@ -840,7 +872,7 @@ function loadNuc() {
     var R = nucState.rows;
     fillSelect('nucState', 'states', uniq(R.map(function (x) { return x.state; })));
     fillSelect('nucStatus', 'statuses', uniq(R.map(function (x) { return x.status || 'Not set'; })));
-    fillSelect('nucPM', 'PMs', uniq(R.map(function (x) { return x.project_manager; })));
+    fillSelect('nucPM', 'PMs', uniq([].concat.apply([], R.map(function (x) { return nameList(x.project_manager); }))));
     var prods = uniq([].concat.apply([], R.map(nucHubs)));
     fillSelect('nucHub', 'products', NUC_ORDER.filter(function (p) { return prods.indexOf(p) >= 0; }).concat(prods.filter(function (p) { return NUC_ORDER.indexOf(p) < 0; })));
     renderNuc();
@@ -854,7 +886,7 @@ function renderNuc() {
   var list = nucState.rows.filter(function (r) {
     if (st && lc(r.state) !== lc(st)) return false;
     if (ss && lc(r.status || 'Not set') !== lc(ss)) return false;
-    if (pm && lc(r.project_manager) !== lc(pm)) return false;
+    if (pm && !nameList(r.project_manager).some(function (n) { return lc(n) === lc(pm); })) return false;
     if (hub && !nucHubs(r).some(function (h) { return lc(h) === lc(hub); })) return false;
     if (q && [r.agency, r.product_group, r.state, r.status, r.project_manager, nucHubs(r).join(' '), nucConv(r), nucTrainer(r), nucNotes(r)].map(function (x) { return String(x == null ? '' : x) + ' ' + qmsName(x); }).join(' ').toLowerCase().indexOf(q) < 0) return false;
     return true;
@@ -907,8 +939,8 @@ function renderNuc() {
       '<span class="agency-name">' + esc(r.agency) + (tTitle ? ' <span class="nuc-pg">– ' + esc(tTitle) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(r.state || '') + '</span>' : '') + '</span>' +
       '<span class="chip badge-now">' + esc(r.status || 'Not set') + '</span>' +
       nucDateLines(r) +
-      '<span class="nuc-lines"><span class="nuc-line"><strong>PM:</strong> ' + esc(r.project_manager || 'not set') + '</span>' +
-      '<span class="nuc-line"><strong>Trainer:</strong> ' + (nucTrainer(r) ? esc(nucTrainer(r)) : '<span class="muted">not named yet</span>') + '</span></span>' +
+      '<span class="nuc-lines">' + whoLines('PM', r.project_manager, 'not set') +
+      (nucTrainers(r).length > 1 ? whoLines('Trainer', nucTrainers(r).join(', ')) : '<span class="nuc-line"><strong>Trainer:</strong> ' + (nucTrainer(r) ? esc(nucTrainer(r)) : '<span class="muted">not named yet</span>') + '</span>') + '</span>' +
       '</summary><div class="pm-body">' +
       '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
       pmField('Date Signed', r.date_signed ? fmtDate(r.date_signed) : '') + pmField('Conversion', nucConv(r)) +
@@ -970,9 +1002,17 @@ function renderNuc() {
     var prods = NUC_ORDER.filter(function (p) { return rows.some(function (r) { return pName(r) === p || nucHubs(r).indexOf(p) >= 0; }); });
     rows.forEach(function (r) { var p = pName(r); if (prods.indexOf(p) < 0 && NUC_ORDER.indexOf(p) < 0) prods.push(p); });
     var title = prods.length ? 'Nucleus ' + prods.map(function (p) { return p.replace(/^Nucleus\s+/, ''); }).join(', ') : '';
-    var trainers = rows.map(function (r) { return nucTrainer(r).replace(/^[^:]+:\s*/, ''); });
-    var trainerHtml = one(trainers).length <= 1 ? (one(trainers)[0] ? esc(one(trainers)[0]) : '<span class="muted">not named yet</span>')
-      : rows.map(function (r, i) { return trainers[i] ? '<div><strong>' + esc(pName(r)) + ':</strong> ' + esc(trainers[i]) + '</div>' : ''; }).join('');
+    // One line per place (lead, 2nd): the same for every product = the name; only on some = the name and its product.
+    var people = function (label, f, none) {
+      var lists = rows.map(f), most = Math.max.apply(null, lists.map(function (l) { return l.length; })), out = '';
+      for (var i = 0; i < Math.max(most, 1); i++) {
+        var v = lists.map(function (l) { return l[i] || ''; }), u = one(v), html = u.length === 0 ? none : u.length === 1 && (i === 0 || v.every(String)) ? esc(u[0])
+          : i === 0 ? rows.map(function (r, k) { return v[k] ? '<div><strong>' + esc(pName(r)) + ':</strong> ' + esc(v[k]) + '</div>' : ''; }).join('')
+          : rows.map(function (r, k) { return v[k] ? esc(v[k]) + ' (' + esc(pName(r)) + ')' : ''; }).filter(String).join(', ');
+        out += '<span class="nuc-line"><strong>' + nth(i) + label + ':</strong> ' + html + '</span>';
+      }
+      return out;
+    };
     var cal = [].concat.apply([], rows.map(nucDates)).sort(function (x, y) { return x.start < y.start ? -1 : x.start > y.start ? 1 : 0; });
     var links = rows.map(function (r) { return safeUrl(r.proposal_link); });
     var linkHtml = one(links).length === 0 ? '<span class="muted">Link not recorded yet</span>'
@@ -987,8 +1027,7 @@ function renderNuc() {
     html += '<details class="agency card"><summary>' +
       '<span class="agency-name">' + esc(c.agency) + (title ? ' <span class="nuc-pg">– ' + esc(title) + '</span>' : '') + (mode !== 'state' ? ' <span class="muted small">' + esc(c.state || '') + '</span>' : '') + '</span>' +
       '<span class="nuc-lines">' + rows.map(function (r) { return '<span class="nuc-line"><strong>' + esc(pName(r)) + '</strong> <span class="chip badge-now">' + esc(r.status || 'Not set') + '</span> ' + nextText(r) + '</span>'; }).join('') + '</span>' +
-      '<span class="nuc-lines"><span class="nuc-line"><strong>PM:</strong> ' + (perProd(rows, function (r) { return r.project_manager || ''; }) || 'not set') + '</span>' +
-      '<span class="nuc-line"><strong>Trainer:</strong> ' + trainerHtml + '</span></span>' +
+      '<span class="nuc-lines">' + people('PM', function (r) { return nameList(r.project_manager); }, 'not set') + people('Trainer', nucTrainers, '<span class="muted">not named yet</span>') + '</span>' +
       '</summary><div class="pm-body">' +
       '<div class="pm-f"><span class="muted small">Calendar Dates</span><div>' + (cal.length ? cal.map(function (d) { return '<div>' + esc(d.label || 'Date') + ' ' + esc(nucRange(d)) + '</div>'; }).join('') : '<span class="muted">None yet</span>') + '</div></div>' +
       '<div class="pm-f"><span class="muted small">Date Signed</span><div>' + (perProd(rows, function (r) { return r.date_signed ? fmtDate(r.date_signed) : ''; }) || '<span class="muted">Not set</span>') + '</div></div>' +
